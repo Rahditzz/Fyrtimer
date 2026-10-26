@@ -539,6 +539,14 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, path.read_bytes(), content_type)
 
 
+def _default_port() -> int:
+    """Port fra miljoeet, men 0/tom betyder "brug standardporten"."""
+    raw = (os.environ.get("PORT") or "").strip()
+    if raw.isdigit() and int(raw) > 0:
+        return int(raw)
+    return DEFAULT_PORT
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -547,7 +555,7 @@ def main() -> int:
         pass
 
     parser = argparse.ArgumentParser(description="Fyrtimer til StokerCloud")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", DEFAULT_PORT)))
+    parser.add_argument("--port", type=int, default=_default_port())
     parser.add_argument("--host", default="127.0.0.1")
     args = parser.parse_args()
 
@@ -556,10 +564,10 @@ def main() -> int:
     app.timer.start_background()
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    url = f"http://{args.host}:{args.port}/"
-    print(f"Fyrtimer kører på {url}")
+    host, port = server.server_address[:2]
+    print(f"Fyrtimer kører på http://{host}:{port}/", flush=True)
     if not app.client.configured:
-        print("Tip: sæt StokerCloud-brugernavn op i indstillingerne i web-UI'et.")
+        print("Tip: sæt StokerCloud-brugernavn op i indstillingerne i web-UI'et.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
