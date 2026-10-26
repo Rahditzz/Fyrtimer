@@ -2,6 +2,7 @@
 config.json
 state.json
 *.tmp
+*.log
 
 # Python
 __pycache__/
