@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fyrtimer &middot; Blackstar</title>
+<style>
+  :root {
+    --bg: #0f1216;
+    --card: #171c22;
+    --card-2: #1e252d;
+    --line: #2a333d;
+    --text: #e8eef5;
+    --muted: #8b9aab;
+    --accent: #ff8a3d;
+    --accent-2: #ffb066;
+    --ok: #3ddc97;
+    --off: #6b7784;
+    --err: #ff5d5d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 16px 64px;
+    background: radial-gradient(1100px 500px at 50% -180px, #24170c 0%, var(--bg) 65%);
+    color: var(--text);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; display: grid; gap: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .2px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--card-2); border: 1px solid var(--line);
+    font-size: 13px; font-weight: 600; white-space: nowrap;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--off); }
+  .pill.running .dot { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .pill.running { color: var(--ok); }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .row + .row { border-top: 1px solid rgba(255,255,255,.045); }
+  .row .k { color: var(--muted); }
+  .row .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .big {
+    font-size: 40px; font-weight: 700; letter-spacing: -1px;
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .big small { font-size: 15px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type=number], input[type=text], input[type=password] {
+    width: 100%; padding: 12px 14px; font-size: 16px;
+    color: var(--text); background: #10151a;
+    border: 1px solid var(--line); border-radius: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  input:focus { outline: 2px solid rgba(255,138,61,.45); outline-offset: 1px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .preset {
+    flex: 1 1 auto; padding: 9px 10px; border-radius: 9px; cursor: pointer;
+    background: var(--card-2); color: var(--text);
+    border: 1px solid var(--line); font-size: 14px; font-weight: 600;
+  }
+  .preset:hover { border-color: var(--accent); }
+  .preset.active { border-color: var(--accent); color: var(--accent-2); background: #23180f; }
+  button.action {
+    width: 100%; padding: 14px; border: 0; border-radius: 11px; cursor: pointer;
+    font-size: 16px; font-weight: 700; color: #20140a;
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  }
+  button.action:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost {
+    width: 100%; padding: 12px; border-radius: 11px; cursor: pointer;
+    background: transparent; color: var(--text);
+    border: 1px solid var(--line); font-size: 15px; font-weight: 600;
+  }
+  button.ghost:hover { border-color: var(--muted); }
+  button.danger { color: var(--err); border-color: rgba(255,93,93,.4); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  .err {
+    background: rgba(255,93,93,.1); border: 1px solid rgba(255,93,93,.35);
+    color: #ffb3b3; border-radius: 12px; padding: 12px 14px; font-size: 14px;
+  }
+  .hidden { display: none !important; }
+  details summary {
+    cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600;
+    list-style: none;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details[open] summary { margin-bottom: 14px; }
+  #events { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); }
+  #events li { padding: 5px 0; border-top: 1px solid rgba(255,255,255,.045); }
+  #events li:first-child { border-top: 0; }
+  #events time { color: #5f6d7c; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .countdown { color: var(--accent-2); }
+  .spinner { opacity: .6; }
+  footer { color: #55606d; font-size: 12px; text-align: center; }
+  pre {
+    background: #10151a; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; font-size: 12px; overflow: auto; max-height: 320px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Fyr<span>timer</span></h1>
+      <div class="sub" id="device">Blackstar &middot; Styring v7 &middot; StokerCloud</div>
+    </div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Indlæser…</span></div>
+  </header>
+
+  <div class="err hidden" id="errorBox"></div>
+
+  <!-- Status -->
+  <section class="card">
+    <div class="row"><span class="k">Fyr</span><span class="v" id="stateText">–</span></div>
+    <div class="row"><span class="k">Kedeltemperatur</span><span class="v" id="boilerTemp">–</span></div>
+    <div class="row"><span class="k">Ønsket temperatur</span><span class="v" id="boilerWanted">–</span></div>
+    <div class="row"><span class="k">Effekt</span><span class="v" id="output">–</span></div>
+    <div class="row"><span class="k">Magasin</span><span class="v" id="hopper">–</span></div>
+  </section>
+
+  <!-- Aktiv timer -->
+  <section class="card hidden" id="timerCard">
+    <label>Tid tilbage</label>
+    <div class="big countdown" id="countdown">–</div>
+    <div class="grid2" style="margin-top:16px">
+      <button class="ghost danger" id="stopNow">Stop nu</button>
+      <button class="ghost" id="cancelTimer">Lad den køre</button>
+    </div>
+    <div class="hint">Fyret slukkes automatisk af appen, når nedtællingen rammer nul. Appen skal køre imens.</div>
+  </section>
+
+  <!-- Tænd -->
+  <section class="card" id="startCard">
+    <label for="minutes">Tænd fyret i</label>
+    <input type="number" id="minutes" value="60" min="1" max="1440" step="5" />
+    <div class="presets" id="presets">
+      <button class="preset" data-min="30">30 min</button>
+      <button class="preset" data-min="60">1 time</button>
+      <button class="preset" data-min="120">2 timer</button>
+      <button class="preset" data-min="240">4 timer</button>
+    </div>
+    <button class="action" id="startBtn">Tænd i <span id="startLabel">60</span> min</button>
+    <div class="hint" id="startHint">Tænder kun, når fyret er stoppet.</div>
+  </section>
+
+  <!-- Indstillinger -->
+  <section class="card">
+    <details id="settings">
+      <summary>Indstillinger (StokerCloud-login)</summary>
+      <label for="user">Brugernavn på StokerCloud</label>
+      <input type="text" id="user" autocomplete="username" placeholder="fx dit brugernavn" />
+      <label for="password" style="margin-top:12px">Adgangskode (valgfri)</label>
+      <input type="password" id="password" autocomplete="current-password" placeholder="efterlad tom for at beholde" />
+      <button class="ghost" id="saveConfig" style="margin-top:12px">Gem og test forbindelse</button>
+      <div class="hint">Oplysningerne gemmes lokalt i <code>config.json</code> på din maskine.</div>
+      <button class="ghost" id="rawBtn" style="margin-top:12px">Vis rå controllerdata</button>
+      <pre class="hidden" id="rawOut"></pre>
+    </details>
+  </section>
+
+  <!-- Log -->
+  <section class="card">
+    <label style="margin-bottom:10px">Hændelser</label>
+    <ul id="events"><li>Ingen endnu.</li></ul>
+  </section>
+
+  <footer>StokerCloud-API'et er uofficielt – appen kører kun på din egen maskine (127.0.0.1).</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let lastTimer = null;
+let tickHandle = null;
+
+function fmtTime(seconds) {
+  if (seconds <= 0) return "0:00";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+}
+
+function fmtClock(epoch) {
+  if (!epoch) return "";
+  return new Date(epoch * 1000).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function num(value, unit, digits = 0) {
+  if (value === null || value === undefined) return "–";
+  const rounded = digits ? value.toFixed(digits) : Math.round(value);
+  return unit ? `${rounded} ${unit}` : String(rounded);
+}
+
+function setError(message) {
+  const box = $("errorBox");
+  if (!message) { box.classList.add("hidden"); box.textContent = ""; return; }
+  box.textContent = message;
+  box.classList.remove("hidden");
+}
+
+function setPill(running, text) {
+  const pill = $("pill");
+  pill.classList.toggle("running", running === true);
+  $("pillText").textContent = text;
+}
+
+function renderCountdown() {
+  if (!lastTimer || !lastTimer.active) return;
+  const left = Math.max(0, Math.round(lastTimer.stop_at - Date.now() / 1000));
+  $("countdown").textContent = fmtTime(left);
+}
+
+function startTicking() {
+  if (tickHandle) return;
+  tickHandle = setInterval(renderCountdown, 500);
+}
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  let data = {};
+  try { data = await res.json(); } catch (e) { /* tomt svar */ }
+  if (!res.ok && !data.error) data.error = `HTTP ${res.status}`;
+  return data;
+}
+
+function render(status) {
+  const controller = status.controller;
+  const timer = status.timer || {};
+  lastTimer = timer;
+
+  const configured = status.config && status.config.configured;
+  const running = controller ? controller.running : null;
+
+  if (controller) {
+    setPill(running, running ? "I drift" : "Stoppet");
+    $("stateText").textContent = running ? "Tændt" : "Slukket";
+    $("boilerTemp").textContent = num(controller.boiler_temp, "°C");
+    $("boilerWanted").textContent = num(controller.boiler_temp_wanted, "°C");
+    $("output").textContent = controller.output_pct === null || controller.output_pct === undefined
+      ? "–" : `${num(controller.output_kw, "kW", 1)} (${num(controller.output_pct, "%")})`;
+    $("hopper").textContent = num(controller.hopper, "kg", 1);
+    if (controller.state) $("device").textContent = `Blackstar · Styring v7 · ${controller.state}`;
+  } else {
+    setPill(null, configured ? "Ingen kontakt" : "Ikke sat op");
+    ["stateText", "boilerTemp", "boilerWanted", "output", "hopper"].forEach((id) => { $(id).textContent = "–"; });
+  }
+
+  // Timer-kort
+  if (timer.active) {
+    $("timerCard").classList.remove("hidden");
+    $("startCard").classList.add("hidden");
+    startTicking();
+    renderCountdown();
+  } else {
+    $("timerCard").classList.add("hidden");
+    $("startCard").classList.remove("hidden");
+    $("countdown").textContent = "–";
+  }
+
+  // Tænd-knap
+  const busy = timer.active;
+  const cantStart = !configured || running === true || busy;
+  $("startBtn").disabled = cantStart;
+  let hint = "Tænder kun, når fyret er stoppet.";
+  if (!configured) hint = "Sæt dit StokerCloud-brugernavn op under Indstillinger først.";
+  else if (busy) hint = "Der kører allerede en timer.";
+  else if (running === true) hint = "Fyret kører allerede – stop det først, hvis du vil tænde på ny.";
+  else if (running === null) hint = "Status på fyret kunne ikke læses lige nu.";
+  $("startHint").textContent = hint;
+
+  setError(status.error || timer.last_error || null);
+
+  if (status.config && status.config.user) $("user").value = status.config.user;
+
+  const events = timer.events || [];
+  $("events").innerHTML = events.length
+    ? events.slice().reverse().map((e) => `<li><time>${fmtClock(e.at)}</time>${e.message}</li>`).join("")
+    : "<li>Ingen endnu.</li>";
+}
+
+async function refresh() {
+  const status = await api("/api/status");
+  render(status);
+}
+
+$("minutes").addEventListener("input", () => {
+  $("startLabel").textContent = $("minutes").value || "?";
+  document.querySelectorAll(".preset").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.min) === Number($("minutes").value));
+  });
+});
+
+$("presets").addEventListener("click", (event) => {
+  const button = event.target.closest(".preset");
+  if (!button) return;
+  $("minutes").value = button.dataset.min;
+  $("minutes").dispatchEvent(new Event("input"));
+});
+
+$("startBtn").addEventListener("click", async () => {
+  const minutes = Number($("minutes").value);
+  if (!minutes || minutes < 1) { setError("Vælg et antal minutter."); return; }
+  $("startBtn").disabled = true;
+  const result = await api("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ minutes }),
+  });
+  if (result.error) setError(result.error); else setError(null);
+  await refresh();
+});
+
+$("stopNow").addEventListener("click", async () => {
+  const result = await api("/api/stop", { method: "POST" });
+  if (result.error) setError(result.error);
+  await refresh();
+});
+
+$("cancelTimer").addEventListener("click", async () => {
+  const ok = confirm("Annullér timeren? Fyret bliver ved med at køre, indtil du stopper det.");
+  if (!ok) return;
+  const result = await api("/api/cancel", { method: "POST" });
+  if (result.error) setError(result.error);
+  await refresh();
+});
+
+$("saveConfig").addEventListener("click", async () => {
+  const user = $("user").value.trim();
+  const password = $("password").value;
+  if (!user) { setError("Skriv dit StokerCloud-brugernavn."); return; }
+  const result = await api("/api/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user, password: password || null }),
+  });
+  $("password").value = "";
+  if (result.error) setError(`StokerCloud: ${result.error}`); else setError(null);
+  await refresh();
+});
+
+$("rawBtn").addEventListener("click", async () => {
+  const out = $("rawOut");
+  out.classList.remove("hidden");
+  out.textContent = "Henter…";
+  const data = await api("/api/raw");
+  out.textContent = data.error ? data.error : JSON.stringify(data.raw, null, 2);
+});
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

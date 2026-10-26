@@ -1,0 +1,9 @@
+# Lokale hemmeligheder og tilstand
+config.json
+state.json
+*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
