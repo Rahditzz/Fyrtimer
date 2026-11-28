@@ -427,12 +427,12 @@
     <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
     <div class="hint" id="updateInfo">Der tjekkes automatisk for nye versioner, når appen starter. Du skal kun bekræfte installationen i Android.</div>
     <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600;margin-top:16px">
-      <input type="checkbox" id="lockScreenOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
-      Kedeltemperatur på låseskærmen
+      <input type="checkbox" id="noticeOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
+      Kedeltemperatur som besked
     </label>
-    <div class="hint" id="lockScreenState">–</div>
-    <button class="btn ghost" id="lockScreenTest" style="margin-top:12px">Vis besked nu</button>
-    <div class="hint" id="lockInfo">Beskeden er stille og kan læses uden at låse op. Android viser beskeder sammenklappet på låseskærmen — temperaturen står derfor først i titlen; tryk på beskeden for at folde den ud. Vises den slet ikke, så vælg “Vis alle beskeder” under Indstillinger → Beskeder → Låseskærm.</div>
+    <div class="hint" id="noticeState">–</div>
+    <button class="btn ghost" id="noticeTest" style="margin-top:12px">Vis besked nu</button>
+    <div class="hint" id="noticeInfo">Beskeden viser temperaturen, fyrets tilstand og hvornår værdien blev hentet. Den er stille, kan skyves væk som enhver anden besked og opdateres, når appen henter nye tal.</div>
 
   </section>
 
@@ -679,7 +679,7 @@ function render(status) {
   $("alarmWarn").classList.toggle("hidden", status.exact_alarm !== false);
   renderTempAlarm(status.config);
   renderWatch(status.config);
-  renderLockScreen(status.config);
+  renderNotice(status.config);
 
   const ok = !status.error;
   $("updatedAt").textContent = ok
@@ -710,10 +710,10 @@ function renderWatch(config) {
   watchPrefilled = true;
 }
 
-function renderLockScreen(config) {
+function renderNotice(config) {
   if (!config) return;
-  $("lockScreenOn").checked = config.lock_screen !== false;
-  $("lockScreenState").textContent = config.lock_screen_state || "";
+  $("noticeOn").checked = config.notice_on !== false;
+  $("noticeState").textContent = config.notice_state || "";
 }
 
 function renderTempAlarm(config) {
@@ -1907,18 +1907,18 @@ $("saveWatch").addEventListener("click", async () => {
   await refresh();
 });
 
-$("lockScreenOn").addEventListener("change", async () => {
-  const result = await call("lockScreen", $("lockScreenOn").checked);
+$("noticeOn").addEventListener("change", async () => {
+  const result = await call("tempNotice", $("noticeOn").checked);
   if (result && result.error) setError(result.error); else setError(null);
   await refresh();
 });
 
-$("lockScreenTest").addEventListener("click", async () => {
-  const button = $("lockScreenTest");
+$("noticeTest").addEventListener("click", async () => {
+  const button = $("noticeTest");
   button.disabled = true;
-  const result = await call("lockScreenTest");
+  const result = await call("tempNoticeTest");
   button.disabled = false;
-  $("lockScreenState").textContent =
+  $("noticeState").textContent =
     (result && (result.message || result.error)) || "Kunne ikke vise beskeden.";
 });
 

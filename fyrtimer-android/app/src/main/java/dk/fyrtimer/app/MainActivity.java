@@ -274,18 +274,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void lockScreen(int id, boolean enabled) {
+        public void tempNotice(int id, boolean enabled) {
             // Android spoerger kun om lov fra UI-traaden; svaret kommer i
             // onRequestPermissionsResult, som henter beskeden igen.
             if (enabled) {
                 runOnUiThread(MainActivity.this::askForNotificationPermission);
             }
-            background(id, () -> setLockScreen(enabled));
+            background(id, () -> setTempNotice(enabled));
         }
 
         @JavascriptInterface
-        public void lockScreenTest(int id) {
-            background(id, MainActivity.this::testLockScreen);
+        public void tempNoticeTest(int id) {
+            background(id, MainActivity.this::testTempNotice);
         }
 
         @JavascriptInterface
@@ -365,8 +365,8 @@ public class MainActivity extends Activity {
         boolean configured = TimerStore.configured(this);
         if (!configured) {
             error = "StokerCloud-brugernavn er ikke sat op endnu";
-            // Uden login er der ingen temperatur at vise paa laaseskaermen.
-            LockScreen.clear(this);
+            // Uden login er der ingen temperatur at vise i beskeden.
+            TempNotice.clear(this);
         } else {
             try {
                 String body = Stoker.controllerData(user, TimerStore.password(this));
@@ -374,8 +374,8 @@ public class MainActivity extends Activity {
                 controller = Controller.parse(body);
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
-                // Beskeden paa laaseskaermen faar samme friske vaerdi.
-                LockScreen.publish(this, controller);
+                // Beskeden med kedeltemperaturen faar samme friske vaerdi.
+                TempNotice.publish(this, controller);
             } catch (Exception exc) {
                 error = message(exc);
             }
@@ -394,8 +394,8 @@ public class MainActivity extends Activity {
             config.put("version", versionName(this));
             config.put("watch_on", TimerStore.watchEnabled(this));
             config.put("watch_minutes", TimerStore.watchMinutes(this));
-            config.put("lock_screen", TimerStore.lockScreenOn(this));
-            config.put("lock_screen_state", LockScreen.statusText(this));
+            config.put("notice_on", TimerStore.tempNoticeOn(this));
+            config.put("notice_state", TempNotice.statusText(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -559,7 +559,7 @@ public class MainActivity extends Activity {
         }
         TimerStore.clearCredentials(this);
         Stoker.forgetToken();
-        LockScreen.clear(this);
+        TempNotice.clear(this);
         TimerStore.addEvent(this, "Logget ud - loginoplysningerne er slettet");
         return status();
     }
@@ -816,19 +816,19 @@ public class MainActivity extends Activity {
         return status();
     }
 
-    private JSONObject setLockScreen(boolean enabled) {
-        TimerStore.setLockScreenOn(this, enabled);
+    private JSONObject setTempNotice(boolean enabled) {
+        TimerStore.setTempNoticeOn(this, enabled);
         if (enabled) {
-            TimerStore.addEvent(this, "Kedeltemperatur slaaet til paa laaseskaermen");
+            TimerStore.addEvent(this, "Kedeltemperatur slaaet til som besked");
         } else {
-            LockScreen.clear(this);
-            TimerStore.addEvent(this, "Kedeltemperatur slaaet fra paa laaseskaermen");
+            TempNotice.clear(this);
+            TimerStore.addEvent(this, "Kedeltemperatur slaaet fra som besked");
         }
         return status();
     }
 
     /** Viser beskeden med det samme, saa det kan ses om Android tillader den. */
-    private JSONObject testLockScreen() {
+    private JSONObject testTempNotice() {
         JSONObject out = new JSONObject();
         JSONObject controller = null;
         String body = lastControllerBody;
@@ -839,10 +839,10 @@ public class MainActivity extends Activity {
                 // Beskeden vises saa uden tal.
             }
         }
-        LockScreen.postNow(this, controller);
+        TempNotice.postNow(this, controller);
         try {
             out.put("ok", true);
-            out.put("message", LockScreen.statusText(this));
+            out.put("message", TempNotice.statusText(this));
         } catch (JSONException ignored) {
             // Tomt svar er fint.
         }

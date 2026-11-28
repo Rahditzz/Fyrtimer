@@ -49,21 +49,17 @@ uden at være aktivt, fordi temperaturen er opnået, er normal drift og giver in
 **Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
 Der advares én gang pr. dyk.
 
-**Kedeltemperatur på låseskærmen** — appen viser fyrets aktuelle kedeltemperatur som en
-stille besked, så den kan læses direkte på låseskærmen uden at låse op. Beskeden viser
-temperaturen, fyrets tilstand og hvornår værdien blev hentet, og den opdateres hver gang
-appen henter status og ved hvert baggrundstjek — også når appen er lukket. Der er ingen
-lyd, ingen vibration og ingen badge, og beskeden kan altid skyves væk; den kommer igen
-ved næste opdatering. Et tryk åbner appen.
+**Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
+almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets
+tilstand og hvornår værdien blev hentet under. Beskeden opdateres hver gang appen henter
+status og ved hvert baggrundstjek — også når appen er lukket. Der er ingen lyd, ingen
+vibration og ingen badge, og beskeden kan skyves væk som enhver anden besked; den kommer
+igen ved næste opdatering. Et tryk åbner appen.
 
-Funktionen kan slås til og fra med afkrydsningen **Kedeltemperatur på låseskærmen**
-under *App*, og knappen **Vis besked nu** viser beskeden med det samme, så det kan ses om
+Funktionen kan slås til og fra med afkrydsningen **Kedeltemperatur som besked** under
+*App*, og knappen **Vis besked nu** viser beskeden med det samme, så det kan ses om
 Android tillader den. Står der en advarsel under afkrydsningen, er det Androids
 godkendelse eller beskedindstillingerne for Fyrtimer, der mangler — teksten siger hvilken.
-
-Beskeden vises kun på låseskærmen, hvis Android må vise beskeder der: *Indstillinger →
-Sikkerhed og låseskærm → Beskeder på låseskærmen* (teksten varierer lidt mellem
-producenter), og Fyrtimer skal have lov at sende beskeder.
 
 **Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge

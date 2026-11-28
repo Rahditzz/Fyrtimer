@@ -187,14 +187,18 @@ final class TimerStore {
                 .apply();
     }
 
-    // -- laaseskaermsbesked ------------------------------------------------- //
+    // -- besked med kedeltemperaturen --------------------------------------- //
 
-    static boolean lockScreenOn(Context context) {
-        return prefs(context).getBoolean("lock_screen", true);
+    static boolean tempNoticeOn(Context context) {
+        SharedPreferences prefs = prefs(context);
+        // "lock_screen" hed indstillingen, foer beskeden blev en almindelig besked.
+        return prefs.contains("temp_notice")
+                ? prefs.getBoolean("temp_notice", true)
+                : prefs.getBoolean("lock_screen", true);
     }
 
-    static void setLockScreenOn(Context context, boolean on) {
-        prefs(context).edit().putBoolean("lock_screen", on).apply();
+    static void setTempNoticeOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean("temp_notice", on).remove("lock_screen").apply();
     }
 
     static String lastState(Context context) {
