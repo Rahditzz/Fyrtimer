@@ -7,9 +7,9 @@ import android.content.Intent;
 import org.json.JSONObject;
 
 /**
- * Baggrundsovervaagning: henter status med fast interval, gemmer et maalepunkt
- * til historikken og advarer, hvis fyret melder fejl, gaar ud af sig selv eller
- * skifter til en tilstand der kraever opsyn. Virker ogsaa naar appen er lukket.
+ * Baggrundsovervaagning: henter status med fast interval og advarer, hvis fyret
+ * melder fejl, gaar ud af sig selv eller skifter til en tilstand der kraever
+ * opsyn. Virker ogsaa naar appen er lukket.
  */
 public class WatchReceiver extends BroadcastReceiver {
 
@@ -22,9 +22,7 @@ public class WatchReceiver extends BroadcastReceiver {
                 if (TimerStore.configured(appContext)) {
                     String raw = Stoker.controllerData(
                             TimerStore.user(appContext), TimerStore.password(appContext));
-                    JSONObject controller = Controller.parse(raw);
-                    History.add(appContext, controller);
-                    check(appContext, controller);
+                    check(appContext, Controller.parse(raw));
                 }
             } catch (Exception ignored) {
                 // Netvaerksfejl: naeste planlagte tjek proever igen.

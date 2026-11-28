@@ -526,14 +526,84 @@ final class Stoker {
         return request(path, "screen=" + enc(SCREEN), user, password);
     }
 
-    private static String request(String path, String query, String user, String password) throws StokerException {
+    /**
+     * StokerClouds egne grafdata, samme kald som deres web-app bruger.
+     * Svaret er en liste af serier:
+     * [{"chartidx":0,"label":"...","srt":1,"data":[[tid,vaerdi],...]}, ...]
+     * hvor tiden er i millisekunder.
+     */
+    static JSONObject chartSeries(String user, String password, int hours) throws StokerException {
+        String body = requestText("getchartv2.php", "hours=" + enc(String.valueOf(hours)),
+                user, password);
+        JSONObject out = new JSONObject();
+        JSONArray series = new JSONArray();
+        try {
+            JSONArray rows = new JSONArray(body);
+            for (int i = 0; i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                if (row == null) {
+                    continue;
+                }
+                JSONArray points = row.optJSONArray("data");
+                if (points == null || points.length() == 0) {
+                    continue;
+                }
+                JSONArray scaled = new JSONArray();
+                for (int p = 0; p < points.length(); p++) {
+                    JSONArray point = points.optJSONArray(p);
+                    if (point == null || point.length() < 2) {
+                        continue;
+                    }
+                    double x = point.optDouble(0, Double.NaN);
+                    double y = point.optDouble(1, Double.NaN);
+                    if (Double.isNaN(x) || Double.isNaN(y)) {
+                        continue;
+                    }
+                    JSONArray pair = new JSONArray();
+                    // Tiden kan komme i millisekunder - UI'et regner i sekunder.
+                    pair.put(Math.round(x > 1.0e10 ? x / 1000.0 : x));
+                    pair.put(y);
+                    scaled.put(pair);
+                }
+                if (scaled.length() == 0) {
+                    continue;
+                }
+                String label = row.optString("label", "");
+                JSONObject item = new JSONObject();
+                item.put("label", label.isEmpty()
+                        ? "Kurve " + (row.optInt("chartidx", 0) + 1) : label);
+                item.put("sort", row.optInt("srt", i));
+                item.put("points", scaled);
+                series.put(item);
+            }
+        } catch (JSONException ignored) {
+            // Uventet svar giver bare en tom liste.
+        }
+        try {
+            out.put("ok", true);
+            out.put("series", series);
+            out.put("raw", body.length() > 2000 ? body.substring(0, 2000) + " …" : body);
+        } catch (JSONException ignored) {
+            // Selve serierne er allerede lagt ind.
+        }
+        return out;
+    }
+
+    /** Som request(), men svaret maa vaere en liste og ikke kun et JSON-objekt. */
+    private static String requestText(String path, String query, String user, String password)
+            throws StokerException {
         String last = "Kaldet blev afvist af StokerCloud";
         for (int attempt = 0; attempt < 2; attempt++) {
             String current = ensureToken(user, password);
             String body = get(path, query + "&token=" + enc(current));
-            JSONObject data = parse(body);
-            if (data != null && "error".equals(data.optString("status"))) {
-                String message = data.optString("message", "");
+            String text = body == null ? "" : body.trim();
+            if (text.startsWith("{") && text.contains("\"status\"") && text.contains("error")) {
+                String message = "";
+                try {
+                    message = new JSONObject(text).optString("message", "");
+                } catch (JSONException ignored) {
+                    // Uden svar-objekt bruges standardteksten.
+                }
                 last = message.isEmpty() ? last : message;
                 if (message.toLowerCase().contains("token") && attempt == 0) {
                     token = null;
@@ -544,6 +614,13 @@ final class Stoker {
             return body;
         }
         throw new StokerException(last);
+    }
+
+    /** Som requestText(), men svaret skal vaere et JSON-objekt og ikke en liste. */
+    private static String request(String path, String query, String user, String password) throws StokerException {
+        String body = requestText(path, query, user, password);
+        parse(body);
+        return body;
     }
 
     private static synchronized String ensureToken(String user, String password) throws StokerException {

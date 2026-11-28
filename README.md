@@ -46,9 +46,11 @@ ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen.
 **Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
 Der advares én gang pr. dyk.
 
-**Historik** — kedeltemperaturen som graf for de sidste 24 timer eller 7 dage, med min,
-max, gennemsnit og hvor stor en del af tiden fyret kørte. Målinger gemmes lokalt i 14
-dage.
+**Grafer** — appen tegner StokerClouds egne grafer for de sidste 6, 24 eller 48 timer.
+Serierne (kedeltemperatur, røggas, ilt og hvad fyret ellers logger) kommer direkte fra
+StokerClouds `getchartv2.php`, så du ser samme kurver som på deres hjemmeside — også
+perioder hvor appen ikke var åben. Der samles intet lokalt; *Vis rå grafdata* viser
+svaret, hvis en kurve mangler.
 
 **Fyrindstillinger** — appen henter fyrets egne værdier, så du ser hvad styringen står
 på. De kendte felter har danske navne og enheder; alt andet fyret melder om, vises under
@@ -108,7 +110,7 @@ Java, så StokerCloud kan kaldes uden CORS-bøvl. De to dele taler sammen gennem
 | `Stoker.java` | Kald til StokerCloud: login, status, skrivning, menu-værdier |
 | `Controller.java` | Udtræk af felter fra `controllerdata2.php` og tilstandsnavne |
 | `TimerStore.java` | Al tilstand i SharedPreferences: timer, tving, indstillinger, hændelser |
-| `History.java` | Målepunkter i SQLite til grafen |
+
 | `AlarmScheduler.java` | Alle alarmer: slukning, temperatur, bekræftelse, overvågning |
 | `StopReceiver`, `TempCheckReceiver`, `VerifyReceiver`, `WatchReceiver` | Baggrundsarbejde uden appen åben |
 | `BootReceiver` | Sætter alarmerne op igen efter genstart eller opdatering |
@@ -129,6 +131,7 @@ open source-integrationerne (fx `chaichuk/stokercloud_write` og
 | Skriv indstilling | `POST updatevalue.php?menu=<menu>&name=<navn>&token=<token>`, body `value=<værdi>` |
 | Start | `POST updatevalue.php?name=misc.start&token=<token>`, body `value=1` |
 | Stop | `POST updatevalue.php?name=misc.stop&token=<token>`, body `value=1` |
+| Grafer | `GET getchartv2.php?hours=<1\|3\|6\|12\|24\|48>&token=<token>` → liste af serier med `label` og `data` som `[[tid, værdi], …]` |
 
 Tokenet genbruges i 20 minutter og fornyes automatisk, hvis StokerCloud afviser det.
 Der findes ingen "kør i X minutter"-funktion i API'et — derfor ligger timeren i appen.

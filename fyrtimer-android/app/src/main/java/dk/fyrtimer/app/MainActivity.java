@@ -187,9 +187,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void history(int id, int hours) {
-            background(id, () -> History.series(MainActivity.this,
-                    Math.max(1, Math.min(720, hours))));
+        public void charts(int id, int hours) {
+            // Graferne hentes fra StokerCloud selv; egne traade saa status ikke venter.
+            backgroundOn(settingsWorker, id, () -> Stoker.chartSeries(
+                    TimerStore.user(MainActivity.this), TimerStore.password(MainActivity.this),
+                    Math.max(1, Math.min(48, hours))));
         }
 
         @JavascriptInterface

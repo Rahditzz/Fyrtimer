@@ -51,6 +51,11 @@
   .status-head { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; min-width: 0; }
   .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #6b7784; flex: none; }
   .status-text { font-size: 16.5px; font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+  .chart-key {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-right: 12px; font-size: 12.5px; color: var(--muted); white-space: nowrap;
+  }
+  .chart-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
   .status-time {
     margin-left: auto; flex: none; font-size: 11.5px; color: var(--muted);
     white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -293,15 +298,18 @@
     <div class="hint">Tjekker fyret i baggrunden og advarer ved fejl, uventet stop og når start eller stop ikke virkede. Samme tjek samler historikken nedenfor.</div>
   </section>
 
-  <!-- Historik -->
+  <!-- Grafer -->
   <section class="card">
-    <p class="card-title">Historik</p>
-    <div class="segmented" id="historyPeriod">
+    <p class="card-title">Grafer</p>
+    <div class="segmented" id="chartPeriod">
+      <button data-hours="6">6 timer</button>
       <button data-hours="24" class="active">24 timer</button>
-      <button data-hours="168">7 dage</button>
+      <button data-hours="48">48 timer</button>
     </div>
-    <canvas id="historyChart" height="150" style="width:100%;height:150px;margin-top:12px"></canvas>
-    <div class="hint" id="historyStats" style="margin-top:8px">Henter historik…</div>
+    <canvas id="chartCanvas" height="170" style="width:100%;height:170px;margin-top:12px"></canvas>
+    <div class="hint" id="chartLegend" style="margin-top:8px">Henter grafer fra StokerCloud…</div>
+    <button class="btn ghost small" id="chartRawBtn" style="margin-top:12px">Vis rå grafdata</button>
+    <pre class="hidden" id="chartRaw"></pre>
   </section>
 
   <!-- Fyrindstillinger -->
@@ -358,7 +366,7 @@ let lastController = null;
 let userPrefilled = false;
 let tempPrefilled = false;
 let watchPrefilled = false;
-let historyHours = 24;
+let chartHours = 24;
 
 /* Fyrets indstillinger. Kun danske navne i UI'et; noeglen er StokerClouds menu-navn. */
 const SETTING_GROUPS = [
@@ -791,32 +799,48 @@ async function refresh() {
   ensureSettings(false);
 }
 
-/* --- historik --------------------------------------------------------- */
-async function loadHistory(hours) {
-  const data = await call("history", hours);
-  const canvas = $("historyChart");
-  if (!data || !data.ok) {
-    $("historyStats").textContent = (data && data.error) || "Kunne ikke hente historikken.";
-    return;
-  }
-  const samples = data.samples || [];
-  drawHistory(canvas, samples, hours);
-  const stats = data.stats || {};
-  if (!stats.count) {
-    $("historyStats").textContent = "Ingen målinger endnu – de samles i baggrunden, når overvågningen er slået til.";
-    return;
-  }
-  const fixed = (value) => Number(value).toFixed(1).replace(".", ",");
-  $("historyStats").textContent = "Kedeltemperatur: min " + fixed(stats.min) + " °C · max "
-    + fixed(stats.max) + " °C · snit " + fixed(stats.avg) + " °C. Fyret kørte "
-    + stats.running_pct + " % af tiden (" + stats.count + " målinger).";
+/* --- grafer fra StokerCloud ------------------------------------------- */
+const CHART_COLORS = ["#ff8a3d", "#4fc3f7", "#9ccc65", "#ba68c8", "#ffd54f", "#ef5350", "#4db6ac", "#f06292"];
+
+/* Serierne kommer fra StokerCloud med deres egen label, fx "lng_boiler_temp". */
+function chartLabel(raw) {
+  const text = String(raw || "").replace(/^lng_/i, "").replace(/_/g, " ").trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 }
 
-function drawHistory(canvas, samples, hours) {
+async function loadCharts(hours) {
+  const legend = $("chartLegend");
+  legend.textContent = "Henter grafer fra StokerCloud…";
+  const data = await call("charts", hours);
+  if (!data || !data.ok) {
+    legend.textContent = (data && data.error) || "Kunne ikke hente graferne fra StokerCloud.";
+    drawCharts($("chartCanvas"), [], hours);
+    return;
+  }
+  $("chartRaw").textContent = data.raw || "";
+  const series = (data.series || []).map((item, index) => ({
+    label: chartLabel(item.label) || "Kurve " + (index + 1),
+    color: CHART_COLORS[index % CHART_COLORS.length],
+    points: item.points || []
+  })).filter((item) => item.points.length);
+
+  drawCharts($("chartCanvas"), series, hours);
+  if (!series.length) {
+    legend.textContent = "StokerCloud har ingen grafpunkter for de sidste " + hours + " timer endnu.";
+    return;
+  }
+  legend.innerHTML = series.map((item) => {
+    const last = item.points[item.points.length - 1][1];
+    return '<span class="chart-key"><i style="background:' + item.color + '"></i>'
+      + item.label + " · " + Number(last).toFixed(1).replace(".", ",") + "</span>";
+  }).join("");
+}
+
+function drawCharts(canvas, series, hours) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const width = Math.max(240, canvas.clientWidth || 300);
-  const height = 150;
+  const height = 170;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   const ctx = canvas.getContext("2d");
@@ -824,27 +848,30 @@ function drawHistory(canvas, samples, hours) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
   const padL = 34, padR = 8, padT = 10, padB = 20;
-  const points = samples.filter((row) => row[1] !== null && row[1] !== undefined);
   ctx.font = "11px system-ui, -apple-system, sans-serif";
-  if (!points.length) {
+
+  let min = Infinity, max = -Infinity, from = Infinity, to = -Infinity;
+  series.forEach((item) => {
+    item.points.forEach((point) => {
+      min = Math.min(min, point[1]);
+      max = Math.max(max, point[1]);
+      from = Math.min(from, point[0]);
+      to = Math.max(to, point[0]);
+    });
+  });
+  if (!isFinite(min) || !isFinite(max) || !isFinite(from) || !isFinite(to)) {
     ctx.fillStyle = "rgba(255,255,255,.38)";
-    ctx.fillText("Ingen målinger endnu", padL, height / 2);
+    ctx.fillText("Ingen grafpunkter", padL, height / 2);
     return;
   }
-  let min = Infinity, max = -Infinity;
-  points.forEach((row) => {
-    min = Math.min(min, row[1]);
-    max = Math.max(max, row[1]);
-  });
   if (max - min < 4) {
     const mid = (max + min) / 2;
     min = mid - 2;
     max = mid + 2;
   }
-  const from = points[0][0];
-  const to = points[points.length - 1][0] || from + 1;
-  const x = (ts) => padL + (to === from ? 0 : ((ts - from) / (to - from)) * (width - padL - padR));
-  const y = (temp) => padT + (1 - (temp - min) / (max - min)) * (height - padT - padB);
+  if (to === from) to = from + 1;
+  const x = (ts) => padL + ((ts - from) / (to - from)) * (width - padL - padR);
+  const y = (value) => padT + (1 - (value - min) / (max - min)) * (height - padT - padB);
 
   ctx.lineWidth = 1;
   for (let i = 0; i <= 3; i++) {
@@ -859,19 +886,21 @@ function drawHistory(canvas, samples, hours) {
     ctx.fillText(Math.round(value) + "°", 4, rowY + 4);
   }
 
-  ctx.beginPath();
-  points.forEach((row, index) => {
-    if (index === 0) ctx.moveTo(x(row[0]), y(row[1]));
-    else ctx.lineTo(x(row[0]), y(row[1]));
+  series.forEach((item) => {
+    ctx.beginPath();
+    item.points.forEach((point, index) => {
+      if (index === 0) ctx.moveTo(x(point[0]), y(point[1]));
+      else ctx.lineTo(x(point[0]), y(point[1]));
+    });
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.stroke();
   });
-  ctx.strokeStyle = "#ff8a3d";
-  ctx.lineWidth = 2;
-  ctx.lineJoin = "round";
-  ctx.stroke();
 
   const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
   const day = (ts) => new Date(ts * 1000).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit" });
-  const fmt = hours > 48 ? day : clock;
+  const fmt = hours > 24 ? day : clock;
   ctx.fillStyle = "rgba(255,255,255,.42)";
   ctx.fillText(fmt(from), padL, height - 6);
   const end = fmt(to);
@@ -981,16 +1010,20 @@ $("saveWatch").addEventListener("click", async () => {
   await refresh();
 });
 
-$("historyPeriod").addEventListener("click", (event) => {
+$("chartPeriod").addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const hours = Number(button.dataset.hours) || 24;
-  if (hours === historyHours) return;
-  historyHours = hours;
-  document.querySelectorAll("#historyPeriod button").forEach((item) => {
+  if (hours === chartHours) return;
+  chartHours = hours;
+  document.querySelectorAll("#chartPeriod button").forEach((item) => {
     item.classList.toggle("active", item === button);
   });
-  loadHistory(hours);
+  loadCharts(hours);
+});
+
+$("chartRawBtn").addEventListener("click", () => {
+  $("chartRaw").classList.toggle("hidden");
 });
 
 $("settingsCard").addEventListener("toggle", () => {
@@ -1101,7 +1134,7 @@ refresh();
 // hentes straks naar appen kommer frem igen.
 setInterval(refresh, 25000);
 setTimeout(checkForUpdate, 1500);
-loadHistory(historyHours);
+loadCharts(chartHours);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });
