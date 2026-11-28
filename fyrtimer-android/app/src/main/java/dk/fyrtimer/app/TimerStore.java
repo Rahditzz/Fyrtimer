@@ -74,6 +74,21 @@ final class TimerStore {
                 .apply();
     }
 
+    /**
+     * Sidst sete differens under. Bruges hvis fyret staar paa 0, fordi en
+     * afbrudt tving-tilstand efterlod den forkerte vaerdi.
+     */
+    static String knownDiff(Context context) {
+        return prefs(context).getString("known_diff", "");
+    }
+
+    static void setKnownDiff(Context context, String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return;
+        }
+        prefs(context).edit().putString("known_diff", value.trim()).apply();
+    }
+
     static boolean forceMode(Context context) {
         return prefs(context).getBoolean("force_mode", false);
     }

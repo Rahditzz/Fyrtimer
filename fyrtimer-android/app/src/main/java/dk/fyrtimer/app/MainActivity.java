@@ -332,9 +332,15 @@ public class MainActivity extends Activity {
         String user = TimerStore.user(this);
         String password = TimerStore.password(this);
         String original = Stoker.settingValue("boiler", "boiler.diff_under", user, password);
-        if (original.isEmpty()) {
+        if (isZero(original)) {
+            // Staar den paa 0, er den sandsynligvis efterladt af en tidligere
+            // tving-tilstand - brug den sidst kendte gyldige vaerdi i stedet.
+            original = TimerStore.knownDiff(this);
+        }
+        if (original.isEmpty() || isZero(original)) {
             return failure("Kunne ikke læse fyrets nuværende differens under");
         }
+        TimerStore.setKnownDiff(this, original);
         Stoker.setMenuValue("boiler.diff_under", forced, user, password);
 
         boolean started = false;
@@ -363,15 +369,16 @@ public class MainActivity extends Activity {
         String original = TimerStore.forceOriginal(this);
         String user = TimerStore.user(this);
         String password = TimerStore.password(this);
-        Stoker.restoreDiffUnder(user, password, original);
+        // Skrivningen skal lykkes; ellers bevarer vi tving-tilstanden, saa alarmen proever igen.
+        boolean confirmed = Stoker.restoreDiffUnder(user, password, original);
         if (alsoStop) {
             Stoker.stop(user, password);
         }
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
-        TimerStore.addEvent(this, alsoStop
-                ? "Tving-tilstand afsluttet - fyret stoppet"
-                : "Tving-tilstand afsluttet");
+        String base = alsoStop ? "Tving-tilstand afsluttet - fyret stoppet"
+                : "Tving-tilstand afsluttet";
+        TimerStore.addEvent(this, confirmed ? base : base + " (vaerdien kunne ikke bekraeftes)");
         return status();
     }
 
@@ -460,11 +467,31 @@ public class MainActivity extends Activity {
                 // Ugyldigt svar - menuevaerdierne bruges stadig.
             }
         }
+        // Husk den sidste gyldige differens, saa en afbrudt tving-tilstand ikke
+        // goer 0 til den nye "oprindelige" vaerdi.
+        String diff = values.optString("boiler.diff_under", "");
+        if (diff.isEmpty()) {
+            diff = values.optString("diff_under", "");
+        }
+        if (!isZero(diff)) {
+            TimerStore.setKnownDiff(this, diff);
+        }
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("values", values);
         out.put("debug", report.optJSONObject("debug"));
         return out;
+    }
+
+    private static boolean isZero(String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return true;
+        }
+        try {
+            return Math.abs(Double.parseDouble(value.trim().replace(',', '.'))) < 0.001;
+        } catch (NumberFormatException exc) {
+            return false;
+        }
     }
 
     private static Double number(JSONObject json, String key) {

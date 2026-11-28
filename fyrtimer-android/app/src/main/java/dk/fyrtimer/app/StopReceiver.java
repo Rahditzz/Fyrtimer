@@ -35,10 +35,12 @@ public class StopReceiver extends BroadcastReceiver {
             // Tving-tilstand: differens under sættes tilbage, fyret må selv stoppe.
             String original = TimerStore.forceOriginal(context);
             try {
-                Stoker.restoreDiffUnder(TimerStore.user(context),
+                boolean confirmed = Stoker.restoreDiffUnder(TimerStore.user(context),
                         TimerStore.password(context), original);
                 TimerStore.clearTimer(context);
-                TimerStore.addEvent(context, "Tiden er gået - tving-tilstanden er slut");
+                TimerStore.addEvent(context, confirmed
+                        ? "Tiden er gået - tving-tilstanden er slut"
+                        : "Tiden er gået - tving-tilstanden er slut (vaerdien kunne ikke bekraeftes)");
                 Notify.show(context, "Tving-tilstand slut", "Fyret kører videre på normal drift.");
             } catch (Stoker.StokerException exc) {
                 TimerStore.setLastError(context, "Afslutning mislykkedes: " + exc.getMessage());

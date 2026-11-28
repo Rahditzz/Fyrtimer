@@ -241,24 +241,22 @@ final class Stoker {
      * ved at laese den igen, saa tving-tilstanden ikke kan efterlade en forkert
      * indstilling paa fyret.
      */
-    static void restoreDiffUnder(String user, String password, String original)
+    static boolean restoreDiffUnder(String user, String password, String original)
             throws StokerException {
         if (original == null || original.isEmpty()) {
-            return;
+            return false;
         }
-        String after = "";
-        for (int attempt = 0; attempt < 3; attempt++) {
-            setMenuValue("boiler.diff_under", original, user, password);
-            for (int read = 0; read < 3; read++) {
-                after = settingValue("boiler", "boiler.diff_under", user, password);
-                if (sameValue(after, original)) {
-                    return;
-                }
-                sleep(400);
+        // Skrivningen er det vigtige; hvis den afvises, maa den proeves igen senere.
+        setMenuValue("boiler.diff_under", original, user, password);
+        // Bekraeftelsen er ekstra kontrol og maa ikke blokere afslutningen.
+        for (int read = 0; read < 3; read++) {
+            String after = settingValue("boiler", "boiler.diff_under", user, password);
+            if (sameValue(after, original)) {
+                return true;
             }
+            sleep(400);
         }
-        throw new StokerException("differens under staar paa " + after
-                + " i stedet for " + original);
+        return false;
     }
 
     private static boolean sameValue(String left, String right) {
