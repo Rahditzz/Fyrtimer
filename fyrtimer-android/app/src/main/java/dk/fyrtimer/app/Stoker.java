@@ -1,5 +1,6 @@
 package dk.fyrtimer.app;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -135,11 +136,77 @@ final class Stoker {
         throw new StokerException(last);
     }
 
+    /**
+     * Henter fyrets egne menuvaerdier via getmenudata.php, sa UI'et kan vise
+     * hvad styringen allerede staar paa. Felterne leveres som "menu.navn",
+     * fx "boiler.diff_under". En enkelt utilgaengelig menu springes over.
+     */
+    static JSONObject menuValues(String user, String password) throws StokerException {
+        String[] menus = {"boiler", "hot_water", "hopper", "pump", "alarm", "sun"};
+        JSONObject out = new JSONObject();
+        StokerException last = null;
+        for (String menu : menus) {
+            try {
+                String body = request("getmenudata.php", "menu=" + enc(menu), user, password);
+                collectFields(parse(body), menu, out);
+            } catch (StokerException exc) {
+                last = exc;
+            }
+        }
+        if (out.length() == 0 && last != null) {
+            throw last;
+        }
+        return out;
+    }
+
+    private static void collectFields(Object node, String menu, JSONObject out) {
+        if (node instanceof JSONObject) {
+            JSONObject object = (JSONObject) node;
+            JSONObject attrs = object.optJSONObject("@attributes");
+            if (attrs != null) {
+                String name = attrs.optString("name", "").trim();
+                String value = attrs.optString("value", "").trim();
+                if (!name.isEmpty() && !value.isEmpty()) {
+                    remember(out, menu + "." + name, value);
+                    remember(out, name, value);
+                    int dot = name.lastIndexOf('.');
+                    if (dot > 0 && dot < name.length() - 1) {
+                        remember(out, name.substring(dot + 1), value);
+                    }
+                }
+            }
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                collectFields(object.opt(keys.next()), menu, out);
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length(); i++) {
+                collectFields(array.opt(i), menu, out);
+            }
+        }
+    }
+
+    private static void remember(JSONObject out, String key, String value) {
+        if (key.isEmpty() || out.has(key)) {
+            return;
+        }
+        try {
+            out.put(key, value);
+        } catch (JSONException ignored) {
+            // Tom noegle - springes over.
+        }
+    }
+
     private static String call(String path, String user, String password) throws StokerException {
+        return request(path, "screen=" + enc(SCREEN), user, password);
+    }
+
+    private static String request(String path, String query, String user, String password) throws StokerException {
         String last = "Kaldet blev afvist af StokerCloud";
         for (int attempt = 0; attempt < 2; attempt++) {
             String current = ensureToken(user, password);
-            String body = get(path, "screen=" + enc(SCREEN) + "&token=" + enc(current));
+            String body = get(path, query + "&token=" + enc(current));
             JSONObject data = parse(body);
             if (data != null && "error".equals(data.optString("status"))) {
                 String message = data.optString("message", "");

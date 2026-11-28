@@ -141,6 +141,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void settings(int id) {
+            background(id, MainActivity.this::settingsValues);
+        }
+
+        @JavascriptInterface
         public boolean exactAlarmAllowed() {
             return AlarmScheduler.canScheduleExact(MainActivity.this);
         }
@@ -329,6 +334,17 @@ public class MainActivity extends Activity {
                 TimerStore.user(this), TimerStore.password(this));
         TimerStore.addEvent(this, "Sendte " + menuName + " = " + text);
         return status();
+    }
+
+    /** Fyrets egne menuvaerdier, saa indstillingerne viser det fyrets staar paa nu. */
+    private JSONObject settingsValues() throws Exception {
+        if (!TimerStore.configured(this)) {
+            return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
+        }
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("values", Stoker.menuValues(TimerStore.user(this), TimerStore.password(this)));
+        return out;
     }
 
     private static Double number(JSONObject json, String key) {
