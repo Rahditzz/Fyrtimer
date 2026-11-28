@@ -17,7 +17,7 @@
         android:maxLines="1"
         android:text="Kedeltemperatur"
         android:textColor="#93A1B1"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 
     <TextView
         android:id="@+id/widget_temp"
@@ -30,7 +30,7 @@
         android:maxLines="1"
         android:text="–"
         android:textColor="#FF8A3D"
-        android:textSize="34sp" />
+        android:textSize="22sp" />
 
     <TextView
         android:id="@+id/widget_state"
