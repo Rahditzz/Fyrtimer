@@ -284,6 +284,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void controllerType(int id, String type) {
+            background(id, () -> setControllerType(type));
+        }
+
+        @JavascriptInterface
         public void tempNoticeTest(int id) {
             background(id, MainActivity.this::testTempNotice);
         }
@@ -396,6 +401,7 @@ public class MainActivity extends Activity {
             config.put("watch_minutes", TimerStore.watchMinutes(this));
             config.put("notice_on", TimerStore.tempNoticeOn(this));
             config.put("notice_state", TempNotice.statusText(this));
+            config.put("controller_type", TimerStore.controllerType(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -813,6 +819,14 @@ public class MainActivity extends Activity {
         TimerStore.addEvent(this, enabled
                 ? "Overvaagning slaaet til - tjek hvert " + interval + ". minut"
                 : "Overvaagning slaaet fra");
+        return status();
+    }
+
+    /** Styrer hvilke menunumre appen henviser til i teksterne. */
+    private JSONObject setControllerType(String type) {
+        String value = "v10".equals(type) ? "v10" : "v7";
+        TimerStore.setControllerType(this, value);
+        TimerStore.addEvent(this, "Styring sat til " + ("v10".equals(value) ? "V10" : "V7"));
         return status();
     }
 

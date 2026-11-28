@@ -395,6 +395,18 @@
       <button class="btn ghost" id="logoutBtn" style="margin-top:12px">Log ud og glem oplysningerne</button>
     </details>
 
+  <!-- Styring -->
+  <details class="card" data-card="styring">
+    <summary>Styring</summary>
+    <label for="controllerType">Hvilken styring er fyret koblet på?</label>
+    <select id="controllerType">
+      <option value="v7">Styring 7 (V7)</option>
+      <option value="v10">Styring 10 (V10)</option>
+    </select>
+    <div class="hint">Valget styrer, hvilke menunumre appen henviser til — fx om blæseren er <b>Menu 9 – Blæser</b> (V7) eller <b>Menu 10 – Blæser</b> (V10). Der sendes intet til fyret ved at skifte.</div>
+    <div class="hint" style="margin-top:12px"><b>Hvor ser du versionen?</b> På styringen: åbn <b>System</b>-menuen og se <b>Software version</b> — fx 10.0463. Det første tal er styringen: 7.x er Styring 7, 10.x er Styring 10. Kan du ikke finde den, står serienummeret i StokerCloud under <b>Indstillinger → Brugerkonto</b>, og printets typeskilt viser modelbetegnelsen.</div>
+  </details>
+
   <!-- Kalibrering af piller -->
   <details class="card" data-card="kalibrering">
       <summary>Kalibrering af piller</summary>
@@ -425,7 +437,7 @@
   <details class="card" data-card="blaeser">
     <summary>Justering af blæser</summary>
     <div id="blowIntro">
-      <div class="hint" style="margin-top:0">Gennemgangen følger NBE's rækkefølge: sneglens ydelse afvejes <b>først</b>, og derefter vurderes flammen ved 100 %, 50 % og 10 % ydelse, hvor luften rettes i <b>Menu 10 – Blæser</b> (Blæser høj, midt og lav). Guiden læser og skriver selv ydelsen og blæseren gennem appen — du skal ikke taste noget på styringen.</div>
+      <div class="hint" style="margin-top:0">Gennemgangen følger NBE's rækkefølge: sneglens ydelse afvejes <b>først</b>, og derefter vurderes flammen ved 100 %, 50 % og 10 % ydelse, hvor luften rettes i <b>Menu <span class="js-blower-no">9</span> – Blæser</b> (Blæser høj, midt og lav). Guiden læser og skriver selv ydelsen og blæseren gennem appen — du skal ikke taste noget på styringen.</div>
       <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600;margin-top:14px">
         <input type="checkbox" id="blowTest" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
         Testtilstand – fyret kontaktes ikke
@@ -433,7 +445,7 @@
       <div class="hint">I testtilstand ændres ydelse og blæser kun inde i appen: der sendes intet til fyret, og aflæsningerne er simulerede, så hele forløbet kan prøves på et par minutter. Den slår sig selv fra, når appen genstartes.</div>
       <div class="cal-status hidden" id="blowIntroStatus"></div>
       <button class="btn primary" id="blowStart" style="margin-top:12px">Start gennemgang</button>
-      <div class="hint">Kilde: NBE's betjeningsvejledning for Styring 7 (Menu 10 – Blæser) og NBE's udvidede justeringsvejledning. Har fyret iltstyring, retter den selv luften efter, og så skal blæseren normalt ikke justeres i hånden.</div>
+      <div class="hint">Kilde: NBE's betjeningsvejledning for <span class="js-kind-name">Styring 7</span> (Menu <span class="js-blower-no">9</span> – Blæser) og NBE's udvidede justeringsvejledning. Har fyret iltstyring, retter den selv luften efter, og så skal blæseren normalt ikke justeres i hånden.</div>
     </div>
     <div id="blowRun" class="hidden">
       <div class="cal-status hidden" id="blowTestBar"></div>
@@ -709,6 +721,7 @@ function render(status) {
   renderTempAlarm(status.config);
   renderWatch(status.config);
   renderNotice(status.config);
+  renderController(status.config);
 
   const ok = !status.error;
   $("updatedAt").textContent = ok
@@ -1340,7 +1353,7 @@ async function calStepAverage() {
   calGrams = average;
   $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Gennemsnittet af de '
     + CAL_ROUNDS + " afvejninger lægges automatisk ind i fyrets felt for sneglens ydelse — "
-    + "det du ellers skulle taste i Menu 10 – Snegle.</div>"
+    + "det du ellers skulle taste i " + augerMenuText() + ".</div>"
     + '<div class="cal-log">' + calWeights.map((grams, index) =>
         "Afvejning " + (index + 1) + ": " + grams + " g").join("<br>")
     + (average ? "<br><b>Gennemsnit: " + average + " g pr. 6 minutter</b>" : "") + "</div>"
@@ -1383,7 +1396,7 @@ function calStepDone() {
   $("calBody").innerHTML = '<div class="hint" style="margin-top:0">'
     + (calTest.on ? "<b>Testtilstand:</b> intet er skrevet i styringen" : "Gennemsnittet er gemt i styringen")
     + (calGrams ? " (<b>" + calGrams + " g</b> pr. 6 minutter)" : "") + ". "
-    + "Kig på flammen: ser den mager eller fed ud, justeres blæseren i Menu 9 – Blæser.</div>"
+    + "Kig på flammen: ser den mager eller fed ud, justeres blæseren i " + blowerMenuText() + ".</div>"
     + '<ol><li>Gentag afvejningen efter <b>7 dage</b> – NBE anbefaler det, fordi pillerne falder til i sneglen.</li>'
     + "<li>Skifter du pillemærke eller -størrelse, så afvej igen.</li>"
     + "<li>Loggen herunder viser, hvordan vægten ændrer sig over tid.</li></ol>"
@@ -2048,6 +2061,14 @@ $("noticeTest").addEventListener("click", async () => {
     (result && (result.message || result.error)) || "Kunne ikke vise beskeden.";
 });
 
+$("controllerType").addEventListener("change", async () => {
+  const kind = $("controllerType").value;
+  applyControllerKind(kind);
+  const result = await call("controllerType", kind);
+  if (result && result.error) setError(result.error); else setError(null);
+  if (blowActive) blowRender();
+});
+
 $("chartHours").addEventListener("change", () => {
   loadCharts(Number($("chartHours").value) || 24);
 });
@@ -2210,6 +2231,46 @@ $("settingsRefresh").addEventListener("click", async () => {
   button.disabled = false;
   button.textContent = "Opdater værdier";
 });
+
+/* --- styringstype ------------------------------------------------------ */
+/* Menunumrene flytter sig mellem styringerne: blæseren er Menu 9 på V7 og
+   Menu 10 på V10. Valget styrer teksterne — ikke hvad appen sender. */
+const CONTROLLER_KINDS = {
+  v7: { name: "Styring 7", blower: 9, auger: "Menu 10 – Snegle" },
+  v10: { name: "Styring 10", blower: 10, auger: "menuen for sneglens ydelse" }
+};
+let controllerKind = "v7";
+
+function kindInfo() {
+  return CONTROLLER_KINDS[controllerKind] || CONTROLLER_KINDS.v7;
+}
+
+function blowerMenuText() {
+  return "Menu " + kindInfo().blower + " – Blæser";
+}
+
+function augerMenuText() {
+  return kindInfo().auger;
+}
+
+function applyControllerKind(kind) {
+  controllerKind = kind === "v10" ? "v10" : "v7";
+  const info = kindInfo();
+  document.querySelectorAll(".js-blower-no").forEach((el) => {
+    el.textContent = String(info.blower);
+  });
+  document.querySelectorAll(".js-kind-name").forEach((el) => {
+    el.textContent = info.name;
+  });
+}
+
+function renderController(config) {
+  if (!config) return;
+  const kind = config.controller_type === "v10" ? "v10" : "v7";
+  const select = $("controllerType");
+  if (select) select.value = kind;
+  applyControllerKind(kind);
+}
 
 /* --- interaktiv justering af blæser ------------------------------------ */
 /* Guiden justerer selv blæseren og ydelsen gennem StokerCloud, så intet skal

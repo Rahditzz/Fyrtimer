@@ -79,6 +79,12 @@ kan forklare, vises ikke i listen.
 klik på overskriften åbner eller lukker kortet, og tilstanden huskes, så appen åbner med
 de samme felter som sidst. Første gang er kun **Status** åben.
 
+**Styringstype** — under *Styring* vælger du, om fyret er en Styring 7 eller en Styring 10.
+Appen retter menunumrene i teksterne efter valget — blæseren er **Menu 9** på V7 og
+**Menu 10** på V10 — så vejledningerne passer til dit anlæg. Kortet forklarer også, hvor
+versionen aflæses: **System**-menuen på styringen viser *Software version* (fx 10.0463),
+og serienummeret står i StokerCloud under *Indstillinger → Brugerkonto*.
+
 **Justering af blæser** — en interaktiv gennemgang i NBE's rækkefølge. Først en tjekliste
 (er sneglen afvejet, kører fyret stabilt), derefter tre trin, hvor guiden selv sætter
 ydelsen til 100 %, 50 % og 10 % og venter på, at fyret kører på trinnet. Du vurderer

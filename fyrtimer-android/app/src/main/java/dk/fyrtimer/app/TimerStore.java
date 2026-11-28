@@ -187,6 +187,17 @@ final class TimerStore {
                 .apply();
     }
 
+    // -- styringstype ------------------------------------------------------- //
+
+    /** "v7" eller "v10" - afgoer hvilke menunumre appen henviser til. */
+    static String controllerType(Context context) {
+        return prefs(context).getString("controller_type", "v7");
+    }
+
+    static void setControllerType(Context context, String type) {
+        prefs(context).edit().putString("controller_type", type == null ? "v7" : type).apply();
+    }
+
     // -- besked med kedeltemperaturen --------------------------------------- //
 
     static boolean tempNoticeOn(Context context) {
