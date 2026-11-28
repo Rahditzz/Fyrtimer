@@ -144,6 +144,9 @@ public class TempWidget extends AppWidgetProvider {
         String state = prefs.getString(KEY_STATE, "");
         String error = prefs.getString(KEY_ERROR, "");
         long at = prefs.getLong(KEY_AT, 0L);
+        int width = size[0] > 0 ? size[0] : 110;
+        int height = size[1] > 0 ? size[1] : 110;
+        boolean wide = width >= 150;
 
         if (!TimerStore.configured(context)) {
             views.setTextViewText(R.id.widget_temp, "–");
@@ -160,13 +163,14 @@ public class TempWidget extends AppWidgetProvider {
                     loading ? "Opdaterer …"
                             : (state.isEmpty() ? "Ingen tilstand" : shortState(state)));
             String clock = clock(at);
+            // Den korte form bruges naar der ikke er plads til hele saetningen.
             views.setTextViewText(R.id.widget_updated, error.isEmpty()
-                    ? "Opdateret " + clock
-                    : shortError(error) + " · " + clock);
+                    ? (wide ? "Opdateret " + clock : clock)
+                    : (wide ? shortError(error) + " · " + clock
+                            : shortError(error) + " " + clock));
         }
 
-        // Standardstoerrelsen er 2x2 felter, hvis skrivebordet ikke melder en stoerrelse.
-        applySize(views, size[0] > 0 ? size[0] : 110, size[1] > 0 ? size[1] : 110);
+        applySize(views, width, height);
 
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context));
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh(context));
@@ -183,20 +187,16 @@ public class TempWidget extends AppWidgetProvider {
         int pad = clamp(Math.round(Math.min(width, height) * 0.10f), 6, 16);
         views.setViewPadding(R.id.widget_root, pad, pad, pad, pad);
 
-        // Opdater-knappen kraever plads ved siden af titlen, saa den vises kun
-        // naar widgetten er bred nok til at begge dele kan laeses.
-        boolean showRefresh = width >= 150;
         boolean showLabel = height >= 76;
         boolean showState = height >= 76;
-        boolean showUpdated = height >= 108;
+        // Tidslinjen har opdater-knappen, saa den vises sammen med den.
+        boolean showBottom = height >= 108;
         views.setViewVisibility(R.id.widget_label, showLabel ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_refresh,
-                showLabel && showRefresh ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_state, showState ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_updated, showUpdated ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_updated, showBottom ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_refresh, showBottom ? View.VISIBLE : View.GONE);
 
-        int rows = (showLabel ? (showRefresh ? 28 : 18) : 0)
-                + (showState ? 16 : 0) + (showUpdated ? 14 : 0);
+        int rows = (showLabel ? 18 : 0) + (showState ? 16 : 0) + (showBottom ? 22 : 0);
         // To dp i reserve, saa kommaet under tallet ikke bliver klippet.
         int room = Math.max(16, height - 2 * pad - rows - 2);
         float content = width - 2 * pad - 2;
@@ -204,8 +204,7 @@ public class TempWidget extends AppWidgetProvider {
         // cirka 3,9 x skriftstoerrelsen i bredden.
         float tempSp = clampF(Math.min(room / 1.22f, content / 3.9f), 20f, 60f);
         // "Kedeltemperatur" er 14 tegn og fylder cirka 7,7 x skriftstoerrelsen.
-        float labelRoom = content - (showRefresh ? 30 : 0);
-        float labelSp = clampF(Math.min(tempSp * 0.42f, labelRoom / 7.7f), 11f, 14f);
+        float labelSp = clampF(Math.min(tempSp * 0.42f, content / 7.7f), 11f, 14f);
         float stateSp = clampF(tempSp * 0.36f, 11f, 13f);
         float updatedSp = clampF(tempSp * 0.32f, 10f, 12f);
 
