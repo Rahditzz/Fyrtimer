@@ -57,13 +57,11 @@ hver kurve kan trykkes på, hvis du vil have en anden farve — den huskes også
 ved fingeren med kurvens navn, tidspunktet og værdien, ligesom værktøjstippet på
 StokerClouds egen graf. Et tryk uden for grafen fjerner den igen. Serierne kommer direkte fra
 StokerClouds `getchartv2.php`, så du ser samme kurver som på deres hjemmeside — også
-perioder hvor appen ikke var åben. Der samles intet lokalt; *Vis rå grafdata* viser
-svaret, hvis en kurve mangler.
+perioder hvor appen ikke var åben. Der samles intet lokalt.
 
 **Fyrindstillinger** — appen henter fyrets egne værdier, så du ser hvad styringen står
 på. Hver indstilling har en kort dansk forklaring på hvad den gør, og felter appen ikke
-kan forklare, vises ikke i listen. *Vis rå indstillingsdata* viser alt hvad fyret melder,
-hvis du savner et felt.
+kan forklare, vises ikke i listen.
 
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
 egen fremgangsmåde for Styring 7. Guiden starter først, når du trykker **Start
@@ -171,8 +169,7 @@ Der findes ingen "kør i X minutter"-funktion i API'et — derfor ligger timeren
 
 Felterne i `controllerdata2.php` kan variere mellem styringer. Appen læser dem forsigtigt
 (`miscdata.running`, `miscdata.state`, `frontdata` med id'er som `boilertemp` og
-`-wantedboilertemp`) og falder tilbage til en dybdesøgning. **Vis rå data fra fyret**
-under login viser det fulde JSON-svar, hvis et felt mangler.
+`-wantedboilertemp`) og falder tilbage til en dybdesøgning.
 
 For at skåne den uofficielle API hentes status hvert 25. sekund, indstillingerne højst
 hvert halve time, og overvågningen med eget interval.

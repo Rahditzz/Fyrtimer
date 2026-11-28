@@ -358,8 +358,6 @@
     <div class="hint" id="chartLegend" style="margin-top:8px">Henter grafer fra StokerCloud…</div>
     <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk eller træk på grafen for at se tid og værdi.</div>
     <div id="chartSeriesList" style="margin-top:6px"></div>
-    <button class="btn ghost small" id="chartRawBtn" style="margin-top:12px">Vis rå grafdata</button>
-    <pre class="hidden" id="chartRaw"></pre>
   </section>
 
   <!-- Fyrindstillinger -->
@@ -370,8 +368,6 @@
       <div id="settingsList"></div>
       <div class="hint">Ændringer sendes direkte til styringen.</div>
       <button class="btn ghost small" id="settingsRefresh" style="margin-top:12px">Opdater værdier</button>
-      <button class="btn ghost small" id="settingsRawBtn" style="margin-top:12px">Vis rå indstillingsdata</button>
-      <pre class="hidden" id="settingsRawOut"></pre>
 
       <div class="set-group">Backup</div>
       <div class="hint" style="margin-top:0">Gem fyrets indstillinger som en fil, så de kan lægges tilbage senere.</div>
@@ -394,8 +390,6 @@
       <button class="btn ghost" id="saveConfig" style="margin-top:12px">Gem og test forbindelse</button>
       <div class="hint">Gemmes krypteret på denne telefon og kan ikke læses af andre apps.</div>
       <button class="btn ghost" id="logoutBtn" style="margin-top:12px">Log ud og glem oplysningerne</button>
-      <button class="btn ghost" id="rawBtn" style="margin-top:12px">Vis rå data fra fyret</button>
-      <pre class="hidden" id="rawOut"></pre>
     </details>
   </section>
 
@@ -436,7 +430,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.6 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.7 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1485,7 +1479,6 @@ async function loadCharts(hours) {
     drawCharts($("chartCanvas"), [], hours);
     return;
   }
-  $("chartRaw").textContent = data.raw || "";
   chartMarkerTs = null;
   $("chartTip").classList.add("hidden");
   chartAll = (data.series || []).map((item, index) => ({
@@ -1866,10 +1859,6 @@ $("chartSeriesList").addEventListener("change", (event) => {
   updateChart();
 });
 
-$("chartRawBtn").addEventListener("click", () => {
-  $("chartRaw").classList.toggle("hidden");
-});
-
 $("settingsCard").addEventListener("toggle", () => {
   if ($("settingsCard").open) ensureSettings(false);
 });
@@ -1903,14 +1892,6 @@ $("logoutBtn").addEventListener("click", async () => {
   settingsValues = {};
   settingsFetchedAt = 0;
   render(result);
-});
-
-$("rawBtn").addEventListener("click", async () => {
-  const out = $("rawOut");
-  out.classList.remove("hidden");
-  out.textContent = "Henter…";
-  const data = await call("raw");
-  out.textContent = data.error ? data.error : JSON.stringify(data.raw, null, 2);
 });
 
 $("saveTemp").addEventListener("click", async () => {
@@ -1979,14 +1960,6 @@ $("settingsRefresh").addEventListener("click", async () => {
   await loadSettings(true);
   button.disabled = false;
   button.textContent = "Opdater værdier";
-});
-
-$("settingsRawBtn").addEventListener("click", async () => {
-  const out = $("settingsRawOut");
-  out.classList.remove("hidden");
-  out.textContent = "Henter…";
-  const data = await call("settingsDebug");
-  out.textContent = data.error ? data.error : JSON.stringify(data.raw, null, 2);
 });
 
 buildSettings();
