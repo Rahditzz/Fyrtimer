@@ -14,6 +14,9 @@ final class Notify {
     private static final String CHANNEL = "fyrtimer";
     private static final String ALARM_CHANNEL = "fyrtimer-alarm";
 
+    /** Fast id til timerens statusbesked, så den kan opdateres og fjernes igen. */
+    private static final int STATUS_ID = 4713;
+
     private Notify() {
     }
 
@@ -39,15 +42,32 @@ final class Notify {
     }
 
     static void show(Context context, String title, String text) {
-        post(context, CHANNEL, title, text);
+        post(context, CHANNEL, title, text, (int) (System.currentTimeMillis() % 100000L));
+    }
+
+    /**
+     * Statusbesked om timeren eller tving-tilstanden. Bruger et fast id, så
+     * beskeden erstatter den forrige og kan fjernes, når tilstanden slutter.
+     */
+    static void showStatus(Context context, String title, String text) {
+        post(context, CHANNEL, title, text, STATUS_ID);
+    }
+
+    /** Fjerner statusbeskeden, fx når tving-tilstanden afsluttes manuelt. */
+    static void clearStatus(Context context) {
+        NotificationManager manager =
+                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.cancel(STATUS_ID);
+        }
     }
 
     /** Alarm med lyd og vibration - bruges når temperaturen er under grænsen. */
     static void showAlarm(Context context, String title, String text) {
-        post(context, ALARM_CHANNEL, title, text);
+        post(context, ALARM_CHANNEL, title, text, (int) (System.currentTimeMillis() % 100000L));
     }
 
-    private static void post(Context context, String channel, String title, String text) {
+    private static void post(Context context, String channel, String title, String text, int id) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -70,6 +90,6 @@ final class Notify {
         if (ALARM_CHANNEL.equals(channel)) {
             builder.setCategory(Notification.CATEGORY_ALARM);
         }
-        manager.notify((int) (System.currentTimeMillis() % 100000L), builder.build());
+        manager.notify(id, builder.build());
     }
 }

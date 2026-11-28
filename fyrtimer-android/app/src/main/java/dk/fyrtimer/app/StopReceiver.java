@@ -41,7 +41,7 @@ public class StopReceiver extends BroadcastReceiver {
                 TimerStore.addEvent(context, confirmed
                         ? "Tiden er gået - tving-tilstanden er slut"
                         : "Tiden er gået - tving-tilstanden er slut (vaerdien kunne ikke bekraeftes)");
-                Notify.show(context, "Tving-tilstand slut", "Fyret kører videre på normal drift.");
+                Notify.showStatus(context, "Tving-tilstand slut", "Fyret kører videre på normal drift.");
             } catch (Stoker.StokerException exc) {
                 TimerStore.setLastError(context, "Afslutning mislykkedes: " + exc.getMessage());
                 TimerStore.addEvent(context, "Afslutning af tving-tilstand mislykkedes ("
@@ -56,7 +56,7 @@ public class StopReceiver extends BroadcastReceiver {
             Stoker.stop(TimerStore.user(context), TimerStore.password(context));
             TimerStore.clearTimer(context);
             TimerStore.addEvent(context, "Tiden er gået - fyret er slukket");
-            Notify.show(context, "Fyret er slukket", "Fyrtimeren stoppede fyret efter planen.");
+            Notify.showStatus(context, "Fyret er slukket", "Fyrtimeren stoppede fyret efter planen.");
         } catch (Stoker.StokerException exc) {
             TimerStore.setLastError(context, "Stop mislykkedes: " + exc.getMessage());
             TimerStore.addEvent(context,

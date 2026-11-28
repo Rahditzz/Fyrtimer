@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
         TimerStore.saveTimer(this, now, stopAt, selected);
         AlarmScheduler.schedule(this, stopAt);
         TimerStore.addEvent(this, "Fyret er tændt - slukker automatisk om " + selected + " min.");
-        Notify.show(this, "Fyret er tændt", "Slukker automatisk om " + selected + " minutter.");
+        Notify.showStatus(this, "Fyret er tændt", "Slukker automatisk om " + selected + " minutter.");
         return timerResult();
     }
 
@@ -292,6 +292,7 @@ public class MainActivity extends Activity {
         boolean hadTimer = TimerStore.stopAt(this) > 0;
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
+        Notify.clearStatus(this);
         TimerStore.addEvent(this, hadTimer
                 ? "Stoppet manuelt"
                 : "Stoppet manuelt (ingen aktiv timer)");
@@ -309,6 +310,7 @@ public class MainActivity extends Activity {
         }
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
+        Notify.clearStatus(this);
         TimerStore.addEvent(this, "Timeren er annulleret - fyret kører videre");
         return timerResult();
     }
@@ -360,7 +362,7 @@ public class MainActivity extends Activity {
         AlarmScheduler.schedule(this, stopAt);
         TimerStore.addEvent(this, "Tvang fyret i gang i " + selected + " min"
                 + (started ? " - fyret blev tændt" : ""));
-        Notify.show(this, "Tving-tilstand startet", "Fyret kører i " + selected + " min.");
+        Notify.showStatus(this, "Tving-tilstand startet", "Fyret kører i " + selected + " min.");
         return status();
     }
 
@@ -376,6 +378,8 @@ public class MainActivity extends Activity {
         }
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
+        // Statusbeskeden om tving-tilstanden skal ikke blive liggende.
+        Notify.clearStatus(this);
         String base = alsoStop ? "Tving-tilstand afsluttet - fyret stoppet"
                 : "Tving-tilstand afsluttet";
         TimerStore.addEvent(this, confirmed ? base : base + " (vaerdien kunne ikke bekraeftes)");
