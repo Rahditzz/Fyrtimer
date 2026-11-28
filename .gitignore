@@ -16,3 +16,6 @@ fyrtimer-android/app/build/
 fyrtimer-android/local.properties
 *.apk
 .toolchain/
+
+# Den byggede APK udgives via releases/
+!releases/*.apk
