@@ -138,6 +138,72 @@ final class TimerStore {
         prefs(context).edit().putString("last_error", message == null ? "" : message).apply();
     }
 
+    // -- bekraeftelse af taend og sluk -------------------------------------- //
+
+    static void setPendingCheck(Context context, String kind, long atMillis) {
+        prefs(context).edit()
+                .putString("check_kind", kind == null ? "" : kind)
+                .putLong("check_at", atMillis)
+                .apply();
+    }
+
+    static String pendingCheckKind(Context context) {
+        return prefs(context).getString("check_kind", "");
+    }
+
+    static long pendingCheckAt(Context context) {
+        return prefs(context).getLong("check_at", 0L);
+    }
+
+    static void clearPendingCheck(Context context) {
+        prefs(context).edit().putString("check_kind", "").putLong("check_at", 0L).apply();
+    }
+
+    // -- baggrundsovervaagning --------------------------------------------- //
+
+    static boolean watchEnabled(Context context) {
+        return prefs(context).getBoolean("watch_on", true);
+    }
+
+    static int watchMinutes(Context context) {
+        return prefs(context).getInt("watch_minutes", 10);
+    }
+
+    static void setWatchSettings(Context context, boolean enabled, int minutes) {
+        prefs(context).edit()
+                .putBoolean("watch_on", enabled)
+                .putInt("watch_minutes", minutes)
+                .apply();
+    }
+
+    static String lastState(Context context) {
+        return prefs(context).getString("last_state", "");
+    }
+
+    static boolean lastRunningKnown(Context context) {
+        return prefs(context).getBoolean("last_running_known", false);
+    }
+
+    static boolean lastRunning(Context context) {
+        return prefs(context).getBoolean("last_running", false);
+    }
+
+    static void setLastState(Context context, String code, boolean running) {
+        prefs(context).edit()
+                .putString("last_state", code == null ? "" : code)
+                .putBoolean("last_running", running)
+                .putBoolean("last_running_known", true)
+                .apply();
+    }
+
+    static String alertedState(Context context) {
+        return prefs(context).getString("alerted_state", "");
+    }
+
+    static void setAlertedState(Context context, String code) {
+        prefs(context).edit().putString("alerted_state", code == null ? "" : code).apply();
+    }
+
     // -- temperatur-alarm -------------------------------------------------- //
 
     static boolean tempAlarm(Context context) {

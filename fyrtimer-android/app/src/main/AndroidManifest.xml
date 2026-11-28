@@ -40,6 +40,14 @@
             android:name=".InstallReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".VerifyReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".WatchReceiver"
+            android:exported="false" />
+
         <provider
             android:name=".ApkProvider"
             android:authorities="dk.fyrtimer.app.apk"

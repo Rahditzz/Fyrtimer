@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         TempAlarm.reschedule(context);
+        WatchReceiver.reschedule(context);
 
         long stopAt = TimerStore.stopAt(context);
         if (stopAt <= 0) {

@@ -46,6 +46,10 @@ final class Stoker {
 
     private static String token;
     private static String tokenUser;
+    private static long tokenAt;
+
+    /** Tokens genbruges i et stykke tid, saa der ikke logges ind ved hvert kald. */
+    private static final long TOKEN_TTL = 20 * 60 * 1000L;
 
     static final class StokerException extends Exception {
         StokerException(String message) {
@@ -73,7 +77,15 @@ final class Stoker {
         }
         token = fresh;
         tokenUser = name;
+        tokenAt = System.currentTimeMillis();
         return fresh;
+    }
+
+    /** Glemmer det gemte token, fx naar loginoplysningerne er aendret. */
+    static synchronized void forgetToken() {
+        token = null;
+        tokenUser = null;
+        tokenAt = 0L;
     }
 
     static String controllerData(String user, String password) throws StokerException {
@@ -527,7 +539,8 @@ final class Stoker {
 
     private static synchronized String ensureToken(String user, String password) throws StokerException {
         String name = user == null ? "" : user.trim();
-        if (token == null || !name.equals(tokenUser)) {
+        boolean expired = System.currentTimeMillis() - tokenAt > TOKEN_TTL;
+        if (token == null || !name.equals(tokenUser) || expired) {
             login(name, password);
         }
         return token;

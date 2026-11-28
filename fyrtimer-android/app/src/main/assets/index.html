@@ -270,6 +270,35 @@
     <div class="hint">Tjekket kører i baggrunden. Der advares én gang pr. dyk under grænsen.</div>
   </section>
 
+  <!-- Overvågning -->
+  <section class="card">
+    <p class="card-title">Overvågning</p>
+    <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600">
+      <input type="checkbox" id="watchOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
+      Advar når fyret fejler eller går ud
+    </label>
+    <label for="watchInterval" style="margin-top:12px">Tjek hvert</label>
+    <select id="watchInterval">
+      <option value="5">5. minut</option>
+      <option value="10">10. minut</option>
+      <option value="15">15. minut</option>
+      <option value="30">30. minut</option>
+    </select>
+    <button class="btn ghost" id="saveWatch" style="margin-top:14px">Gem overvågning</button>
+    <div class="hint">Tjekker fyret i baggrunden og advarer ved fejl, uventet stop og når start eller stop ikke virkede. Samme tjek samler historikken nedenfor.</div>
+  </section>
+
+  <!-- Historik -->
+  <section class="card">
+    <p class="card-title">Historik</p>
+    <div class="segmented" id="historyPeriod">
+      <button data-hours="24" class="active">24 timer</button>
+      <button data-hours="168">7 dage</button>
+    </div>
+    <canvas id="historyChart" height="150" style="width:100%;height:150px;margin-top:12px"></canvas>
+    <div class="hint" id="historyStats" style="margin-top:8px">Henter historik…</div>
+  </section>
+
   <!-- Fyrindstillinger -->
   <section class="card">
     <details id="settingsCard">
@@ -318,7 +347,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 2.5 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.0 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -328,6 +357,8 @@ let lastTimer = null;
 let lastController = null;
 let userPrefilled = false;
 let tempPrefilled = false;
+let watchPrefilled = false;
+let historyHours = 24;
 
 /* Fyrets indstillinger. Kun danske navne i UI'et; noeglen er StokerClouds menu-navn. */
 const SETTING_GROUPS = [
@@ -376,7 +407,7 @@ let settingsBusy = false;
 let configuredNow = false;
 
 /* Vaerdierne hentes af sig selv ved start og holdes friske her. */
-const SETTINGS_TTL = 5 * 60 * 1000;
+const SETTINGS_TTL = 30 * 60 * 1000;
 
 /* --- bro til den native del ------------------------------------------- */
 const pending = new Map();
@@ -551,6 +582,7 @@ function render(status) {
 
   $("alarmWarn").classList.toggle("hidden", status.exact_alarm !== false);
   renderTempAlarm(status.config);
+  renderWatch(status.config);
 
   const ok = !status.error;
   $("updatedAt").textContent = ok
@@ -571,6 +603,13 @@ function render(status) {
   $("events").innerHTML = events.length
     ? events.map((e) => "<li><time>" + fmtClock(e.at) + "</time>" + e.message + "</li>").join("")
     : "<li>Ingen endnu.</li>";
+}
+
+function renderWatch(config) {
+  if (!config || watchPrefilled) return;
+  $("watchOn").checked = config.watch_on !== false;
+  $("watchInterval").value = String(config.watch_minutes || 10);
+  watchPrefilled = true;
 }
 
 function renderTempAlarm(config) {
@@ -698,6 +737,93 @@ async function refresh() {
   ensureSettings(false);
 }
 
+/* --- historik --------------------------------------------------------- */
+async function loadHistory(hours) {
+  const data = await call("history", hours);
+  const canvas = $("historyChart");
+  if (!data || !data.ok) {
+    $("historyStats").textContent = (data && data.error) || "Kunne ikke hente historikken.";
+    return;
+  }
+  const samples = data.samples || [];
+  drawHistory(canvas, samples, hours);
+  const stats = data.stats || {};
+  if (!stats.count) {
+    $("historyStats").textContent = "Ingen målinger endnu – de samles i baggrunden, når overvågningen er slået til.";
+    return;
+  }
+  const fixed = (value) => Number(value).toFixed(1).replace(".", ",");
+  $("historyStats").textContent = "Kedeltemperatur: min " + fixed(stats.min) + " °C · max "
+    + fixed(stats.max) + " °C · snit " + fixed(stats.avg) + " °C. Fyret kørte "
+    + stats.running_pct + " % af tiden (" + stats.count + " målinger).";
+}
+
+function drawHistory(canvas, samples, hours) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(240, canvas.clientWidth || 300);
+  const height = 150;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const padL = 34, padR = 8, padT = 10, padB = 20;
+  const points = samples.filter((row) => row[1] !== null && row[1] !== undefined);
+  ctx.font = "11px system-ui, -apple-system, sans-serif";
+  if (!points.length) {
+    ctx.fillStyle = "rgba(255,255,255,.38)";
+    ctx.fillText("Ingen målinger endnu", padL, height / 2);
+    return;
+  }
+  let min = Infinity, max = -Infinity;
+  points.forEach((row) => {
+    min = Math.min(min, row[1]);
+    max = Math.max(max, row[1]);
+  });
+  if (max - min < 4) {
+    const mid = (max + min) / 2;
+    min = mid - 2;
+    max = mid + 2;
+  }
+  const from = points[0][0];
+  const to = points[points.length - 1][0] || from + 1;
+  const x = (ts) => padL + (to === from ? 0 : ((ts - from) / (to - from)) * (width - padL - padR));
+  const y = (temp) => padT + (1 - (temp - min) / (max - min)) * (height - padT - padB);
+
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const value = min + ((max - min) * i) / 3;
+    const rowY = y(value);
+    ctx.strokeStyle = "rgba(255,255,255,.07)";
+    ctx.beginPath();
+    ctx.moveTo(padL, rowY);
+    ctx.lineTo(width - padR, rowY);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.42)";
+    ctx.fillText(Math.round(value) + "°", 4, rowY + 4);
+  }
+
+  ctx.beginPath();
+  points.forEach((row, index) => {
+    if (index === 0) ctx.moveTo(x(row[0]), y(row[1]));
+    else ctx.lineTo(x(row[0]), y(row[1]));
+  });
+  ctx.strokeStyle = "#ff8a3d";
+  ctx.lineWidth = 2;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+
+  const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+  const day = (ts) => new Date(ts * 1000).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit" });
+  const fmt = hours > 48 ? day : clock;
+  ctx.fillStyle = "rgba(255,255,255,.42)";
+  ctx.fillText(fmt(from), padL, height - 6);
+  const end = fmt(to);
+  ctx.fillText(end, width - padR - ctx.measureText(end).width, height - 6);
+}
+
 /* --- knapper ---------------------------------------------------------- */
 $("minutes").addEventListener("input", () => {
   $("startLabel").textContent = $("minutes").value || "?";
@@ -790,6 +916,31 @@ $("cancelTimer").addEventListener("click", async () => {
   const result = await call("cancel");
   if (result.error) setError(result.error);
   await refresh();
+});
+
+$("saveWatch").addEventListener("click", async () => {
+  const button = $("saveWatch");
+  button.disabled = true;
+  const result = await call("saveWatch", $("watchOn").checked, Number($("watchInterval").value));
+  button.disabled = false;
+  if (result && result.error) setError(result.error); else setError(null);
+  await refresh();
+});
+
+$("historyPeriod").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const hours = Number(button.dataset.hours) || 24;
+  if (hours === historyHours) return;
+  historyHours = hours;
+  document.querySelectorAll("#historyPeriod button").forEach((item) => {
+    item.classList.toggle("active", item === button);
+  });
+  loadHistory(hours);
+});
+
+$("settingsCard").addEventListener("toggle", () => {
+  if ($("settingsCard").open) ensureSettings(false);
 });
 
 $("saveConfig").addEventListener("click", async () => {
@@ -885,8 +1036,10 @@ $("settingsRawBtn").addEventListener("click", async () => {
 
 buildSettings();
 refresh();
-// Status holdes taet opdateret, og der hentes straks naar appen kommer frem igen.
-setInterval(refresh, 10000);
+// Status holdes opdateret med et interval StokerCloud kan holde til, og der
+// hentes straks naar appen kommer frem igen.
+setInterval(refresh, 25000);
+loadHistory(historyHours);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });

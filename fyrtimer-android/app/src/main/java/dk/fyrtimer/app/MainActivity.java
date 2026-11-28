@@ -104,6 +104,8 @@ public class MainActivity extends Activity {
 
     /** Sætter alarmen igen, hvis der stadig løber en timer (fx efter en genstart). */
     private void restoreAlarm() {
+        // Baade slukkealarmen og baggrundsovervaagningen skal genoprettes.
+        WatchReceiver.reschedule(this);
         long stopAt = TimerStore.stopAt(this);
         if (stopAt <= 0) {
             return;
@@ -191,6 +193,17 @@ public class MainActivity extends Activity {
                 TimerStore.setGithubToken(MainActivity.this, token);
                 return MainActivity.this.status();
             });
+        }
+
+        @JavascriptInterface
+        public void history(int id, int hours) {
+            background(id, () -> History.series(MainActivity.this,
+                    Math.max(1, Math.min(720, hours))));
+        }
+
+        @JavascriptInterface
+        public void saveWatch(int id, boolean enabled, int minutes) {
+            background(id, () -> saveWatchSettings(enabled, minutes));
         }
 
         @JavascriptInterface
@@ -294,6 +307,8 @@ public class MainActivity extends Activity {
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
             config.put("version", versionName(this));
             config.put("github_token", !TimerStore.githubToken(this).isEmpty());
+            config.put("watch_on", TimerStore.watchEnabled(this));
+            config.put("watch_minutes", TimerStore.watchMinutes(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -315,6 +330,7 @@ public class MainActivity extends Activity {
         long stopAt = now + selected * 60000L;
         TimerStore.saveTimer(this, now, stopAt, selected);
         AlarmScheduler.schedule(this, stopAt);
+        VerifyReceiver.scheduleStart(this);
         TimerStore.addEvent(this, "Fyret er tændt - slukker automatisk om " + selected + " min.");
         Notify.showStatus(this, "Fyret er tændt", "Slukker automatisk om " + selected + " minutter.");
         return timerResult();
@@ -331,6 +347,7 @@ public class MainActivity extends Activity {
         Stoker.start(TimerStore.user(this), TimerStore.password(this));
         TimerStore.clearTimer(this);
         TimerStore.setManual(this, true);
+        VerifyReceiver.scheduleStart(this);
         TimerStore.addEvent(this, "Fyret er tændt manuelt - kører uden tidsbegrænsning");
         Notify.showStatus(this, "Fyret er tændt",
                 "Kører uden timer - sluk det selv i appen, når du vil.");
@@ -351,6 +368,7 @@ public class MainActivity extends Activity {
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
         Notify.clearStatus(this);
+        VerifyReceiver.scheduleStop(this);
         TimerStore.addEvent(this, hadTimer
                 ? "Stoppet manuelt"
                 : (wasManual ? "Fyret er slukket manuelt" : "Stoppet manuelt (ingen aktiv timer)"));
@@ -418,6 +436,7 @@ public class MainActivity extends Activity {
         long stopAt = now + selected * 60000L;
         TimerStore.saveForce(this, now, stopAt, selected, original, forced);
         AlarmScheduler.schedule(this, stopAt);
+        VerifyReceiver.scheduleStart(this);
         TimerStore.addEvent(this, "Tvang fyret i gang i " + selected + " min"
                 + (started ? " - fyret blev tændt" : ""));
         Notify.showStatus(this, "Tving-tilstand startet", "Fyret kører i " + selected + " min.");
@@ -438,6 +457,9 @@ public class MainActivity extends Activity {
         AlarmScheduler.cancel(this);
         // Statusbeskeden om tving-tilstanden skal ikke blive liggende.
         Notify.clearStatus(this);
+        if (alsoStop) {
+            VerifyReceiver.scheduleStop(this);
+        }
         String base = alsoStop ? "Tving-tilstand afsluttet - fyret stoppet"
                 : "Tving-tilstand afsluttet";
         TimerStore.addEvent(this, confirmed ? base : base + " (vaerdien kunne ikke bekraeftes)");
@@ -450,6 +472,18 @@ public class MainActivity extends Activity {
             return failure("Brugernavn må ikke være tomt");
         }
         TimerStore.setCredentials(this, name, password);
+        // Et gammelt token hoerer til de gamle oplysninger.
+        Stoker.forgetToken();
+        return status();
+    }
+
+    private JSONObject saveWatchSettings(boolean enabled, int minutes) {
+        int interval = Math.max(5, Math.min(120, minutes));
+        TimerStore.setWatchSettings(this, enabled, interval);
+        WatchReceiver.reschedule(this);
+        TimerStore.addEvent(this, enabled
+                ? "Overvaagning slaaet til - tjek hvert " + interval + ". minut"
+                : "Overvaagning slaaet fra");
         return status();
     }
 

@@ -11,6 +11,8 @@ final class AlarmScheduler {
 
     private static final int STOP_REQUEST_CODE = 4711;
     private static final int TEMP_REQUEST_CODE = 4712;
+    private static final int VERIFY_REQUEST_CODE = 4714;
+    private static final int WATCH_REQUEST_CODE = 4715;
 
     private AlarmScheduler() {
     }
@@ -40,6 +42,28 @@ final class AlarmScheduler {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager != null) {
             manager.cancel(intent(context, StopReceiver.class, STOP_REQUEST_CODE));
+        }
+    }
+
+    static void scheduleVerify(Context context, long atMillis) {
+        scheduleIntent(context, atMillis, intent(context, VerifyReceiver.class, VERIFY_REQUEST_CODE), false);
+    }
+
+    static void cancelVerify(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(intent(context, VerifyReceiver.class, VERIFY_REQUEST_CODE));
+        }
+    }
+
+    static void scheduleWatch(Context context, long atMillis) {
+        scheduleIntent(context, atMillis, intent(context, WatchReceiver.class, WATCH_REQUEST_CODE), false);
+    }
+
+    static void cancelWatch(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(intent(context, WatchReceiver.class, WATCH_REQUEST_CODE));
         }
     }
 
