@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -66,8 +67,31 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDefaultTextEncodingName("utf-8");
+        // Siden ligger i appens egne assets og maa hverken hente eller aabne noget udefra,
+        // saa broen til Java ikke kan naas af fremmed indhold.
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setAllowContentAccess(false);
+        settings.setSaveFormData(false);
+        settings.setGeolocationEnabled(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Ingen skal kunne inspicere WebView'en over adb - ogsaa selv om APK'en er debug-signeret.
+        WebView.setWebContentsDebuggingEnabled(false);
         webView.setBackgroundColor(0xFF0F1216);
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            // Appen har ingen links ud; alt der proever at navigere væk afvises.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return true;
+            }
+        });
         // Uden en WebChromeClient svarer confirm() altid nej i en WebView.
         webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new Bridge(), "Native");
@@ -164,6 +188,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void save(int id, String user, String password) {
             background(id, () -> saveConfig(user, password));
+        }
+
+        @JavascriptInterface
+        public void logout(int id) {
+            background(id, MainActivity.this::logout);
         }
 
         @JavascriptInterface
@@ -455,6 +484,16 @@ public class MainActivity extends Activity {
         String base = alsoStop ? "Tving-tilstand afsluttet - fyret stoppet"
                 : "Tving-tilstand afsluttet";
         TimerStore.addEvent(this, confirmed ? base : base + " (vaerdien kunne ikke bekraeftes)");
+        return status();
+    }
+
+    private JSONObject logout() {
+        if (TimerStore.stopAt(this) > 0L || TimerStore.forceMode(this) || TimerStore.manual(this)) {
+            return failure("Stop timeren eller tving-tilstanden, før du logger ud");
+        }
+        TimerStore.clearCredentials(this);
+        Stoker.forgetToken();
+        TimerStore.addEvent(this, "Logget ud - loginoplysningerne er slettet");
         return status();
     }
 

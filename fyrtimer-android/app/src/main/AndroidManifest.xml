@@ -54,9 +54,10 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <!-- Kun systemet maa sende disse broadcasts; andre apps afvises. -->
         <receiver
             android:name=".BootReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

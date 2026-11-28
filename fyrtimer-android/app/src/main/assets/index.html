@@ -330,11 +330,13 @@
     <details>
       <summary>StokerCloud-login</summary>
       <label for="user">Brugernavn</label>
-      <input type="text" id="user" autocomplete="username" placeholder="Dit brugernavn" />
+      <input type="text" id="user" autocomplete="off" autocapitalize="none" spellcheck="false"
+             placeholder="Dit brugernavn" />
       <label for="password" style="margin-top:12px">Adgangskode</label>
-      <input type="password" id="password" autocomplete="current-password" placeholder="Tom = behold nuværende" />
+      <input type="password" id="password" autocomplete="off" placeholder="Tom = behold nuværende" />
       <button class="btn ghost" id="saveConfig" style="margin-top:12px">Gem og test forbindelse</button>
-      <div class="hint">Gemmes kun på denne telefon.</div>
+      <div class="hint">Gemmes krypteret på denne telefon og kan ikke læses af andre apps.</div>
+      <button class="btn ghost" id="logoutBtn" style="margin-top:12px">Log ud og glem oplysningerne</button>
       <button class="btn ghost" id="rawBtn" style="margin-top:12px">Vis rå data fra fyret</button>
       <pre class="hidden" id="rawOut"></pre>
     </details>
@@ -355,7 +357,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.6 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1042,6 +1044,23 @@ $("saveConfig").addEventListener("click", async () => {
   settingsFetchedAt = 0;
   render(result);
   ensureSettings(true);
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  const ok = confirm("Slette StokerCloud-login fra denne telefon?");
+  if (!ok) return;
+  const result = await call("logout");
+  if (!result || !result.ok) {
+    setError((result && result.error) || "Kunne ikke logge ud.");
+    return;
+  }
+  $("user").value = "";
+  $("password").value = "";
+  userPrefilled = false;
+  settingsLoaded = false;
+  settingsValues = {};
+  settingsFetchedAt = 0;
+  render(result);
 });
 
 $("rawBtn").addEventListener("click", async () => {

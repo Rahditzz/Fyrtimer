@@ -25,7 +25,21 @@ final class TimerStore {
     }
 
     static String password(Context context) {
-        return prefs(context).getString("password", "");
+        String stored = prefs(context).getString("password", "");
+        if (stored == null || stored.isEmpty()) {
+            return "";
+        }
+        if (!Secret.isEncrypted(stored)) {
+            // Klartekst fra en tidligere version: gem den krypteret med det samme.
+            String encrypted = Secret.encrypt(stored);
+            if (encrypted != null && !encrypted.isEmpty()) {
+                prefs(context).edit().putString("password", encrypted).apply();
+            }
+            return stored;
+        }
+        String plain = Secret.decrypt(stored);
+        // Er noeglen vaek (fx efter gendannelse til en ny telefon), maa der logges ind igen.
+        return plain == null ? "" : plain;
     }
 
     static boolean configured(Context context) {
@@ -36,9 +50,15 @@ final class TimerStore {
         SharedPreferences.Editor editor = prefs(context).edit();
         editor.putString("user", user == null ? "" : user.trim());
         if (password != null && !password.isEmpty()) {
-            editor.putString("password", password);
+            String encrypted = Secret.encrypt(password);
+            editor.putString("password", encrypted == null ? password : encrypted);
         }
         editor.apply();
+    }
+
+    /** Glemmer loginoplysningerne, fx naar telefonen skal bruges af en anden. */
+    static void clearCredentials(Context context) {
+        prefs(context).edit().remove("user").remove("password").apply();
     }
 
     static long stopAt(Context context) {

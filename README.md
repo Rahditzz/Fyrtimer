@@ -144,15 +144,44 @@ under login viser det fulde JSON-svar, hvis et felt mangler.
 For at skåne den uofficielle API hentes status hvert 25. sekund, indstillingerne højst
 hvert halve time, og overvågningen med eget interval.
 
-## Sikkerhed og forbehold
+## Sikkerhed
 
-- StokerCloud-brugernavn og -adgangskode ligger i SharedPreferences på telefonen **uden
-  kryptering**. Del ikke telefonen, og undgå backup af appens data.
+Appen er lavet til at ligge på flere telefoner, men hver telefon har **sit eget login**.
+Der er ingen fælles konto og ingen server imellem — hver bruger skriver sine egne
+StokerCloud-oplysninger, og de bliver på den telefon.
+
+- **Adgangskoden gemmes krypteret.** Den krypteres med en AES-256-nøgle, der kun findes i
+  telefonens Keystore, så en kopi af appens data er ulæselig og ikke kan flyttes til en
+  anden telefon. Gamle klartekst-oplysninger bliver krypteret automatisk ved første læsning.
+  Kan nøglen ikke bruges (fx efter gendannelse til ny telefon), bliver adgangskoden tom,
+  og appen beder om login igen.
+- **Ingen backup.** `allowBackup=false`, så login og historik ikke ryger i skyen eller med
+  over i en ny telefon.
+- **Kun HTTPS.** Klartekst-trafik er slået fra i manifestet, så oplysningerne ikke kan
+  sendes ukrypteret, selv ikke ved en fejl.
+- **WebView'en er lukket af.** UI-siden ligger i appens egne assets; den må ikke hente
+  indhold udefra, ikke læse filer eller indhold uden for appen, og al navigation væk fra
+  siden afvises. Broen til Java kan derfor ikke nås af fremmed indhold.
+- **Ingen eksporterede modtagere.** Alarmer, opdateringsstatus og baggrundstjek kan kun
+  udløses af appen selv og af Android — ikke af andre apps på telefonen.
+- **APK-udleveringen er låst.** Den hentede opdatering gives kun til Androids
+  installationsprogram gennem en midlertidig tilladelse, og signaturen kontrolleres, før
+  den installeres.
+- **Log ud** i login-menuen sletter brugernavn og adgangskode fra telefonen — praktisk hvis
+  telefonen skal lånes ud eller sælges. Den nægter, hvis en timer eller tving-tilstand
+  kører, fordi de skal bruge loginoplysningerne til at stoppe fyret.
+
+Forbehold, som appen ikke kan løse:
+
+- Den er **debug-signeret** til hobbybrug og skal ikke på Play Butik. Signaturen er den
+  samme i alle versioner, så opdateringer kan installeres oveni — men den er ikke hemmelig,
+  så sæt kun APK'er ind i repoet, du selv har bygget.
+- Der er **ingen PIN-kode**. Har nogen først telefonen oplåst, kan de bruge appen som dig.
+  Vil du have det, er en kort PIN ved start den næste naturlige sikring.
 - Appen tænder og slukker for rigtigt udstyr. Baggrundsjob kan dræbes af telefonens
   batteristyring, og netværket kan svigte — brug øjnene og fyrets egne grænser som
   sikkerhedsnet.
 - StokerCloud-API'et er uofficielt og kan ændre sig uden varsel.
-- APK'en er debug-signeret til personligt brug, ikke til distribution.
 
 ## Tidligere version
 
