@@ -69,17 +69,20 @@
   }
 
   .chart-wrap { position: relative; margin-top: 12px; touch-action: pan-y; }
+  /* Samme stil som StokerClouds eget tooltip: lys boks med tynd kant. */
   .chart-tip {
     position: absolute; z-index: 3; pointer-events: none;
-    padding: 7px 10px; border-radius: 9px; min-width: 96px;
-    background: rgba(16, 22, 29, .94); border: 1px solid rgba(255, 255, 255, .16);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.35;
+    padding: 6px 8px; border-radius: 2px;
+    background: #f2f2f2; color: #111;
+    border: 1px solid #555; box-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+    font-size: 12.5px; line-height: 1.4;
   }
-  .chart-tip-time { color: #dde7f1; font-size: 11.5px; font-weight: 650; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
-  .chart-tip-row { display: flex; align-items: center; gap: 6px; padding: 1px 0; white-space: nowrap; }
-  .chart-tip-row i { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
-  .chart-tip-row span { flex: 1 1 auto; color: var(--muted); }
-  .chart-tip-row b { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .chart-tip-name { color: #111; font-weight: 600; }
+  .chart-tip-time { color: #111; font-variant-numeric: tabular-nums; }
+  .chart-tip-value { color: #111; font-variant-numeric: tabular-nums; }
+  .chart-tip-row { display: flex; align-items: baseline; gap: 12px; justify-content: space-between; white-space: nowrap; }
+  .chart-tip-row span { color: #333; }
+  .chart-tip-row b { color: #111; font-weight: 650; font-variant-numeric: tabular-nums; }
   .chart-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .cal-dots { display: flex; gap: 6px; margin: 12px 0 14px; }
@@ -432,7 +435,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.8 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.9 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1560,24 +1563,30 @@ function chartShowMarker(clientX) {
 
   const date = new Date(snap * 1000);
   const two = (value) => (value < 10 ? "0" : "") + value;
-  const stamp = two(date.getDate()) + "." + two(date.getMonth() + 1) + "." + date.getFullYear()
-    + " kl. " + two(date.getHours()) + ":" + two(date.getMinutes());
+  // Samme format som StokerCloud selv viser: 2026-11-28 13:10:07
+  const stamp = date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate())
+    + " " + two(date.getHours()) + ":" + two(date.getMinutes()) + ":" + two(date.getSeconds());
 
   const rows = series.map((item) => {
     const point = chartNearestPoint(item.points, snap);
     if (!point) return null;
     return {
       value: point[1],
-      html: '<div class="chart-tip-row"><i style="background:' + item.color + '"></i><span>'
-        + chartEscape(item.label) + "</span><b>" + Number(point[1]).toFixed(1).replace(".", ",")
-        + "</b></div>"
+      html: '<div class="chart-tip-row"><span>' + chartEscape(item.label) + "</span><b>"
+        + Number(point[1]).toFixed(1).replace(".", ",") + "</b></div>"
     };
   }).filter(Boolean);
   if (!rows.length) return;
 
   const tip = $("chartTip");
-  tip.innerHTML = '<div class="chart-tip-time">' + stamp + "</div>"
-    + rows.map((row) => row.html).join("");
+  // Er der kun en kurve valgt, vises den paa samme maade som StokerCloud gør det:
+  // navn, tidspunkt og vaerdi paa hver sin linje.
+  tip.innerHTML = rows.length === 1
+    ? '<div class="chart-tip-name">' + chartEscape(series[0].label) + "</div>"
+      + '<div class="chart-tip-time">' + stamp + "</div>"
+      + '<div class="chart-tip-value">' + Number(rows[0].value).toFixed(1).replace(".", ",") + "</div>"
+    : '<div class="chart-tip-time">' + stamp + "</div>"
+      + rows.map((row) => row.html).join("");
   tip.classList.remove("hidden");
 
   const geom = chartGeom;
