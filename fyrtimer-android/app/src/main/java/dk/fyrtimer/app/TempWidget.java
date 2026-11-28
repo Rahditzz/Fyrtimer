@@ -8,6 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
@@ -39,9 +42,21 @@ public class TempWidget extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         // Den sidst kendte temperatur vises straks, så widgetten aldrig står tom.
         for (int id : ids) {
-            manager.updateAppWidget(id, views(context, false));
+            manager.updateAppWidget(id, views(context, false, options(manager, id)));
         }
         fetch(context);
+    }
+
+    /**
+     * Kaldes naar widgetten aendrer stoerrelse. Saa tegnes den om med det samme,
+     * saa skrift, luft og antal linjer passer til den nye plads.
+     */
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
+                                          int appWidgetId, Bundle newOptions) {
+        int width = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+        int height = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+        manager.updateAppWidget(appWidgetId, views(context, false, new int[]{width, height}));
     }
 
     @Override
@@ -102,11 +117,22 @@ public class TempWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, TempWidget.class));
         for (int id : ids) {
-            manager.updateAppWidget(id, views(context, loading));
+            manager.updateAppWidget(id, views(context, loading, options(manager, id)));
         }
     }
 
-    private static RemoteViews views(Context context, boolean loading) {
+    /** Widgettens stoerrelse i dp, som skrivebordet melder den. */
+    private static int[] options(AppWidgetManager manager, int appWidgetId) {
+        Bundle options = manager.getAppWidgetOptions(appWidgetId);
+        if (options == null) {
+            return new int[]{0, 0};
+        }
+        return new int[]{
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)};
+    }
+
+    private static RemoteViews views(Context context, boolean loading, int[] size) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_temp);
         SharedPreferences prefs = prefs(context);
         String temp = prefs.getString(KEY_TEMP, "");
@@ -133,9 +159,54 @@ public class TempWidget extends AppWidgetProvider {
                     : error + " · " + clock);
         }
 
+        applySize(views, size[0] > 0 ? size[0] : 180, size[1] > 0 ? size[1] : 110);
+
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context));
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh(context));
         return views;
+    }
+
+    /**
+     * Tilpasser widgetten til den plads den har: luft, antal linjer og
+     * skriftstoerrelser regnes ud fra bredden og hoejden, saa teksten altid
+     * fylder pladsen paent uden at blive klippet - lige fra en enkelt raekke
+     * og op til en stor firkant.
+     */
+    private static void applySize(RemoteViews views, int width, int height) {
+        int pad = clamp(Math.round(Math.min(width, height) * 0.10f), 6, 16);
+        views.setViewPadding(R.id.widget_root, pad, pad, pad, pad);
+
+        // Er der kun plads til én raekke, vises temperaturen alene.
+        boolean compact = height < 62;
+        boolean showUpdated = height >= 100;
+        views.setViewVisibility(R.id.widget_label, compact ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_refresh, compact ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_state, compact ? View.GONE : View.VISIBLE);
+        views.setViewVisibility(R.id.widget_updated, showUpdated ? View.VISIBLE : View.GONE);
+
+        int rows = compact ? 0 : 28 + 15 + (showUpdated ? 13 : 0);
+        int room = Math.max(16, height - 2 * pad - rows);
+        // Tekstens hoejde er cirka 1,18 x skriftstoerrelsen, og "62,4 °C" fylder
+        // cirka 3,9 x skriftstoerrelsen i bredden.
+        float byHeight = room / 1.18f;
+        float byWidth = (width - 2 * pad) / 3.9f;
+        float tempSp = clampF(Math.min(byHeight, byWidth), 14f, 60f);
+
+        views.setTextViewTextSize(R.id.widget_temp, TypedValue.COMPLEX_UNIT_SP, tempSp);
+        views.setTextViewTextSize(R.id.widget_label, TypedValue.COMPLEX_UNIT_SP,
+                clampF(tempSp * 0.32f, 9f, 12f));
+        views.setTextViewTextSize(R.id.widget_state, TypedValue.COMPLEX_UNIT_SP,
+                clampF(tempSp * 0.34f, 9f, 14f));
+        views.setTextViewTextSize(R.id.widget_updated, TypedValue.COMPLEX_UNIT_SP,
+                clampF(tempSp * 0.29f, 8f, 12f));
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static float clampF(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     /** Dansk komma og én decimal, så værdien ligner den i appen. */

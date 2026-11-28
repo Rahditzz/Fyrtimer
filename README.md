@@ -58,6 +58,12 @@ selve widgetten for at åbne appen. Knappen **Sæt widget på hjemmeskærmen** u
 lægger den direkte på skrivebordet, så du ikke skal lede i widget-vælgeren; ellers kan
 den føjes som enhver anden widget (langt tryk på skrivebordet → Widgets → Fyrtimer).
 
+Widgetten kan trækkes i størrelse som enhver anden widget (langt tryk og træk i kanten),
+lige fra en enkelt række og op til en stor firkant. Teksten følger med: temperaturen
+skaleres efter pladsen, linjerne med tilstand og opdateringstid vises kun når der er
+højde til dem, og luften omkring indholdet tilpasses også — så intet bliver klippet eller
+svømmer i tom plads.
+
 **Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge
 imellem — **ydelse, effekt og kedel** — og man kan vise én, to eller alle tre ad gangen.

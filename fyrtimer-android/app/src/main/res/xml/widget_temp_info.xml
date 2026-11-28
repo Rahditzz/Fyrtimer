@@ -3,6 +3,8 @@
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_temp"
     android:minHeight="110dp"
+    android:minResizeHeight="40dp"
+    android:minResizeWidth="110dp"
     android:minWidth="180dp"
     android:previewLayout="@layout/widget_temp"
     android:resizeMode="horizontal|vertical"
