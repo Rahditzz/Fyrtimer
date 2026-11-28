@@ -380,6 +380,19 @@ final class Stoker {
                     // Fladt svar: {"diff_under":"25"} eller {"boiler.diff_under":"25"}.
                     rememberField(out, menu, key, value);
                 } else {
+                    // StokerClouds eget svar har et objekt pr. felt:
+                    // {"boiler.diff_under": {"val": "25", "min": "0", "max": "40"}}
+                    // og laeses i deres kode som boilerValue["boiler.diff_under"].val.
+                    if (child instanceof JSONObject) {
+                        JSONObject nested = (JSONObject) child;
+                        String inner = scalar(nested.opt("val"));
+                        if (inner.isEmpty()) {
+                            inner = scalar(nested.opt("value"));
+                        }
+                        if (!inner.isEmpty()) {
+                            rememberField(out, menu, key, inner);
+                        }
+                    }
                     collectFields(child, menu, out);
                 }
             }
