@@ -194,40 +194,14 @@
       <button class="ghost" id="saveConfig" style="margin-top:12px">Gem og test forbindelse</button>
       <div class="hint">Oplysningerne gemmes kun på denne telefon.</div>
 
-      <label style="margin-top:18px">Indstillinger gennem API</label>
+      <label style="margin-top:18px">Fyrindstillinger</label>
+      <div id="settingsList"></div>
 
-      <div class="row">
-        <span class="k">Ønsket kedeltemperatur<br /><code>boiler.temp</code></span>
-        <span class="inline">
-          <input type="number" id="wantedBoiler" step="1" min="10" max="95" style="width:88px" />
-          <button class="ghost" id="sendWantedBoiler">Send</button>
-        </span>
-      </div>
-
-      <div class="row">
-        <span class="k">Beholdning i magasin, kg<br /><code>hopper.content</code></span>
-        <span class="inline">
-          <input type="number" id="hopperContent" step="1" min="0" max="5000" style="width:88px" />
-          <button class="ghost" id="sendHopperContent">Send</button>
-        </span>
-      </div>
-
-      <div class="row">
-        <span class="k">Start fyr<br /><code>misc.start</code></span>
-        <span class="v">bruges af Tænd-knappen</span>
-      </div>
-
-      <div class="row">
-        <span class="k">Stop fyr<br /><code>misc.stop</code></span>
-        <span class="v">bruges af Stop nu</span>
-      </div>
-
-      <label style="margin-top:16px">Anden indstilling</label>
-      <input type="text" id="menuName" placeholder="menu, fx boiler.temp" />
-      <input type="text" id="menuField" placeholder="name (tom = samme som menu)" style="margin-top:8px" />
-      <input type="text" id="menuValue" placeholder="værdi, fx 70" style="margin-top:8px" />
+      <label style="margin-top:18px">Anden indstilling</label>
+      <input type="text" id="menuName" placeholder="menu/name, fx boiler.timer" />
+      <input type="text" id="menuValue" placeholder="værdi" style="margin-top:8px" />
       <button class="ghost" id="sendMenu" style="margin-top:10px">Send til fyret</button>
-      <div class="hint">De navngivne indstillinger er dem StokerCloud-API'et dokumenterer: <code>boiler.temp</code>, <code>hopper.content</code> samt kommandoerne <code>misc.start</code> og <code>misc.stop</code>. Andre menuer sendes uændret videre — de afvises, hvis de ikke findes på din styring.</div>
+      <div class="hint">Navnene er de menuer StokerClouds egen web-app bruger. Afvises et navn, findes indstillingen ikke på din styring.</div>
       <button class="ghost" id="rawBtn" style="margin-top:12px">Vis rå controllerdata</button>
       <pre class="hidden" id="rawOut"></pre>
     </details>
@@ -247,8 +221,33 @@ let lastTimer = null;
 let tickHandle = null;
 let userPrefilled = false;
 let tempPrefilled = false;
-let wantedPrefilled = false;
-let hopperPrefilled = false;
+let settingsBuilt = false;
+
+/* Indstillinger StokerClouds egen web-app bruger (menu = name). */
+const API_SETTINGS = [
+  ["boiler.temp", "Ønsket kedeltemperatur", "°C"],
+  ["boiler.diff_under", "Differens under setpunkt", "°C"],
+  ["boiler.diff_over", "Differens over setpunkt", "°C"],
+  ["boiler.reduction", "Natsænkning", "°C"],
+  ["boiler.min_return", "Min. returtemperatur", "°C"],
+  ["boiler.ext_stop_temp", "Ekstern stop-temperatur", "°C"],
+  ["boiler.ext_stop_diff", "Ekstern stop-differens", "°C"],
+  ["hot_water.temp", "Ønsket varmtvandstemperatur", "°C"],
+  ["hot_water.diff_under", "Differens under, varmt vand", "°C"],
+  ["hopper.content", "Beholdning i magasin", "kg"],
+  ["hopper.distance_max", "Maks. afstand i magasin", ""],
+  ["hopper.auger_consumption", "Snegleforbrug", ""],
+  ["pump.start_temp_idle", "Pumpe start, fyr stoppet", "°C"],
+  ["pump.start_temp_run", "Pumpe start, i drift", "°C"],
+  ["pump.output", "Pumpeudgang", ""],
+  ["alarm.min_boiler_temp", "Alarm: min. kedeltemperatur", "°C"],
+  ["alarm.max_shaft_temp", "Alarm: maks. skakttemperatur", "°C"],
+  ["sun.collector_temp", "Solfanger-temperatur", "°C"],
+  ["sun.dhw_max_temp", "Maks. varmtvand (sol)", "°C"],
+  ["sun.pump_start_diff", "Solpumpe start-differens", "°C"],
+  ["sun.pump_stop_diff", "Solpumpe stop-differens", "°C"],
+  ["misc.resetalarm", "Nulstil alarm", "1"]
+];
 
 /* --- bro til den native del ------------------------------------------- */
 const pending = new Map();
@@ -337,7 +336,8 @@ function render(status) {
 
   if (controller) {
     const rawCode = controller.state_code || "";
-    const known = ["state_2", "state_4", "state_5", "state_7", "state_13", "state_14"];
+    const known = ["state_2", "state_4", "state_5", "state_7", "state_9", "state_13",
+                   "state_14", "state_23", "state_24", "state_43", "state_46"];
     let label = controller.state || (running ? "Drift" : "Stoppet");
     if (controller.connected === false) label = "Ikke tilsluttet StokerCloud";
     $("stateText").textContent = (rawCode && known.indexOf(rawCode) === -1)
@@ -413,16 +413,49 @@ function renderTempAlarm(config, controller) {
     $("tempCheck").value = String(config.temp_check_minutes || 15);
     tempPrefilled = true;
   }
-  if (!wantedPrefilled && controller && controller.boiler_temp_wanted !== null
-      && controller.boiler_temp_wanted !== undefined) {
-    $("wantedBoiler").value = Math.round(controller.boiler_temp_wanted);
-    wantedPrefilled = true;
+  renderSettings(controller);
+}
+
+function renderSettings(controller) {
+  if (!settingsBuilt) {
+    const box = $("settingsList");
+    box.innerHTML = API_SETTINGS.map(([key, label, unit], index) =>
+      '<div class="row">'
+      + '<span class="k">' + label + (unit ? ' (' + unit + ')' : '') + '<br /><code>' + key + '</code></span>'
+      + '<span class="inline">'
+      + '<input type="number" id="set-' + index + '" step="any" style="width:86px" />'
+      + '<button class="ghost" data-key="' + key + '" data-index="' + index + '">Send</button>'
+      + '</span></div>'
+    ).join("");
+    box.querySelectorAll("button[data-key]").forEach((button) => {
+      button.addEventListener("click", () => sendSetting(button.dataset.key, button.dataset.index));
+    });
+    settingsBuilt = true;
   }
-  if (!hopperPrefilled && controller && controller.hopper !== null
-      && controller.hopper !== undefined) {
-    $("hopperContent").value = Math.round(controller.hopper);
-    hopperPrefilled = true;
-  }
+  if (!controller) return;
+  const known = {
+    "boiler.temp": controller.boiler_temp_wanted,
+    "hot_water.temp": controller.dhw_temp_wanted,
+    "hopper.content": controller.hopper
+  };
+  Object.keys(known).forEach((key) => {
+    const index = API_SETTINGS.findIndex((item) => item[0] === key);
+    const input = document.getElementById("set-" + index);
+    const value = known[key];
+    if (input && !input.value && value !== null && value !== undefined) {
+      input.value = Math.round(value * 10) / 10;
+    }
+  });
+}
+
+async function sendSetting(key, index) {
+  const input = document.getElementById("set-" + index);
+  const value = String(input ? input.value : "").trim();
+  if (!value) { setError("Skriv en værdi til " + key + "."); return; }
+  if (!confirm("Send " + key + " = " + value + " til fyret?")) return;
+  const result = await call("setMenu", key, "", value);
+  if (result.error) setError(result.error); else setError(null);
+  await refresh();
 }
 
 async function refresh() {
@@ -493,33 +526,12 @@ $("saveTemp").addEventListener("click", async () => {
   render(result);
 });
 
-$("sendWantedBoiler").addEventListener("click", async () => {
-  const value = String($("wantedBoiler").value).trim();
-  if (!value) { setError("Skriv en temperatur."); return; }
-  if (!confirm("Send ønsket kedeltemperatur = " + value + " °C til fyret?")) return;
-  const result = await call("setMenu", "boiler.temp", "", value);
-  if (result.error) setError(result.error); else setError(null);
-  wantedPrefilled = false;
-  await refresh();
-});
-
-$("sendHopperContent").addEventListener("click", async () => {
-  const value = String($("hopperContent").value).trim();
-  if (!value) { setError("Skriv en mængde i kg."); return; }
-  if (!confirm("Send beholdning = " + value + " kg til fyret?")) return;
-  const result = await call("setMenu", "hopper.content", "", value);
-  if (result.error) setError(result.error); else setError(null);
-  hopperPrefilled = false;
-  await refresh();
-});
-
 $("sendMenu").addEventListener("click", async () => {
   const menu = $("menuName").value.trim();
-  const field = $("menuField").value.trim();
   const value = $("menuValue").value.trim();
   if (!menu) { setError("Skriv et menunavn."); return; }
-  if (!confirm("Send " + menu + (field ? " / " + field : "") + " = " + value + " til fyret?")) return;
-  const result = await call("setMenu", menu, field, value);
+  if (!confirm("Send " + menu + " = " + value + " til fyret?")) return;
+  const result = await call("setMenu", menu, "", value);
   if (result.error) setError(result.error); else setError(null);
   await refresh();
 });

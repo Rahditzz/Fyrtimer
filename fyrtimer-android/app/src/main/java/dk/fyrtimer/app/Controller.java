@@ -86,35 +86,34 @@ final class Controller {
      * bygger paa fyrets egne flag (alarm og running), saa der aldrig vises "ukendt".
      */
     private static String stateLabel(String code, boolean alarm, boolean running) {
-        String text;
-        if (code == null || code.isEmpty()) {
-            text = running ? "Drift" : "Stoppet";
-        } else {
-            switch (code) {
-                case "state_2":
-                    text = "Opt\u00e6nding 1";
-                    break;
-                case "state_4":
-                    text = "Opt\u00e6nding 2";
-                    break;
-                case "state_5":
-                    text = "Drift";
-                    break;
-                case "state_7":
-                    text = "Drift, varmt vand";
-                    break;
-                case "state_13":
-                    text = "Fejlopt\u00e6nding";
-                    break;
-                case "state_14":
-                    text = "Slukket";
-                    break;
-                default:
-                    text = alarm ? "Alarm" : (running ? "Drift" : "Stoppet");
-                    break;
-            }
+        // Styringen sender baade "state_9" (v7) og "lng_state_9" (v16).
+        String id = code == null ? "" : code.replace("lng_state_", "state_");
+        switch (id) {
+            case "state_2":
+                return "Opt\u00e6nding 1";
+            case "state_4":
+                return "Opt\u00e6nding 2";
+            case "state_5":
+                return "Drift";
+            case "state_7":
+                return "Drift, varmt vand";
+            case "state_9":
+                return "Stoppet \u2013 temperaturen er opn\u00e5et";
+            case "state_13":
+                return "Fejlopt\u00e6nding";
+            case "state_14":
+                return "Slukket";
+            case "state_23":
+                return "Stoppet (CA)";
+            case "state_24":
+                return "Stoppet (EC)";
+            case "state_43":
+                return "Rensning";
+            case "state_46":
+                return "Magasin tom";
+            default:
+                return alarm ? "Alarm" : (running ? "Drift" : "Stoppet");
         }
-        return text;
     }
 
     // -- udtrækning -------------------------------------------------------- //
