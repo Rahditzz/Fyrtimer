@@ -79,19 +79,27 @@ final class LockScreen {
 
         String temp = controller == null ? null : tempText(controller.opt("boiler_temp"));
         String state = controller == null ? "" : controller.optString("state", "").trim();
-        String line = temp == null ? "Ingen v\u00e6rdi fra fyret endnu" : temp + " \u00b0C";
-        if (temp != null && !state.isEmpty()) {
+        // Temperaturen staar foerst og med store bogstaver, saa den kan laeses
+        // paa det sammenklappede kort paa laaseskaermen - uden at folde ud.
+        String title = temp == null ? "Kedeltemperatur" : temp + " \u00b0C";
+        String line = temp == null ? "Ingen v\u00e6rdi fra fyret endnu" : "Kedeltemperatur";
+        if (!state.isEmpty()) {
             line = line + " \u00b7 " + state;
         }
         String when = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+        String stamp = test ? "Testbesked" : "Opdateret " + when;
+        String full = (temp == null ? "Kedeltemperatur" : "Kedeltemperatur " + temp + " \u00b0C")
+                + (state.isEmpty() ? "" : " \u00b7 " + state)
+                + "\n" + stamp;
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(context, CHANNEL)
                 : new Notification.Builder(context);
         builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Kedeltemperatur")
+                .setContentTitle(title)
                 .setContentText(line)
-                .setSubText(test ? "Testbesked" : "Opdateret " + when)
+                .setSubText(stamp)
+                .setStyle(new Notification.BigTextStyle().bigText(full))
                 .setContentIntent(openApp(context))
                 // Public betyder at teksten ogsaa vises, naar telefonen er laast.
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
