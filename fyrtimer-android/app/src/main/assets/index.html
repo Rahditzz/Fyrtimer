@@ -75,9 +75,11 @@
     background: rgba(16, 22, 29, .94); border: 1px solid rgba(255, 255, 255, .16);
     box-shadow: 0 6px 18px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.35;
   }
-  .chart-tip-head { font-weight: 650; color: #dde7f1; }
-  .chart-tip-time { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .chart-tip-value { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chart-tip-time { color: #dde7f1; font-size: 11.5px; font-weight: 650; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+  .chart-tip-row { display: flex; align-items: center; gap: 6px; padding: 1px 0; white-space: nowrap; }
+  .chart-tip-row i { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
+  .chart-tip-row span { flex: 1 1 auto; color: var(--muted); }
+  .chart-tip-row b { font-weight: 650; font-variant-numeric: tabular-nums; }
   .chart-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .cal-dots { display: flex; gap: 6px; margin: 12px 0 14px; }
@@ -356,7 +358,7 @@
       <div class="chart-tip hidden" id="chartTip"></div>
     </div>
     <div class="hint" id="chartLegend" style="margin-top:8px">Henter grafer fra StokerCloud…</div>
-    <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk eller træk på grafen for at se tid og værdi.</div>
+    <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk eller træk på grafen for at se tid og værdier for alle valgte kurver.</div>
     <div id="chartSeriesList" style="margin-top:6px"></div>
   </section>
 
@@ -430,7 +432,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.7 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.8 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1536,47 +1538,62 @@ function chartSelectedSeries() {
 }
 
 /* Som StokerClouds egen graf: en lille boks ved fingeren med den naermeste
-   kurve, tidspunktet og vaerdien. */
+   kurve, tidspunktet og ALLE de valgte kurvers vaerdier paa det sted. */
 function chartShowMarker(clientX) {
   const ts = chartTimeAt(clientX);
   if (ts === null) return;
   const series = chartSelectedSeries();
-  let best = null;
+  if (!series.length) return;
+
+  // Markoeren saettes paa det naermeste datapunkt, saa alle tallene i boksen
+  // hoerer til samme tidspunkt.
+  let snap = null;
   series.forEach((item) => {
     const point = chartNearestPoint(item.points, ts);
     if (!point) return;
-    if (!best || Math.abs(point[0] - ts) < Math.abs(best.point[0] - ts)) {
-      best = { item: item, point: point };
-    }
+    if (snap === null || Math.abs(point[0] - ts) < Math.abs(snap - ts)) snap = point[0];
   });
-  if (!best) return;
+  if (snap === null) return;
 
-  chartMarkerTs = best.point[0];
-  drawCharts($("chartCanvas"), series, chartHours, chartMarkerTs);
+  chartMarkerTs = snap;
+  drawCharts($("chartCanvas"), series, chartHours, snap);
 
-  const date = new Date(best.point[0] * 1000);
+  const date = new Date(snap * 1000);
   const two = (value) => (value < 10 ? "0" : "") + value;
-  const stamp = date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate())
-    + " " + two(date.getHours()) + ":" + two(date.getMinutes());
+  const stamp = two(date.getDate()) + "." + two(date.getMonth() + 1) + "." + date.getFullYear()
+    + " kl. " + two(date.getHours()) + ":" + two(date.getMinutes());
+
+  const rows = series.map((item) => {
+    const point = chartNearestPoint(item.points, snap);
+    if (!point) return null;
+    return {
+      value: point[1],
+      html: '<div class="chart-tip-row"><i style="background:' + item.color + '"></i><span>'
+        + chartEscape(item.label) + "</span><b>" + Number(point[1]).toFixed(1).replace(".", ",")
+        + "</b></div>"
+    };
+  }).filter(Boolean);
+  if (!rows.length) return;
 
   const tip = $("chartTip");
-  tip.innerHTML = '<div class="chart-tip-head">' + chartEscape(best.item.label) + "</div>"
-    + '<div class="chart-tip-time">' + stamp + "</div>"
-    + '<div class="chart-tip-value">' + Number(best.point[1]).toFixed(1).replace(".", ",") + "</div>";
+  tip.innerHTML = '<div class="chart-tip-time">' + stamp + "</div>"
+    + rows.map((row) => row.html).join("");
   tip.classList.remove("hidden");
 
   const geom = chartGeom;
   const right = geom.width - geom.padR;
-  const ratio = geom.to === geom.from ? 0 : (best.point[0] - geom.from) / (geom.to - geom.from);
+  const ratio = geom.to === geom.from ? 0 : (snap - geom.from) / (geom.to - geom.from);
   const pointX = geom.padL + ratio * (right - geom.padL);
-  const pointY = geom.padT + (1 - (best.point[1] - geom.min) / (geom.max - geom.min))
+  const highest = Math.max.apply(null, rows.map((row) => row.value));
+  const pointY = geom.padT + (1 - (highest - geom.min) / (geom.max - geom.min))
     * (geom.height - geom.padT - geom.padB);
   const tipWidth = tip.offsetWidth;
   const tipHeight = tip.offsetHeight;
   let left = pointX - tipWidth / 2;
-  left = Math.max(2, Math.min(geom.width - tipWidth - 2, left));
-  let top = pointY - tipHeight - 12;
+  left = Math.max(2, Math.min(Math.max(2, geom.width - tipWidth - 2), left));
+  let top = pointY - tipHeight - 10;
   if (top < 2) top = pointY + 14;
+  top = Math.max(2, Math.min(Math.max(2, geom.height - tipHeight - 2), top));
   tip.style.left = left + "px";
   tip.style.top = top + "px";
 }
@@ -1829,6 +1846,11 @@ chartCanvasEl.addEventListener("pointerdown", (event) => {
 chartCanvasEl.addEventListener("pointermove", (event) => {
   if (chartDragging) chartShowMarker(event.clientX);
 });
+
+// Ældre WebView uden pointer-hændelser kan stadig bruge et almindeligt tryk.
+if (!("onpointerdown" in chartCanvasEl)) {
+  chartCanvasEl.addEventListener("click", (event) => chartShowMarker(event.clientX));
+}
 
 ["pointerup", "pointercancel", "pointerleave"].forEach((type) => {
   chartCanvasEl.addEventListener(type, () => { chartDragging = false; });
