@@ -60,12 +60,21 @@ på. Hver indstilling har en kort dansk forklaring på hvad den gør, og felter 
 kan forklare, vises ikke i listen. *Vis rå indstillingsdata* viser alt hvad fyret melder,
 hvis du savner et felt.
 
-**Kalibrering af piller** — en guidet hjælp til afvejning af sneglen, efter NBE's egen
-fremgangsmåde for Styring 7. Guiden går gennem seks trin: gør klar, fyld sneglen med
-*Tvangskør Ekstern Snegl*, start *Afvejning* i Menu 10 og brug appens 6-minutters
-nedtælling, vej pillerne og skriv gram i guiden, der regner om til g/time, og skriv så
-vægten ind under *Snegl Ydelse/6 minutter*. Afvejningerne gemmes i en lille log i appen,
-så du kan se vægten over tid — NBE anbefaler at gentage afvejningen efter 7 dage.
+**Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
+egen fremgangsmåde for Styring 7. Guiden styrer selv forløbet gennem seks trin:
+
+1. **Tjek og sluk fyret.** Kører det, stopper appen det via StokerCloud og venter — mens
+den viser kedeltemperaturen — til kedlen er under 45 °C. Så fortsætter den af sig selv.
+2. **Fyld sneglen.** Appen starter sneglen med `auger.forced_run` i det antal minutter, du
+   vælger, og stopper den igen. Ingen tastetryk på styringen.
+3. **Afvejning i 6 minutter.** Sneglen kører præcis 360 sekunder, mens appen tæller ned,
+   og stopper den bagefter.
+4. **Vej pillerne.** Skriv gram, og appen regner om til g/minut og kg/time.
+5. **Gem i fyret.** Vægten skrives til `auger.auger_capacity` — fyrets eget felt for
+   sneglens ydelse pr. 6 minutter — og du ser, hvad fyret stod på før.
+6. **Færdig.** Afvejningen gemmes i en log i appen, så du kan se vægten over tid.
+
+NBE anbefaler at gentage afvejningen efter 7 dage, og når du skifter pillemærke.
 
 **Backup af indstillingerne** — *Gem backup* skriver alle fyrets indstillinger til en
 JSON-fil, du selv bestemmer hvor skal ligge (telefonens filvælger, ingen tilladelser

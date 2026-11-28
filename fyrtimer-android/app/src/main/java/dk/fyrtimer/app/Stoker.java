@@ -134,6 +134,46 @@ final class Stoker {
         write("menu=" + enc(menu) + "&name=" + enc(name), menu + "/" + name, value, user, password);
     }
 
+    /**
+     * Kører sneglen i et antal sekunder, eller stopper den med 0. Det er det
+     * samme kald, som StokerClouds egen "kør snegl"-knap bruger.
+     */
+    static void forceAuger(String user, String password, int seconds) throws StokerException {
+        setMenuValue("hopper", "auger.forced_run", String.valueOf(seconds), user, password);
+    }
+
+    /**
+     * Finder feltet med sneglens ydelse pr. 6 minutter. Returnerer
+     * {menu, navn, vaerdi} eller null, hvis fyret ikke melder feltet.
+     */
+    static String[] augerCapacity(String user, String password) throws StokerException {
+        for (String menu : new String[]{"auger", "hopper"}) {
+            JSONObject found = new JSONObject();
+            StringBuilder debug = new StringBuilder();
+            fetchInto("getmenudata.php", menu, user, password, found, debug);
+            String key = "auger.auger_capacity";
+            if (found.has(key)) {
+                return new String[]{menu, key, found.optString(key, "")};
+            }
+            String local = menu + ".auger_capacity";
+            if (found.has(local)) {
+                return new String[]{menu, local, found.optString(local, "")};
+            }
+        }
+        return null;
+    }
+
+    /** Skriver sneglens ydelse. Returnerer false, hvis fyret ikke har feltet. */
+    static boolean setAugerCapacity(String user, String password, String grams)
+            throws StokerException {
+        String[] found = augerCapacity(user, password);
+        if (found == null) {
+            return false;
+        }
+        setMenuValue(found[0], found[1], grams, user, password);
+        return true;
+    }
+
     private static void write(String queryPart, String label, String value,
                               String user, String password) throws StokerException {
         String last = label + " blev afvist af StokerCloud";

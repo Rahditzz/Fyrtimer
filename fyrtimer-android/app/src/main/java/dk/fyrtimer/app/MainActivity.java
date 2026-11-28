@@ -217,6 +217,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void augerRun(int id, int seconds) {
+            background(id, () -> runAuger(seconds));
+        }
+
+        @JavascriptInterface
+        public void augerValue(int id) {
+            backgroundOn(settingsWorker, id, MainActivity.this::augerValue);
+        }
+
+        @JavascriptInterface
+        public void saveAuger(int id, int grams) {
+            backgroundOn(settingsWorker, id, () -> saveAugerValue(grams));
+        }
+
+        @JavascriptInterface
         public void raw(int id) {
             background(id, MainActivity.this::rawData);
         }
@@ -700,6 +715,52 @@ public class MainActivity extends Activity {
         out.put("ok", true);
         out.put("changed", changed);
         out.put("failed", failed);
+        return out;
+    }
+
+    // -- snegl: kalibrering -------------------------------------------------- //
+
+    private JSONObject runAuger(int seconds) throws Exception {
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        int run = Math.max(0, Math.min(900, seconds));
+        Stoker.forceAuger(TimerStore.user(this), TimerStore.password(this), run);
+        TimerStore.addEvent(this, run == 0 ? "Sneglen stoppet" : "Snegl kører " + run + " sekunder");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("seconds", run);
+        return out;
+    }
+
+    /** Fyrets nuværende "snegl ydelse pr. 6 minutter", hvis feltet findes. */
+    private JSONObject augerValue() throws Exception {
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        String[] found = Stoker.augerCapacity(TimerStore.user(this), TimerStore.password(this));
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("found", found != null);
+        out.put("value", found == null ? "" : found[2]);
+        return out;
+    }
+
+    private JSONObject saveAugerValue(int grams) throws Exception {
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        String value = String.valueOf(Math.max(1, Math.min(5000, grams)));
+        boolean saved = Stoker.setAugerCapacity(TimerStore.user(this),
+                TimerStore.password(this), value);
+        if (!saved) {
+            return failure("Fyret melder ikke feltet for sneglens ydelse. Skriv " + value
+                    + " i styringen under Menu 10 - Snegle.");
+        }
+        TimerStore.addEvent(this, "Sneglens ydelse sat til " + value + " g/6 min");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("value", value);
         return out;
     }
 
