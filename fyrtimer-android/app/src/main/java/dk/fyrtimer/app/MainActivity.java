@@ -812,6 +812,10 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static int widthOf(Bundle options, String key) {
+        return options == null ? 0 : options.getInt(key);
+    }
+
     /**
      * Den stoerrelse skrivebordet har givet widgetten, i dp. Bruges til at se
      * om launcheren gav de felter man forventede.
@@ -824,11 +828,12 @@ public class MainActivity extends Activity {
         try {
             for (int id : ids) {
                 Bundle options = manager.getAppWidgetOptions(id);
-                int width = options == null ? 0
-                        : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-                int height = options == null ? 0
-                        : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-                sizes.put(width + " × " + height + " dp");
+                int minWidth = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+                int minHeight = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+                int maxWidth = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH);
+                int maxHeight = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+                sizes.put(minWidth + " × " + minHeight + " dp (portræt) · "
+                        + maxWidth + " × " + maxHeight + " dp (landskab)");
             }
             out.put("ok", true);
             out.put("count", ids.length);
