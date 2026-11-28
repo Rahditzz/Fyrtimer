@@ -10,8 +10,8 @@ android {
         applicationId 'dk.fyrtimer.app'
         minSdk 24
         targetSdk 34
-        versionCode 38
-        versionName '4.11'
+        versionCode 39
+        versionName '4.12'
     }
 
     buildTypes {

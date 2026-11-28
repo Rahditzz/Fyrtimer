@@ -435,7 +435,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.11 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.12 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1565,24 +1565,13 @@ function chartNearestPoint(points, ts) {
   return best;
 }
 
-/* Vaerdien paa et vilkaarligt tidspunkt - lagt mellem de to naermeste punkter,
-   saa tallet i boksen svarer praecist til det, kurven viser paa skaermen. */
-function chartValueAt(points, ts) {
-  if (!points || !points.length) return null;
-  let before = null;
-  let after = null;
-  for (let i = 0; i < points.length; i++) {
-    const point = points[i];
-    if (point[0] <= ts) before = point;
-    if (point[0] >= ts) { after = point; break; }
-  }
-  if (before && after) {
-    if (after[0] === before[0]) return before[1];
-    const ratio = (ts - before[0]) / (after[0] - before[0]);
-    return before[1] + (after[1] - before[1]) * ratio;
-  }
-  const nearest = before || after;
-  return nearest ? nearest[1] : null;
+/* Grafens bredde laeses fra canvas lige nu, saa baade tegning og tryk regner
+   i samme mål. Blev den laest fra den bredde grafen sidst blev tegnet med,
+   kunne trykket ryge helt ud til hoejre kant - og saa viste boksen den nyeste
+   vaerdi (den faktiske) i stedet for historikken der hvor fingeren var. */
+function chartCanvasWidth(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  return Math.max(240, Math.round(rect.width) || canvas.clientWidth || 300);
 }
 
 /* Oversaetter et tryk paa grafen til det tidspunkt, der ligger under fingeren. */
@@ -1590,10 +1579,10 @@ function chartTimeAt(clientX) {
   const canvas = $("chartCanvas");
   if (!canvas || !chartGeom) return null;
   const rect = canvas.getBoundingClientRect();
+  const width = chartCanvasWidth(canvas);
   const left = chartGeom.padL;
-  const right = chartGeom.width - chartGeom.padR;
-  const scale = rect.width > 0 ? chartGeom.width / rect.width : 1;
-  const x = Math.max(left, Math.min(right, (clientX - rect.left) * scale));
+  const right = width - chartGeom.padR;
+  const x = Math.max(left, Math.min(right, clientX - rect.left));
   const ratio = right === left ? 0 : (x - left) / (right - left);
   return chartGeom.from + ratio * (chartGeom.to - chartGeom.from);
 }
@@ -1607,9 +1596,19 @@ function chartSelectedSeries() {
 function chartShowMarker(clientX) {
   const tapped = chartTimeAt(clientX);
   if (tapped === null) return;
-  const ts = Math.round(tapped);
   const series = chartSelectedSeries();
   if (!series.length) return;
+
+  // Tid og vaerdi tages fra det naermeste maalte punkt i historikken, saa
+  // boksen viser en rigtig logget vaerdi fra det sted, der er trykket paa.
+  let snap = null;
+  series.forEach((item) => {
+    const point = chartNearestPoint(item.points, tapped);
+    if (!point) return;
+    if (snap === null || Math.abs(point[0] - tapped) < Math.abs(snap - tapped)) snap = point[0];
+  });
+  if (snap === null) return;
+  const ts = snap;
 
   chartMarkerTs = ts;
   drawCharts($("chartCanvas"), series, chartHours, ts);
@@ -1620,15 +1619,13 @@ function chartShowMarker(clientX) {
   const stamp = date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate())
     + " " + two(date.getHours()) + ":" + two(date.getMinutes()) + ":" + two(date.getSeconds());
 
-  // Vaerdien tages fra den samme linje, som er tegnet paa skaermen, saa tallet
-  // altid passer med kurvens hoejde - ogsaa mellem to datapunkter.
   const rows = series.map((item) => {
-    const value = chartValueAt(item.points, ts);
-    if (value === null || !isFinite(value)) return null;
+    const point = chartNearestPoint(item.points, ts);
+    if (!point || !isFinite(point[1])) return null;
     return {
-      value: value,
+      value: point[1],
       html: '<div class="chart-tip-row"><span>' + chartEscape(item.label) + "</span><b>"
-        + Number(value).toFixed(1).replace(".", ",") + "</b></div>"
+        + Number(point[1]).toFixed(1).replace(".", ",") + "</b></div>"
     };
   }).filter(Boolean);
   if (!rows.length) return;
@@ -1700,7 +1697,7 @@ function updateChart() {
 function drawCharts(canvas, series, hours, marker) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
-  const width = Math.max(240, canvas.clientWidth || 300);
+  const width = chartCanvasWidth(canvas);
   const height = 170;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
@@ -1774,10 +1771,10 @@ function drawCharts(canvas, series, hours, marker) {
     ctx.lineTo(markerX, height - padB);
     ctx.stroke();
     series.forEach((item) => {
-      const value = chartValueAt(item.points, marker);
-      if (value === null || !isFinite(value)) return;
+      const point = chartNearestPoint(item.points, marker);
+      if (!point) return;
       ctx.beginPath();
-      ctx.arc(markerX, y(value), 3.2, 0, Math.PI * 2);
+      ctx.arc(x(point[0]), y(point[1]), 3.2, 0, Math.PI * 2);
       ctx.fillStyle = item.color;
       ctx.fill();
     });
@@ -1918,6 +1915,16 @@ if (!("onpointerdown" in chartCanvasEl)) {
 
 ["pointerup", "pointercancel", "pointerleave"].forEach((type) => {
   chartCanvasEl.addEventListener(type, () => { chartDragging = false; });
+});
+
+// Bliver skaermen vendt eller skifter bredden, tegnes grafen i den nye bredde,
+// saa tryk og kurver bliver ved med at passe sammen.
+window.addEventListener("resize", () => {
+  const series = chartSelectedSeries();
+  if (!series.length) return;
+  chartMarkerTs = null;
+  $("chartTip").classList.add("hidden");
+  drawCharts($("chartCanvas"), series, chartHours, null);
 });
 
 // Et tryk uden for grafen rydder markøren.
