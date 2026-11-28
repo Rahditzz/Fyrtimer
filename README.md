@@ -56,6 +56,11 @@ appen henter status og ved hvert baggrundstjek — også når appen er lukket. D
 lyd, ingen vibration og ingen badge, og beskeden kan altid skyves væk; den kommer igen
 ved næste opdatering. Et tryk åbner appen.
 
+Funktionen kan slås til og fra med afkrydsningen **Kedeltemperatur på låseskærmen**
+under *App*, og knappen **Vis besked nu** viser beskeden med det samme, så det kan ses om
+Android tillader den. Står der en advarsel under afkrydsningen, er det Androids
+godkendelse eller beskedindstillingerne for Fyrtimer, der mangler — teksten siger hvilken.
+
 Beskeden vises kun på låseskærmen, hvis Android må vise beskeder der: *Indstillinger →
 Sikkerhed og låseskærm → Beskeder på låseskærmen* (teksten varierer lidt mellem
 producenter), og Fyrtimer skal have lov at sende beskeder.

@@ -19,7 +19,7 @@ import java.util.Locale;
 /**
  * Viser fyrets kedeltemperatur som en stille besked, saa den kan laeses
  * direkte paa laaseskaermen. Beskeden har et fast id og erstatter sig selv ved
- * hver opdatering, saa der aldrig hobes beskeder op.
+ * hver opdatering, saa der aldrig hobes beskeder op. Kan slaaes fra i appen.
  */
 final class LockScreen {
 
@@ -30,16 +30,14 @@ final class LockScreen {
     }
 
     private static void ensureChannel(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+        NotificationManager manager = manager(context);
+        if (manager == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
-        NotificationManager manager =
-                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) {
-            return;
-        }
+        // Standard-prioritet og ikke "lav": nogle telefoner skjuler stille
+        // beskeder paa laaseskaermen. Lyd og vibration er slaaet fra nedenfor.
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL, "Kedeltemperatur", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL, "Kedeltemperatur", NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription("Fyrets kedeltemperatur som stille besked p\u00e5 l\u00e6sesk\u00e6rmen");
         channel.setSound(null, null);
         channel.enableVibration(false);
@@ -50,29 +48,34 @@ final class LockScreen {
 
     /** Opdaterer beskeden med den nyeste temperatur fra fyret. */
     static void publish(Context context, JSONObject controller) {
-        if (controller == null) {
+        if (!TimerStore.lockScreenOn(context)) {
             return;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
+        post(context, controller, false);
+    }
+
+    /** Viser beskeden med det samme, ogsaa selv om den er slaaet fra - til test. */
+    static void postNow(Context context, JSONObject controller) {
+        post(context, controller, true);
+    }
+
+    private static void post(Context context, JSONObject controller, boolean test) {
+        if (!allowed(context)) {
             return;
         }
         ensureChannel(context);
-        NotificationManager manager =
-                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationManager manager = manager(context);
         if (manager == null) {
             return;
         }
 
-        String temp = tempText(controller.opt("boiler_temp"));
-        String state = controller.optString("state", "").trim();
+        String temp = controller == null ? null : tempText(controller.opt("boiler_temp"));
+        String state = controller == null ? "" : controller.optString("state", "").trim();
         String line = temp == null ? "Ingen v\u00e6rdi fra fyret endnu" : temp + " \u00b0C";
         if (temp != null && !state.isEmpty()) {
             line = line + " \u00b7 " + state;
         }
-        String when = new SimpleDateFormat("HH:mm", Locale.getDefault())
-                .format(new Date());
+        String when = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(context, CHANNEL)
@@ -80,7 +83,7 @@ final class LockScreen {
         builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Kedeltemperatur")
                 .setContentText(line)
-                .setSubText("Opdateret " + when)
+                .setSubText(test ? "Testbesked" : "Opdateret " + when)
                 .setContentIntent(openApp(context))
                 // Public betyder at teksten ogsaa vises, naar telefonen er laast.
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -91,18 +94,55 @@ final class LockScreen {
         // Kanalen er stille - ingen lyd og ingen vibration. Foer Android 8
         // findes kanaler ikke, saa prioriteten saettes direkte paa beskeden.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            builder.setPriority(Notification.PRIORITY_LOW);
+            builder.setPriority(Notification.PRIORITY_DEFAULT);
         }
         manager.notify(ID, builder.build());
     }
 
-    /** Fjerner beskeden, fx naar der logges ud. */
+    /** Fjerner beskeden, fx naar funktionen slaaes fra eller der logges ud. */
     static void clear(Context context) {
-        NotificationManager manager =
-                (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationManager manager = manager(context);
         if (manager != null) {
             manager.cancel(ID);
         }
+    }
+
+    /**
+     * Forklarer i klart sprog, hvorfor beskeden eventuelt ikke kan vises, saa
+     * det kan ses direkte i appen i stedet for at gætte.
+     */
+    static String statusText(Context context) {
+        if (!TimerStore.lockScreenOn(context)) {
+            return "Sl\u00e5et fra - der vises ingen temperatur p\u00e5 l\u00e5sesk\u00e6rmen.";
+        }
+        if (!allowed(context)) {
+            return "Android giver endnu ikke Fyrtimer lov til at sende beskeder. "
+                    + "Sl\u00e5 funktionen til igen og godkend sp\u00f8rgsm\u00e5let fra Android.";
+        }
+        NotificationManager manager = manager(context);
+        if (manager != null && !manager.areNotificationsEnabled()) {
+            return "Beskeder er sl\u00e5et fra for Fyrtimer i Android. "
+                    + "Indstillinger \u2192 Apps \u2192 Fyrtimer \u2192 Beskeder.";
+        }
+        if (manager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = manager.getNotificationChannel(CHANNEL);
+            if (channel != null
+                    && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                return "Kanalen \u201cKedeltemperatur\u201d er slukket i Androids "
+                        + "beskedindstillinger for Fyrtimer.";
+            }
+        }
+        return "Sl\u00e5et til - beskeden opdateres, n\u00e5r appen henter nye tal.";
+    }
+
+    private static boolean allowed(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static NotificationManager manager(Context context) {
+        return (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
     private static String tempText(Object raw) {

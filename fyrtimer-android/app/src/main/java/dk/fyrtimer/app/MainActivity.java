@@ -135,7 +135,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Sætter alarmen igen, hvis der stadig løber en timer (fx efter en genstart). */
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == 100) {
+            // Foerst nu kan beskeden vises, saa den hentes med friske tal.
+            worker.execute(() -> status());
+        }
+    }
+
+    /** Saetter alarmen igen, hvis der stadig løber en timer (fx efter en genstart). */
     private void restoreAlarm() {
         // Baade slukkealarmen og baggrundsovervaagningen skal genoprettes.
         WatchReceiver.reschedule(this);
@@ -265,6 +274,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void lockScreen(int id, boolean enabled) {
+            // Android spoerger kun om lov fra UI-traaden; svaret kommer i
+            // onRequestPermissionsResult, som henter beskeden igen.
+            if (enabled) {
+                runOnUiThread(MainActivity.this::askForNotificationPermission);
+            }
+            background(id, () -> setLockScreen(enabled));
+        }
+
+        @JavascriptInterface
+        public void lockScreenTest(int id) {
+            background(id, MainActivity.this::testLockScreen);
+        }
+
+        @JavascriptInterface
         public void updateApp(int id) {
             backgroundOn(updateWorker, id, MainActivity.this::updateApp);
         }
@@ -341,6 +365,8 @@ public class MainActivity extends Activity {
         boolean configured = TimerStore.configured(this);
         if (!configured) {
             error = "StokerCloud-brugernavn er ikke sat op endnu";
+            // Uden login er der ingen temperatur at vise paa laaseskaermen.
+            LockScreen.clear(this);
         } else {
             try {
                 String body = Stoker.controllerData(user, TimerStore.password(this));
@@ -368,6 +394,8 @@ public class MainActivity extends Activity {
             config.put("version", versionName(this));
             config.put("watch_on", TimerStore.watchEnabled(this));
             config.put("watch_minutes", TimerStore.watchMinutes(this));
+            config.put("lock_screen", TimerStore.lockScreenOn(this));
+            config.put("lock_screen_state", LockScreen.statusText(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -786,6 +814,39 @@ public class MainActivity extends Activity {
                 ? "Overvaagning slaaet til - tjek hvert " + interval + ". minut"
                 : "Overvaagning slaaet fra");
         return status();
+    }
+
+    private JSONObject setLockScreen(boolean enabled) {
+        TimerStore.setLockScreenOn(this, enabled);
+        if (enabled) {
+            TimerStore.addEvent(this, "Kedeltemperatur slaaet til paa laaseskaermen");
+        } else {
+            LockScreen.clear(this);
+            TimerStore.addEvent(this, "Kedeltemperatur slaaet fra paa laaseskaermen");
+        }
+        return status();
+    }
+
+    /** Viser beskeden med det samme, saa det kan ses om Android tillader den. */
+    private JSONObject testLockScreen() {
+        JSONObject out = new JSONObject();
+        JSONObject controller = null;
+        String body = lastControllerBody;
+        if (body != null) {
+            try {
+                controller = Controller.parse(body);
+            } catch (Exception ignored) {
+                // Beskeden vises saa uden tal.
+            }
+        }
+        LockScreen.postNow(this, controller);
+        try {
+            out.put("ok", true);
+            out.put("message", LockScreen.statusText(this));
+        } catch (JSONException ignored) {
+            // Tomt svar er fint.
+        }
+        return out;
     }
 
     private JSONObject rawData() throws Exception {

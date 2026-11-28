@@ -187,6 +187,16 @@ final class TimerStore {
                 .apply();
     }
 
+    // -- laaseskaermsbesked ------------------------------------------------- //
+
+    static boolean lockScreenOn(Context context) {
+        return prefs(context).getBoolean("lock_screen", true);
+    }
+
+    static void setLockScreenOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean("lock_screen", on).apply();
+    }
+
     static String lastState(Context context) {
         return prefs(context).getString("last_state", "");
     }
