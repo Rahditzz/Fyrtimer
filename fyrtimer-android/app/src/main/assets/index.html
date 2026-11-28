@@ -228,9 +228,7 @@
   <!-- Tving fyr i gang -->
   <section class="card" id="forceCard">
     <p class="card-title">Tving fyr i gang</p>
-    <label for="forceDiff">Differens under sættes til</label>
-    <input type="number" id="forceDiff" value="40" min="0" max="120" step="1" inputmode="numeric" />
-    <label for="forceMinutes" style="margin-top:12px">I antal minutter</label>
+    <label for="forceMinutes">I antal minutter</label>
     <input type="number" id="forceMinutes" value="120" min="1" max="1440" step="15" inputmode="numeric" />
     <div class="segmented" id="forcePresets">
       <button data-min="60">1 t</button>
@@ -239,7 +237,7 @@
       <button data-min="480">8 t</button>
     </div>
     <button class="btn primary" id="forceBtn">Tving i gang i <span id="forceLabel">120</span> min</button>
-    <div class="hint" id="forceOriginal">Tænder fyret, hvis det står stille, og sætter differensen tilbage bagefter.</div>
+    <div class="hint" id="forceOriginal">Tænder fyret med det samme og lader det køre i den valgte tid — også hvis appen er lukket.</div>
   </section>
 
   <!-- Temp-alarm -->
@@ -296,7 +294,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 1.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 1.5 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -490,8 +488,7 @@ function render(status) {
     $("forceCard").classList.add("hidden");
     $("timerTitle").textContent = force ? "Tving-tilstand" : "Fyret kører";
     $("timerInfo").textContent = force
-      ? "Differens under er " + timer.diff_value + " °C og sættes tilbage til "
-        + timer.diff_original + " °C, når tiden er gået — også hvis appen er lukket."
+      ? "Fyret er tvunget i gang og kører, indtil tiden er gået — også hvis appen er lukket."
       : "Slukkes automatisk, når nedtællingen rammer nul — også hvis appen er lukket.";
     $("timerButtons").classList.toggle("hidden", force);
     $("forceButtons").classList.toggle("hidden", !force);
@@ -522,8 +519,6 @@ function render(status) {
     $("user").value = status.config.user;
     userPrefilled = true;
   }
-
-  renderForceHint();
 
   const events = timer.events || [];
   $("events").innerHTML = events.length
@@ -656,14 +651,6 @@ async function refresh() {
   ensureSettings(false);
 }
 
-function renderForceHint() {
-  const current = currentValue("boiler.diff_under");
-  const known = current !== null && current !== undefined && String(current) !== "";
-  $("forceOriginal").textContent = known
-    ? "Nuværende differens under: " + current + " °C. Den sættes tilbage, når tiden er gået."
-    : "Tænder fyret, hvis det står stille, og sætter differensen tilbage bagefter.";
-}
-
 /* --- knapper ---------------------------------------------------------- */
 $("minutes").addEventListener("input", () => {
   $("startLabel").textContent = $("minutes").value || "?";
@@ -704,12 +691,10 @@ $("forcePresets").addEventListener("click", (event) => {
 
 $("forceBtn").addEventListener("click", async () => {
   const minutes = Number($("forceMinutes").value);
-  const diff = String($("forceDiff").value).trim();
   if (!minutes || minutes < 1) { setError("Vælg et antal minutter."); return; }
-  if (diff === "") { setError("Skriv en differens under."); return; }
-  if (!confirm("Tving fyret i gang i " + minutes + " min med differens under = " + diff + " °C?")) return;
+  if (!confirm("Tving fyret i gang i " + minutes + " min?")) return;
   $("forceBtn").disabled = true;
-  const result = await call("force", minutes, diff);
+  const result = await call("force", minutes);
   if (result.error) setError(result.error);
   await refresh();
   ensureSettings(true);

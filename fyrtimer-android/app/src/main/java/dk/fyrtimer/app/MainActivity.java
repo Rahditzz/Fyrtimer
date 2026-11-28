@@ -121,8 +121,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void force(int id, int minutes, String diff) {
-            background(id, () -> startForce(minutes, diff));
+        public void force(int id, int minutes) {
+            background(id, () -> startForce(minutes));
         }
 
         @JavascriptInterface
@@ -318,14 +318,12 @@ public class MainActivity extends Activity {
      * setpunktet, og fyret tændes hvis det står stille. Den oprindelige værdi
      * gemmes og sættes tilbage af alarmen, når tiden er gået.
      */
-    private JSONObject startForce(int minutes, String diffValue) throws Exception {
+    private JSONObject startForce(int minutes) throws Exception {
         int selected = Math.min(1440, Math.max(1, minutes));
-        String forced = diffValue == null ? "" : diffValue.trim();
+        // Differensen sættes altid til 0, så fyret går i gang uanset setpunkt.
+        String forced = "0";
         if (!TimerStore.configured(this)) {
             return failure("Sæt StokerCloud-brugernavn op først");
-        }
-        if (forced.isEmpty()) {
-            return failure("Skriv en differens under");
         }
         if (TimerStore.stopAt(this) > 0) {
             return failure("Der kører allerede en timer");
@@ -354,11 +352,9 @@ public class MainActivity extends Activity {
         long stopAt = now + selected * 60000L;
         TimerStore.saveForce(this, now, stopAt, selected, original, forced);
         AlarmScheduler.schedule(this, stopAt);
-        TimerStore.addEvent(this, "Tvang fyret i gang i " + selected + " min: differens under "
-                + forced + " °C" + (started ? ", fyret blev tændt" : "")
-                + " (oprindelig " + original + " °C)");
-        Notify.show(this, "Tving-tilstand startet",
-                "Differens under = " + forced + " °C i " + selected + " min.");
+        TimerStore.addEvent(this, "Tvang fyret i gang i " + selected + " min"
+                + (started ? " - fyret blev tændt" : ""));
+        Notify.show(this, "Tving-tilstand startet", "Fyret kører i " + selected + " min.");
         return status();
     }
 
@@ -376,9 +372,8 @@ public class MainActivity extends Activity {
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
         TimerStore.addEvent(this, alsoStop
-                ? "Tving-tilstand afsluttet: differens under tilbage til " + original
-                    + " °C og fyret stoppet"
-                : "Tving-tilstand afsluttet: differens under tilbage til " + original + " °C");
+                ? "Tving-tilstand afsluttet - fyret stoppet"
+                : "Tving-tilstand afsluttet");
         return status();
     }
 

@@ -40,10 +40,8 @@ public class StopReceiver extends BroadcastReceiver {
                             TimerStore.user(context), TimerStore.password(context));
                 }
                 TimerStore.clearTimer(context);
-                TimerStore.addEvent(context,
-                        "Tiden er gået - differens under sat tilbage til " + original + " °C");
-                Notify.show(context, "Tving-tilstand slut",
-                        "Differens under er sat tilbage til " + original + " °C.");
+                TimerStore.addEvent(context, "Tiden er gået - tving-tilstanden er slut");
+                Notify.show(context, "Tving-tilstand slut", "Fyret kører videre på normal drift.");
             } catch (Stoker.StokerException exc) {
                 TimerStore.setLastError(context, "Tilbagesætning mislykkedes: " + exc.getMessage());
                 TimerStore.addEvent(context, "Tilbagesætning mislykkedes (" + exc.getMessage()
