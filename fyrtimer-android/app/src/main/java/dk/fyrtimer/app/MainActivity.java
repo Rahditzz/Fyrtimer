@@ -566,7 +566,7 @@ public class MainActivity extends Activity {
             if (!dir.exists() && !dir.mkdirs()) {
                 return failure("Kunne ikke oprette plads til opdateringen");
             }
-            File apk = new File(dir, "Fyrtimer.apk");
+            File apk = ApkProvider.file(this);
             String token = TimerStore.githubToken(this);
             if (token.isEmpty()) {
                 download(APK_URL, apk, null);
@@ -608,7 +608,8 @@ public class MainActivity extends Activity {
             installApk(apk);
             JSONObject out = new JSONObject();
             out.put("ok", true);
-            out.put("message", "Version " + info.versionName + " er hentet - bekraeft installationen.");
+            out.put("message", "Version " + info.versionName
+                    + " er hentet. Androids installationsvindue aabnes nu - tryk Opdater.");
             return out;
         } catch (Exception exc) {
             return failure(message(exc));
@@ -663,8 +664,32 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Aabner systemets installationsvindue direkte med den hentede APK. Det er
+     * den vej Android selv anbefaler, og den viser bekræftelsen med det samme.
+     */
+    private void installApk(final File apk) {
+        runOnUiThread(() -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(ApkProvider.uri(), "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(intent);
+            } catch (Exception exc) {
+                // Enkelte enheder vil kun installere gennem en session.
+                try {
+                    installWithSession(apk);
+                } catch (Exception inner) {
+                    Notify.show(this, "Kunne ikke aabne installationen",
+                            "Hent den nyeste APK fra GitHub i stedet.");
+                }
+            }
+        });
+    }
+
     /** Skriver APK'en ind i en installationssession, saa systemet kan installere den. */
-    private void installApk(File apk) throws IOException {
+    private void installWithSession(File apk) throws IOException {
         PackageInstaller installer = getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -680,8 +705,10 @@ public class MainActivity extends Activity {
                 session.fsync(out);
             }
             Intent result = new Intent(this, InstallReceiver.class);
+            // Skal vaere MUTABLE, ellers kan systemet ikke sende bekræftelsen
+            // og sin installationsvindue tilbage til appen.
             PendingIntent pending = PendingIntent.getBroadcast(this, sessionId, result,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
             session.commit(pending.getIntentSender());
         }
     }
