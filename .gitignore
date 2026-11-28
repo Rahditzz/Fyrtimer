@@ -8,3 +8,11 @@ state.json
 __pycache__/
 *.py[cod]
 .venv/
+
+# Android
+fyrtimer-android/.gradle/
+fyrtimer-android/build/
+fyrtimer-android/app/build/
+fyrtimer-android/local.properties
+*.apk
+.toolchain/

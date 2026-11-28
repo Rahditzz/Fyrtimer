@@ -1,0 +1,289 @@
+package dk.fyrtimer.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Viser appens UI i en WebView og udfører alle netværkskald i Java,
+ * så StokerCloud kan kontaktes uden CORS-bøvl. Auto-slukningen ligger
+ * hos AlarmManager + StopReceiver, ikke i WebView'en.
+ */
+public class MainActivity extends Activity {
+
+    private WebView webView;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDefaultTextEncodingName("utf-8");
+        webView.setBackgroundColor(0xFF0F1216);
+        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new Bridge(), "Native");
+        setContentView(webView);
+        webView.loadUrl("file:///android_asset/index.html");
+
+        askForNotificationPermission();
+        restoreAlarm();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.evaluateJavascript("window.onResume && window.onResume()", null);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        worker.shutdownNow();
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+
+    private void askForNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 100);
+        }
+    }
+
+    /** Sætter alarmen igen, hvis der stadig løber en timer (fx efter en genstart). */
+    private void restoreAlarm() {
+        long stopAt = TimerStore.stopAt(this);
+        if (stopAt <= 0) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        AlarmScheduler.schedule(this, stopAt <= now ? now + 1000L : stopAt);
+    }
+
+    // -- bro til JavaScript ------------------------------------------------- //
+
+    private interface Job {
+        JSONObject call() throws Exception;
+    }
+
+    private final class Bridge {
+
+        @JavascriptInterface
+        public void status(int id) {
+            background(id, MainActivity.this::status);
+        }
+
+        @JavascriptInterface
+        public void start(int id, int minutes) {
+            background(id, () -> startTimer(minutes));
+        }
+
+        @JavascriptInterface
+        public void stop(int id) {
+            background(id, MainActivity.this::stopNow);
+        }
+
+        @JavascriptInterface
+        public void cancel(int id) {
+            background(id, MainActivity.this::cancelTimer);
+        }
+
+        @JavascriptInterface
+        public void save(int id, String user, String password) {
+            background(id, () -> saveConfig(user, password));
+        }
+
+        @JavascriptInterface
+        public void raw(int id) {
+            background(id, MainActivity.this::rawData);
+        }
+
+        @JavascriptInterface
+        public boolean exactAlarmAllowed() {
+            return AlarmScheduler.canScheduleExact(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openExactAlarmSettings() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Exception ignored) {
+                        // Indstillingen findes ikke på alle enheder.
+                    }
+                }
+            });
+        }
+    }
+
+    private void background(int id, Job job) {
+        worker.execute(() -> {
+            JSONObject payload;
+            try {
+                payload = job.call();
+            } catch (Exception exc) {
+                payload = failure(message(exc));
+            }
+            emit(id, payload);
+        });
+    }
+
+    private void emit(int id, JSONObject payload) {
+        final String script = "window.onNative(" + id + "," + payload + ")";
+        runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    // -- handlinger --------------------------------------------------------- //
+
+    private JSONObject status() {
+        long stopAt = TimerStore.stopAt(this);
+        if (stopAt > 0 && System.currentTimeMillis() >= stopAt) {
+            // Timeren er udløbet - sørg for at der bliver slukket, uanset alarmen.
+            StopReceiver.stopFire(this);
+        }
+
+        JSONObject out = new JSONObject();
+        JSONObject controller = null;
+        String error = null;
+        String user = TimerStore.user(this);
+        boolean configured = TimerStore.configured(this);
+        if (!configured) {
+            error = "StokerCloud-brugernavn er ikke sat op endnu";
+        } else {
+            try {
+                controller = Controller.parse(
+                        Stoker.controllerData(user, TimerStore.password(this)));
+            } catch (Exception exc) {
+                error = message(exc);
+            }
+        }
+        try {
+            out.put("ok", error == null);
+            out.put("error", error == null ? JSONObject.NULL : error);
+            out.put("controller", controller == null ? JSONObject.NULL : controller);
+            out.put("timer", TimerStore.timerJson(this));
+            JSONObject config = new JSONObject();
+            config.put("configured", configured);
+            config.put("user", user);
+            out.put("config", config);
+            out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+        return out;
+    }
+
+    private JSONObject startTimer(int minutes) throws Exception {
+        int selected = Math.min(1440, Math.max(1, minutes));
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        if (TimerStore.stopAt(this) > 0) {
+            return failure("Der kører allerede en timer");
+        }
+        Stoker.start(TimerStore.user(this), TimerStore.password(this));
+        long now = System.currentTimeMillis();
+        long stopAt = now + selected * 60000L;
+        TimerStore.saveTimer(this, now, stopAt, selected);
+        AlarmScheduler.schedule(this, stopAt);
+        TimerStore.addEvent(this, "Fyret er tændt - slukker automatisk om " + selected + " min.");
+        Notify.show(this, "Fyret er tændt", "Slukker automatisk om " + selected + " minutter.");
+        return timerResult();
+    }
+
+    private JSONObject stopNow() throws Exception {
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        Stoker.stop(TimerStore.user(this), TimerStore.password(this));
+        boolean hadTimer = TimerStore.stopAt(this) > 0;
+        TimerStore.clearTimer(this);
+        AlarmScheduler.cancel(this);
+        TimerStore.addEvent(this, hadTimer
+                ? "Stoppet manuelt"
+                : "Stoppet manuelt (ingen aktiv timer)");
+        return timerResult();
+    }
+
+    private JSONObject cancelTimer() {
+        TimerStore.clearTimer(this);
+        AlarmScheduler.cancel(this);
+        TimerStore.addEvent(this, "Timeren er annulleret - fyret kører videre");
+        return timerResult();
+    }
+
+    private JSONObject saveConfig(String user, String password) {
+        String name = user == null ? "" : user.trim();
+        if (name.isEmpty()) {
+            return failure("Brugernavn må ikke være tomt");
+        }
+        TimerStore.setCredentials(this, name, password);
+        return status();
+    }
+
+    private JSONObject rawData() throws Exception {
+        JSONObject out = new JSONObject();
+        String body = Stoker.controllerData(TimerStore.user(this), TimerStore.password(this));
+        Object parsed = body.isEmpty() ? JSONObject.NULL : new JSONObject(body);
+        out.put("ok", true);
+        out.put("raw", parsed);
+        return out;
+    }
+
+    private JSONObject timerResult() {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", true);
+            out.put("timer", TimerStore.timerJson(this));
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+        return out;
+    }
+
+    private static JSONObject failure(String message) {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", false);
+            out.put("error", message);
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+        return out;
+    }
+
+    private static String message(Exception exc) {
+        String text = exc.getMessage();
+        return text == null || text.isEmpty() ? exc.getClass().getSimpleName() : text;
+    }
+}

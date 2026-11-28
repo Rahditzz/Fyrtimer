@@ -1,0 +1,208 @@
+package dk.fyrtimer.app;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Tynd klient til StokerClouds (uofficielle) web-API.
+ *
+ * GET  login.php?user=..&password=..   -> {"token": "..."}
+ * GET  controllerdata2.php?token=..    -> controllerdata (JSON)
+ * POST updatevalue.php?name=misc.start&token=..  (body: value=1)
+ * POST updatevalue.php?name=misc.stop&token=..
+ */
+final class Stoker {
+
+    private static final String BASE = "https://stokercloud.dk/v2/dataout2/";
+
+    private static String token;
+    private static String tokenUser;
+
+    static final class StokerException extends Exception {
+        StokerException(String message) {
+            super(message);
+        }
+    }
+
+    private Stoker() {
+    }
+
+    static String login(String user, String password) throws StokerException {
+        String name = user == null ? "" : user.trim();
+        if (name.isEmpty()) {
+            throw new StokerException("StokerCloud-brugernavn mangler i indstillingerne");
+        }
+        StringBuilder query = new StringBuilder("user=").append(enc(name));
+        if (password != null && !password.isEmpty()) {
+            query.append("&password=").append(enc(password));
+        }
+        JSONObject data = parse(get("login.php", query.toString()));
+        String fresh = data == null ? null : data.optString("token", "");
+        if (fresh == null || fresh.isEmpty()) {
+            String message = data == null ? "" : data.optString("message", "");
+            throw new StokerException(message.isEmpty() ? "Login afvist af StokerCloud" : message);
+        }
+        token = fresh;
+        tokenUser = name;
+        return fresh;
+    }
+
+    static String controllerData(String user, String password) throws StokerException {
+        String body = call("controllerdata2.php", user, password);
+        JSONObject data = parse(body);
+        if (data != null && "error".equals(data.optString("status"))) {
+            String message = data.optString("message", "fejl fra StokerCloud");
+            if (message.toLowerCase().contains("token")) {
+                token = null;
+                body = call("controllerdata2.php", user, password);
+                data = parse(body);
+                if (data != null && "error".equals(data.optString("status"))) {
+                    throw new StokerException(data.optString("message", "fejl fra StokerCloud"));
+                }
+            } else {
+                throw new StokerException(message);
+            }
+        }
+        return body;
+    }
+
+    static void start(String user, String password) throws StokerException {
+        write("misc.start", user, password);
+    }
+
+    static void stop(String user, String password) throws StokerException {
+        write("misc.stop", user, password);
+    }
+
+    private static void write(String name, String user, String password) throws StokerException {
+        String last = name + " blev afvist af StokerCloud";
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String current = ensureToken(user, password);
+            String body = post("updatevalue.php", "name=" + enc(name) + "&token=" + enc(current), "value=1");
+            JSONObject data = parse(body);
+            if (data != null && "error".equals(data.optString("status"))) {
+                String message = data.optString("message", "");
+                last = message.isEmpty() ? last : message;
+                if (message.toLowerCase().contains("token") && attempt == 0) {
+                    token = null;
+                    continue;
+                }
+                throw new StokerException(last);
+            }
+            return;
+        }
+        throw new StokerException(last);
+    }
+
+    private static String call(String path, String user, String password) throws StokerException {
+        String last = "Kaldet blev afvist af StokerCloud";
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String current = ensureToken(user, password);
+            String body = get(path, "token=" + enc(current));
+            JSONObject data = parse(body);
+            if (data != null && "error".equals(data.optString("status"))) {
+                String message = data.optString("message", "");
+                last = message.isEmpty() ? last : message;
+                if (message.toLowerCase().contains("token") && attempt == 0) {
+                    token = null;
+                    continue;
+                }
+                throw new StokerException(last);
+            }
+            return body;
+        }
+        throw new StokerException(last);
+    }
+
+    private static String ensureToken(String user, String password) throws StokerException {
+        String name = user == null ? "" : user.trim();
+        if (token == null || !name.equals(tokenUser)) {
+            login(name, password);
+        }
+        return token;
+    }
+
+    private static JSONObject parse(String body) throws StokerException {
+        if (body == null || body.isEmpty()) {
+            return null;
+        }
+        try {
+            return new JSONObject(body);
+        } catch (JSONException exc) {
+            throw new StokerException("Uventet svar fra StokerCloud: "
+                    + body.substring(0, Math.min(body.length(), 120)));
+        }
+    }
+
+    private static String get(String path, String query) throws StokerException {
+        return exec(path + "?" + query, null);
+    }
+
+    private static String post(String path, String query, String form) throws StokerException {
+        return exec(path + "?" + query, form);
+    }
+
+    private static String exec(String tail, String form) throws StokerException {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(BASE + tail);
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(20000);
+            connection.setRequestProperty("User-Agent", "Fyrtimer/2.0 (Android)");
+            if (form != null) {
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                byte[] payload = form.getBytes(StandardCharsets.UTF_8);
+                connection.setFixedLengthStreamingMode(payload.length);
+                try (OutputStream out = connection.getOutputStream()) {
+                    out.write(payload);
+                }
+            }
+            int code = connection.getResponseCode();
+            InputStream stream = code >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String body = stream == null ? "" : readAll(stream);
+            if (code >= 400) {
+                throw new StokerException("StokerCloud svarede HTTP " + code);
+            }
+            return body.trim();
+        } catch (IOException exc) {
+            String detail = exc.getMessage() == null ? exc.getClass().getSimpleName() : exc.getMessage();
+            throw new StokerException("Kan ikke nå StokerCloud: " + detail);
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private static String readAll(InputStream stream) throws IOException {
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        int read;
+        try (InputStream in = stream) {
+            while ((read = in.read(chunk)) != -1) {
+                buffer.write(chunk, 0, read);
+            }
+        }
+        return buffer.toString("UTF-8");
+    }
+
+    private static String enc(String value) {
+        try {
+            return URLEncoder.encode(value == null ? "" : value, "UTF-8");
+        } catch (IOException exc) {
+            return "";
+        }
+    }
+}

@@ -1,0 +1,119 @@
+package dk.fyrtimer.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Al appens tilstand gemmes i SharedPreferences, så den overlever genstart. */
+final class TimerStore {
+
+    private static final String FILE = "fyrtimer";
+    private static final int MAX_EVENTS = 20;
+
+    private TimerStore() {
+    }
+
+    static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    static String user(Context context) {
+        return prefs(context).getString("user", "");
+    }
+
+    static String password(Context context) {
+        return prefs(context).getString("password", "");
+    }
+
+    static boolean configured(Context context) {
+        return !user(context).trim().isEmpty();
+    }
+
+    static void setCredentials(Context context, String user, String password) {
+        SharedPreferences.Editor editor = prefs(context).edit();
+        editor.putString("user", user == null ? "" : user.trim());
+        if (password != null && !password.isEmpty()) {
+            editor.putString("password", password);
+        }
+        editor.apply();
+    }
+
+    static long stopAt(Context context) {
+        return prefs(context).getLong("stop_at", 0L);
+    }
+
+    static String lastError(Context context) {
+        String value = prefs(context).getString("last_error", "");
+        return value == null || value.isEmpty() ? null : value;
+    }
+
+    static void saveTimer(Context context, long startedAt, long stopAt, int minutes) {
+        prefs(context).edit()
+                .putLong("started_at", startedAt)
+                .putLong("stop_at", stopAt)
+                .putInt("minutes", minutes)
+                .putString("last_error", "")
+                .apply();
+    }
+
+    static void clearTimer(Context context) {
+        prefs(context).edit()
+                .putLong("started_at", 0L)
+                .putLong("stop_at", 0L)
+                .putInt("minutes", 0)
+                .putString("last_error", "")
+                .apply();
+    }
+
+    static void setLastError(Context context, String message) {
+        prefs(context).edit().putString("last_error", message == null ? "" : message).apply();
+    }
+
+    static void addEvent(Context context, String message) {
+        JSONArray previous = events(context);
+        try {
+            JSONObject item = new JSONObject();
+            item.put("at", System.currentTimeMillis() / 1000L);
+            item.put("message", message);
+            JSONArray next = new JSONArray();
+            next.put(item);
+            for (int i = 0; i < previous.length() && next.length() < MAX_EVENTS; i++) {
+                next.put(previous.opt(i));
+            }
+            prefs(context).edit().putString("events", next.toString()).apply();
+        } catch (JSONException ignored) {
+            // Loggen er kosmetisk - den må ikke blokere handlinger.
+        }
+    }
+
+    static JSONArray events(Context context) {
+        try {
+            return new JSONArray(prefs(context).getString("events", "[]"));
+        } catch (JSONException exc) {
+            return new JSONArray();
+        }
+    }
+
+    /** Timer-objekt i samme form som web-versionens API. */
+    static JSONObject timerJson(Context context) {
+        JSONObject out = new JSONObject();
+        long stopAt = stopAt(context);
+        try {
+            out.put("active", stopAt > 0);
+            out.put("stop_at", stopAt > 0 ? stopAt / 1000L : JSONObject.NULL);
+            out.put("seconds_left", stopAt > 0
+                    ? Math.max(0L, (stopAt - System.currentTimeMillis()) / 1000L) : 0);
+            out.put("minutes", prefs(context).getInt("minutes", 0));
+            out.put("started_at", prefs(context).getLong("started_at", 0L) / 1000L);
+            String error = lastError(context);
+            out.put("last_error", error == null ? JSONObject.NULL : error);
+            out.put("events", events(context));
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+        return out;
+    }
+}
