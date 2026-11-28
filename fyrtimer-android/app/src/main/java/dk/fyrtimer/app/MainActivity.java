@@ -45,9 +45,15 @@ public class MainActivity extends Activity {
     // Opdatering af appen tager tid og skal ikke dele traad med de andre kald.
     private final ExecutorService updateWorker = Executors.newSingleThreadExecutor();
 
-    /** Den udgivne APK ligger offentligt i repoet. */
+    /**
+     * Den udgivne APK ligger offentligt i repoet. API-linket bruges foerst,
+     * fordi det altid giver den nyeste fil - det direkte link kan komme fra en
+     * cache og vaere et par minutter bagud lige efter en udgivelse.
+     */
+    private static final String APK_URL_API =
+            "https://api.github.com/repos/Rahditzz/Fyrtimer/contents/releases/Fyrtimer.apk?ref=main";
     private static final String APK_URL =
-            "https://github.com/Rahditzz/Fyrtimer/raw/main/releases/Fyrtimer.apk";
+            "https://raw.githubusercontent.com/Rahditzz/Fyrtimer/main/releases/Fyrtimer.apk";
     // Sidste raa controllerdata, saa indstillingerne kan laeses ud af dem.
     private volatile String lastControllerBody;
 
@@ -669,7 +675,12 @@ public class MainActivity extends Activity {
 
     /** Henter APK'en fra GitHub. Repoet er offentligt, saa der skal ikke token til. */
     private void downloadLatest(File apk) throws IOException {
-        download(APK_URL, apk);
+        try {
+            download(APK_URL_API, apk, true);
+        } catch (IOException exc) {
+            // API'et kan afvise for mange kald (403) - saa bruges det direkte link.
+            download(APK_URL, apk, false);
+        }
     }
 
     private PackageInfo readArchive(File apk) {
@@ -710,7 +721,7 @@ public class MainActivity extends Activity {
                 ? info.getLongVersionCode() : info.versionCode;
     }
 
-    private static void download(String address, File target) throws IOException {
+    private static void download(String address, File target, boolean viaApi) throws IOException {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(address).openConnection();
@@ -718,6 +729,10 @@ public class MainActivity extends Activity {
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
             connection.setRequestProperty("User-Agent", "Fyrtimer/Android");
+            if (viaApi) {
+                connection.setRequestProperty("Accept", "application/vnd.github.raw");
+                connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            }
             int code = connection.getResponseCode();
             if (code == 404) {
                 throw new IOException("Filen blev ikke fundet (404) - tjek at "
