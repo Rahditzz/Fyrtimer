@@ -79,10 +79,12 @@ kan forklare, vises ikke i listen.
 klik på overskriften åbner eller lukker kortet, og tilstanden huskes, så appen åbner med
 de samme felter som sidst. Første gang er kun **Status** åben.
 
-**Guide: justering af blæser** — en kort guide i NBE's rækkefølge: afvej sneglen først, lås
-derefter ydelsen på 100 %, 50 % og 10 % og justér luften i **Menu 10 – Blæser** (Blæser lav,
-midt og høj) et par procent ad gangen. Guiden beskriver, hvordan flammen skal se ud på de
-tre trin, hvad fed og mager flamme betyder, og hvad askens farve og røgen fortæller.
+**Justering af blæser** — en interaktiv gennemgang i NBE's rækkefølge. Først en tjekliste
+(er sneglen afvejet, kører fyret stabilt), derefter tre trin, hvor du låser ydelsen på 100 %,
+50 % og 10 %. Appen læser fyrets ydelse og siger til, når den er på plads; du vurderer
+flammen som **fed**, **passende** eller **mager** og får at vide, hvor meget **Blæser høj,
+midt eller lav** skal rettes i Menu 10 – Blæser. Til sidst en opsummering, der gemmes i
+loggen på telefonen. Guiden skriver intet i styringen.
 
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
 egen fremgangsmåde for Styring 7. Guiden starter først, når du trykker **Start
