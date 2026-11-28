@@ -23,7 +23,10 @@ import java.util.Locale;
  */
 final class LockScreen {
 
-    private static final String CHANNEL = "fyrtimer-lock";
+    private static final String CHANNEL = "fyrtimer-kedeltemperatur";
+    // Kanalen fra 4.26 havde lav prioritet. Android kan ikke aendre en
+    // prioritet bagefter, saa den erstattes af en ny og fjernes her.
+    private static final String OLD_CHANNEL = "fyrtimer-lock";
     private static final int ID = 4715;
 
     private LockScreen() {
@@ -44,6 +47,11 @@ final class LockScreen {
         channel.setShowBadge(false);
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         manager.createNotificationChannel(channel);
+        try {
+            manager.deleteNotificationChannel(OLD_CHANNEL);
+        } catch (Exception ignored) {
+            // Kanalen findes ikke paa alle enheder.
+        }
     }
 
     /** Opdaterer beskeden med den nyeste temperatur fra fyret. */
