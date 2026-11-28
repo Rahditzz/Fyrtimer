@@ -18,12 +18,12 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.12"
             android:maxLines="1"
-            android:text="KEDEL"
+            android:text="Kedeltemperatur"
             android:textColor="#93A1B1"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <ImageButton
             android:id="@+id/widget_refresh"

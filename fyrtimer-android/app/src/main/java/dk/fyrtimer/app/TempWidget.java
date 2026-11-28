@@ -147,24 +147,26 @@ public class TempWidget extends AppWidgetProvider {
 
         if (!TimerStore.configured(context)) {
             views.setTextViewText(R.id.widget_temp, "–");
-            views.setTextViewText(R.id.widget_state, "Sæt StokerCloud op i appen");
+            views.setTextViewText(R.id.widget_state, "Sæt login op");
             views.setTextViewText(R.id.widget_updated, "");
         } else if (temp.isEmpty()) {
             views.setTextViewText(R.id.widget_temp, "–");
             views.setTextViewText(R.id.widget_state,
-                    loading ? "Henter temperaturen …" : "Ingen temperatur endnu");
-            views.setTextViewText(R.id.widget_updated, error);
+                    loading ? "Henter …" : "Ingen måling");
+            views.setTextViewText(R.id.widget_updated, shortError(error));
         } else {
             views.setTextViewText(R.id.widget_temp, formatTemp(temp));
             views.setTextViewText(R.id.widget_state,
-                    loading ? "Opdaterer …" : (state.isEmpty() ? "Kedeltemperatur" : state));
+                    loading ? "Opdaterer …"
+                            : (state.isEmpty() ? "Ingen tilstand" : shortState(state)));
             String clock = clock(at);
             views.setTextViewText(R.id.widget_updated, error.isEmpty()
                     ? "Opdateret " + clock
-                    : error + " · " + clock);
+                    : shortError(error) + " · " + clock);
         }
 
-        applySize(views, size[0] > 0 ? size[0] : 180, size[1] > 0 ? size[1] : 110);
+        // Standardstoerrelsen er 2x2 felter, hvis skrivebordet ikke melder en stoerrelse.
+        applySize(views, size[0] > 0 ? size[0] : 110, size[1] > 0 ? size[1] : 110);
 
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context));
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh(context));
@@ -181,32 +183,64 @@ public class TempWidget extends AppWidgetProvider {
         int pad = clamp(Math.round(Math.min(width, height) * 0.10f), 6, 16);
         views.setViewPadding(R.id.widget_root, pad, pad, pad, pad);
 
-        // Linjerne falder vaek i den raekkefoelge der giver temperaturen mest
-        // plads: foerst opdateringstiden, saa overskriften, til sidst tilstanden.
-        boolean showLabel = height >= 80;
-        boolean showState = height >= 58;
-        boolean showUpdated = height >= 110;
+        // Opdater-knappen kraever plads ved siden af titlen, saa den vises kun
+        // naar widgetten er bred nok til at begge dele kan laeses.
+        boolean showRefresh = width >= 150;
+        boolean showLabel = height >= 76;
+        boolean showState = height >= 76;
+        boolean showUpdated = height >= 108;
         views.setViewVisibility(R.id.widget_label, showLabel ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.widget_refresh, showLabel ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_refresh,
+                showLabel && showRefresh ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_state, showState ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_updated, showUpdated ? View.VISIBLE : View.GONE);
 
-        int rows = (showLabel ? 28 : 0) + (showState ? 15 : 0) + (showUpdated ? 13 : 0);
+        int rows = (showLabel ? (showRefresh ? 28 : 18) : 0)
+                + (showState ? 16 : 0) + (showUpdated ? 14 : 0);
         // To dp i reserve, saa kommaet under tallet ikke bliver klippet.
         int room = Math.max(16, height - 2 * pad - rows - 2);
+        float content = width - 2 * pad - 2;
         // Tekstens hoejde er cirka 1,22 x skriftstoerrelsen, og "62,4 °C" fylder
         // cirka 3,9 x skriftstoerrelsen i bredden.
-        float byHeight = room / 1.22f;
-        float byWidth = (width - 2 * pad) / 3.9f;
-        float tempSp = clampF(Math.min(byHeight, byWidth), 14f, 60f);
+        float tempSp = clampF(Math.min(room / 1.22f, content / 3.9f), 20f, 60f);
+        // "Kedeltemperatur" er 14 tegn og fylder cirka 7,7 x skriftstoerrelsen.
+        float labelRoom = content - (showRefresh ? 30 : 0);
+        float labelSp = clampF(Math.min(tempSp * 0.42f, labelRoom / 7.7f), 11f, 14f);
+        float stateSp = clampF(tempSp * 0.36f, 11f, 13f);
+        float updatedSp = clampF(tempSp * 0.32f, 10f, 12f);
 
         views.setTextViewTextSize(R.id.widget_temp, TypedValue.COMPLEX_UNIT_SP, tempSp);
-        views.setTextViewTextSize(R.id.widget_label, TypedValue.COMPLEX_UNIT_SP,
-                clampF(tempSp * 0.32f, 9f, 12f));
-        views.setTextViewTextSize(R.id.widget_state, TypedValue.COMPLEX_UNIT_SP,
-                clampF(tempSp * 0.34f, 9f, 14f));
-        views.setTextViewTextSize(R.id.widget_updated, TypedValue.COMPLEX_UNIT_SP,
-                clampF(tempSp * 0.29f, 8f, 12f));
+        views.setTextViewTextSize(R.id.widget_label, TypedValue.COMPLEX_UNIT_SP, labelSp);
+        views.setTextViewTextSize(R.id.widget_state, TypedValue.COMPLEX_UNIT_SP, stateSp);
+        views.setTextViewTextSize(R.id.widget_updated, TypedValue.COMPLEX_UNIT_SP, updatedSp);
+    }
+
+    /**
+     * Fyrets tilstandstekster kan vaere lange (fx "Stoppet - temperaturen er
+     * opnaaet"). Widgetten har kun én linje, saa den korte form bruges.
+     */
+    private static String shortState(String state) {
+        if (state == null) {
+            return "";
+        }
+        if (state.startsWith("Drift, varmt vand")) {
+            return "Varmt vand";
+        }
+        int dash = state.indexOf(" – ");
+        return dash > 0 ? state.substring(0, dash) : state;
+    }
+
+    private static String shortError(String error) {
+        if (error == null || error.isEmpty()) {
+            return "";
+        }
+        if (error.startsWith("Ingen forbindelse")) {
+            return "Offline";
+        }
+        if (error.startsWith("Sæt StokerCloud")) {
+            return "Sæt login op";
+        }
+        return error;
     }
 
     private static int clamp(int value, int min, int max) {
