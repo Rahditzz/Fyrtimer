@@ -76,18 +76,21 @@ final class Stoker {
     }
 
     static void start(String user, String password) throws StokerException {
-        write("misc.start", user, password);
+        setValue("misc.start", "1", user, password);
     }
 
     static void stop(String user, String password) throws StokerException {
-        write("misc.stop", user, password);
+        setValue("misc.stop", "1", user, password);
     }
 
-    private static void write(String name, String user, String password) throws StokerException {
+    /** Sender en vilkårlig værdi til styringen, fx en ønsket temperatur. */
+    static void setValue(String name, String value, String user, String password) throws StokerException {
         String last = name + " blev afvist af StokerCloud";
         for (int attempt = 0; attempt < 2; attempt++) {
             String current = ensureToken(user, password);
-            String body = post("updatevalue.php", "name=" + enc(name) + "&token=" + enc(current), "value=1");
+            String body = post("updatevalue.php",
+                    "name=" + enc(name) + "&token=" + enc(current),
+                    "value=" + enc(value));
             JSONObject data = parse(body);
             if (data != null && "error".equals(data.optString("status"))) {
                 String message = data.optString("message", "");

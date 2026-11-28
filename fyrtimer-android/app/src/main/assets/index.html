@@ -95,6 +95,15 @@
   #events time { color: #5f6d7c; margin-right: 8px; font-variant-numeric: tabular-nums; }
   .countdown { color: var(--accent-2); }
   footer { color: #55606d; font-size: 12px; text-align: center; }
+  select {
+    width: 100%; padding: 12px 14px; font-size: 16px;
+    color: var(--text); background: #10151a;
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  .switch { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 15px; font-weight: 600; }
+  .switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .inline { display: flex; gap: 8px; align-items: center; }
+  .inline button { width: auto; padding: 12px 16px; white-space: nowrap; }
   pre { background: #10151a; border: 1px solid var(--line); border-radius: 10px;
         padding: 12px; font-size: 11.5px; overflow: auto; max-height: 320px; }
 </style>
@@ -134,6 +143,29 @@
     <div class="hint">Fyret slukkes af en alarm i telefonen, når nedtællingen rammer nul — også hvis appen er lukket.</div>
   </section>
 
+  <!-- Temperatur-alarm -->
+  <section class="card">
+    <label for="tempThreshold">Alarm når kedeltemperaturen er under</label>
+    <div class="inline">
+      <input type="number" id="tempThreshold" min="20" max="95" step="1" style="flex:1" />
+      <span style="color:var(--muted)">°C</span>
+    </div>
+    <label for="tempCheck" style="margin-top:14px">Tjek hvert</label>
+    <select id="tempCheck">
+      <option value="5">5. minut</option>
+      <option value="10">10. minut</option>
+      <option value="15">15. minut</option>
+      <option value="30">30. minut</option>
+      <option value="60">hver time</option>
+    </select>
+    <label class="switch" style="margin-top:16px">
+      <input type="checkbox" id="tempAlarmOn" />
+      Slå temp-alarm til
+    </label>
+    <button class="ghost" id="saveTemp" style="margin-top:14px">Gem temp-alarm</button>
+    <div class="hint">Tjekket kører i baggrunden, så du får besked, selv om appen er lukket. Der advares én gang pr. dyk under grænsen.</div>
+  </section>
+
   <section class="card" id="startCard">
     <label for="minutes">Tænd fyret i</label>
     <input type="number" id="minutes" value="60" min="1" max="1440" step="5" />
@@ -156,6 +188,17 @@
       <input type="password" id="password" autocomplete="current-password" placeholder="efterlad tom for at beholde" />
       <button class="ghost" id="saveConfig" style="margin-top:12px">Gem og test forbindelse</button>
       <div class="hint">Oplysningerne gemmes kun på denne telefon.</div>
+
+      <label style="margin-top:18px">Ønsket kedeltemperatur</label>
+      <div class="inline">
+        <input type="number" id="wantedBoiler" step="1" min="10" max="95" style="flex:1" />
+        <button class="ghost" id="sendWantedBoiler">Send</button>
+      </div>
+      <label style="margin-top:16px">Frit felt til styringen</label>
+      <input type="text" id="fieldName" placeholder="feltnavn, fx -wantedboilertemp" />
+      <input type="text" id="fieldValue" placeholder="værdi, fx 70" style="margin-top:8px" />
+      <button class="ghost" id="sendField" style="margin-top:10px">Send til fyret</button>
+      <div class="hint">Feltnavne kan slås op i rå controllerdata nedenfor. Ukendte navne afvises af StokerCloud.</div>
       <button class="ghost" id="rawBtn" style="margin-top:12px">Vis rå controllerdata</button>
       <pre class="hidden" id="rawOut"></pre>
     </details>
@@ -174,6 +217,8 @@ const $ = (id) => document.getElementById(id);
 let lastTimer = null;
 let tickHandle = null;
 let userPrefilled = false;
+let tempPrefilled = false;
+let wantedPrefilled = false;
 
 /* --- bro til den native del ------------------------------------------- */
 const pending = new Map();
@@ -306,6 +351,7 @@ function render(status) {
   $("startHint").textContent = hint;
 
   $("alarmWarn").classList.toggle("hidden", status.exact_alarm !== false);
+  renderTempAlarm(status.config, controller);
 
   setError(status.error || timer.last_error || null);
 
@@ -318,6 +364,21 @@ function render(status) {
   $("events").innerHTML = events.length
     ? events.map((e) => "<li><time>" + fmtClock(e.at) + "</time>" + e.message + "</li>").join("")
     : "<li>Ingen endnu.</li>";
+}
+
+function renderTempAlarm(config, controller) {
+  if (!config) return;
+  if (!tempPrefilled) {
+    $("tempAlarmOn").checked = !!config.temp_alarm;
+    $("tempThreshold").value = config.temp_threshold || 55;
+    $("tempCheck").value = String(config.temp_check_minutes || 15);
+    tempPrefilled = true;
+  }
+  if (!wantedPrefilled && controller && controller.boiler_temp_wanted !== null
+      && controller.boiler_temp_wanted !== undefined) {
+    $("wantedBoiler").value = Math.round(controller.boiler_temp_wanted);
+    wantedPrefilled = true;
+  }
 }
 
 async function refresh() {
@@ -377,6 +438,35 @@ $("rawBtn").addEventListener("click", async () => {
   out.textContent = "Henter…";
   const data = await call("raw");
   out.textContent = data.error ? data.error : JSON.stringify(data.raw, null, 2);
+});
+
+$("saveTemp").addEventListener("click", async () => {
+  const enabled = $("tempAlarmOn").checked;
+  const threshold = Number($("tempThreshold").value) || 55;
+  const minutes = Number($("tempCheck").value) || 15;
+  const result = await call("saveTempAlarm", enabled, threshold, minutes);
+  tempPrefilled = false;
+  render(result);
+});
+
+$("sendWantedBoiler").addEventListener("click", async () => {
+  const value = String($("wantedBoiler").value).trim();
+  if (!value) { setError("Skriv en temperatur."); return; }
+  if (!confirm("Send ønsket kedeltemperatur = " + value + " °C til fyret?")) return;
+  const result = await call("setValue", "-wantedboilertemp", value);
+  if (result.error) setError(result.error); else setError(null);
+  wantedPrefilled = false;
+  await refresh();
+});
+
+$("sendField").addEventListener("click", async () => {
+  const name = $("fieldName").value.trim();
+  const value = $("fieldValue").value.trim();
+  if (!name) { setError("Skriv et feltnavn."); return; }
+  if (!confirm("Send " + name + " = " + value + " til fyret?")) return;
+  const result = await call("setValue", name, value);
+  if (result.error) setError(result.error); else setError(null);
+  await refresh();
 });
 
 $("alarmFix").addEventListener("click", () => {

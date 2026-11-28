@@ -6,21 +6,22 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/** Sætter den alarm der slukker fyret, også når telefonen sover. */
+/** Sætter de to alarmer appen bruger: slukning af fyret og tjek af temperaturen. */
 final class AlarmScheduler {
 
-    private static final int REQUEST_CODE = 4711;
+    private static final int STOP_REQUEST_CODE = 4711;
+    private static final int TEMP_REQUEST_CODE = 4712;
 
     private AlarmScheduler() {
     }
 
-    private static PendingIntent pending(Context context) {
-        Intent intent = new Intent(context, StopReceiver.class);
+    private static PendingIntent intent(Context context, Class<?> target, int requestCode) {
+        Intent intent = new Intent(context, target);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
         }
-        return PendingIntent.getBroadcast(context, REQUEST_CODE, intent, flags);
+        return PendingIntent.getBroadcast(context, requestCode, intent, flags);
     }
 
     static boolean canScheduleExact(Context context) {
@@ -31,33 +32,52 @@ final class AlarmScheduler {
         return manager != null && manager.canScheduleExactAlarms();
     }
 
-    @SuppressWarnings("MissingPermission")
     static void schedule(Context context, long atMillis) {
-        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (manager == null) {
-            return;
-        }
-        PendingIntent intent = pending(context);
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, intent);
-            } else {
-                manager.setExact(AlarmManager.RTC_WAKEUP, atMillis, intent);
-            }
-        } catch (SecurityException exc) {
-            // Præcise alarmer er ikke tilladt - en upræcis alarm er bedre end ingen.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, intent);
-            } else {
-                manager.set(AlarmManager.RTC_WAKEUP, atMillis, intent);
-            }
-        }
+        scheduleIntent(context, atMillis, intent(context, StopReceiver.class, STOP_REQUEST_CODE), true);
     }
 
     static void cancel(Context context) {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager != null) {
-            manager.cancel(pending(context));
+            manager.cancel(intent(context, StopReceiver.class, STOP_REQUEST_CODE));
+        }
+    }
+
+    static void scheduleTempCheck(Context context, long atMillis) {
+        scheduleIntent(context, atMillis, intent(context, TempCheckReceiver.class, TEMP_REQUEST_CODE), false);
+    }
+
+    static void cancelTempCheck(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(intent(context, TempCheckReceiver.class, TEMP_REQUEST_CODE));
+        }
+    }
+
+    /**
+     * Slukning skal ramme præcist, mens temperaturtjekket bevidst er upræcist
+     * for at skåne batteriet - det må gerne ligge lidt efter planen.
+     */
+    @SuppressWarnings("MissingPermission")
+    private static void scheduleIntent(Context context, long atMillis, PendingIntent pending, boolean exact) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager == null) {
+            return;
+        }
+        try {
+            if (exact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending);
+            } else {
+                manager.set(AlarmManager.RTC_WAKEUP, atMillis, pending);
+            }
+        } catch (SecurityException exc) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending);
+            } else {
+                manager.set(AlarmManager.RTC_WAKEUP, atMillis, pending);
+            }
         }
     }
 }

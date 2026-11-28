@@ -72,6 +72,37 @@ final class TimerStore {
         prefs(context).edit().putString("last_error", message == null ? "" : message).apply();
     }
 
+    // -- temperatur-alarm -------------------------------------------------- //
+
+    static boolean tempAlarm(Context context) {
+        return prefs(context).getBoolean("temp_alarm", false);
+    }
+
+    static int tempThreshold(Context context) {
+        return prefs(context).getInt("temp_threshold", 55);
+    }
+
+    static int tempCheckMinutes(Context context) {
+        return prefs(context).getInt("temp_check_minutes", 15);
+    }
+
+    static void setTempAlarmSettings(Context context, boolean enabled, int threshold, int minutes) {
+        prefs(context).edit()
+                .putBoolean("temp_alarm", enabled)
+                .putInt("temp_threshold", threshold)
+                .putInt("temp_check_minutes", minutes)
+                .putBoolean("temp_alarm_armed", true)
+                .apply();
+    }
+
+    static boolean tempAlarmArmed(Context context) {
+        return prefs(context).getBoolean("temp_alarm_armed", true);
+    }
+
+    static void setTempAlarmArmed(Context context, boolean armed) {
+        prefs(context).edit().putBoolean("temp_alarm_armed", armed).apply();
+    }
+
     static void addEvent(Context context, String message) {
         JSONArray previous = events(context);
         try {

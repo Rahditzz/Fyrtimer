@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -40,6 +41,8 @@ public class MainActivity extends Activity {
         settings.setDefaultTextEncodingName("utf-8");
         webView.setBackgroundColor(0xFF0F1216);
         webView.setWebViewClient(new WebViewClient());
+        // Uden en WebChromeClient svarer confirm() altid nej i en WebView.
+        webView.setWebChromeClient(new WebChromeClient());
         webView.addJavascriptInterface(new Bridge(), "Native");
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
@@ -123,6 +126,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void saveTempAlarm(int id, boolean enabled, int threshold, int minutes) {
+            background(id, () -> saveTempAlarmSettings(enabled, threshold, minutes));
+        }
+
+        @JavascriptInterface
+        public void setValue(int id, String name, String value) {
+            background(id, () -> writeValue(name, value));
+        }
+
+        @JavascriptInterface
         public boolean exactAlarmAllowed() {
             return AlarmScheduler.canScheduleExact(MainActivity.this);
         }
@@ -183,6 +196,8 @@ public class MainActivity extends Activity {
             try {
                 controller = Controller.parse(
                         Stoker.controllerData(user, TimerStore.password(this)));
+                // Tjek temperaturen med det samme, naar data alligevel er hentet.
+                TempAlarm.check(this, number(controller, "boiler_temp"));
             } catch (Exception exc) {
                 error = message(exc);
             }
@@ -195,6 +210,9 @@ public class MainActivity extends Activity {
             JSONObject config = new JSONObject();
             config.put("configured", configured);
             config.put("user", user);
+            config.put("temp_alarm", TimerStore.tempAlarm(this));
+            config.put("temp_threshold", TimerStore.tempThreshold(this));
+            config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -258,6 +276,40 @@ public class MainActivity extends Activity {
         out.put("ok", true);
         out.put("raw", parsed);
         return out;
+    }
+
+    private JSONObject saveTempAlarmSettings(boolean enabled, int threshold, int minutes) {
+        int limit = Math.max(20, Math.min(95, threshold));
+        int interval = Math.max(5, Math.min(120, minutes));
+        TimerStore.setTempAlarmSettings(this, enabled, limit, interval);
+        TempAlarm.reschedule(this);
+        TimerStore.addEvent(this, enabled
+                ? "Temp-alarm sat til " + limit + " \u00b0C (tjek hver " + interval + ". min)"
+                : "Temp-alarm slaaet fra");
+        return status();
+    }
+
+    /** Sender en indstilling videre til styringen, fx en oensket temperatur. */
+    private JSONObject writeValue(String name, String value) throws Exception {
+        String field = name == null ? "" : name.trim();
+        if (field.isEmpty()) {
+            return failure("Skriv et feltnavn");
+        }
+        if (!TimerStore.configured(this)) {
+            return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
+        }
+        String text = value == null ? "" : value.trim();
+        Stoker.setValue(field, text, TimerStore.user(this), TimerStore.password(this));
+        TimerStore.addEvent(this, "Sendte " + field + " = " + text);
+        return status();
+    }
+
+    private static Double number(JSONObject json, String key) {
+        if (json == null || !json.has(key) || json.isNull(key)) {
+            return null;
+        }
+        double value = json.optDouble(key, Double.NaN);
+        return Double.isNaN(value) ? null : value;
     }
 
     private JSONObject timerResult() {

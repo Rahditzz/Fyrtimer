@@ -8,15 +8,16 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/** Korte notifikationer når fyret tændes/slukkes eller et stop fejler. */
+/** Beskeder når fyret tændes/slukkes, og alarmer når temperaturen er for lav. */
 final class Notify {
 
     private static final String CHANNEL = "fyrtimer";
+    private static final String ALARM_CHANNEL = "fyrtimer-alarm";
 
     private Notify() {
     }
 
-    private static void ensureChannel(Context context) {
+    private static void ensureChannels(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
         }
@@ -25,32 +26,50 @@ final class Notify {
         if (manager == null) {
             return;
         }
-        NotificationChannel channel = new NotificationChannel(
+        NotificationChannel normal = new NotificationChannel(
                 CHANNEL, "Fyrtimer", NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("Besked når fyret tændes eller slukkes");
-        manager.createNotificationChannel(channel);
+        normal.setDescription("Besked når fyret tændes eller slukkes");
+        manager.createNotificationChannel(normal);
+
+        NotificationChannel alarm = new NotificationChannel(
+                ALARM_CHANNEL, "Fyrtimers alarmer", NotificationManager.IMPORTANCE_HIGH);
+        alarm.setDescription("Alarm når temperaturen på fyret er for lav");
+        alarm.enableVibration(true);
+        manager.createNotificationChannel(alarm);
     }
 
     static void show(Context context, String title, String text) {
+        post(context, CHANNEL, title, text);
+    }
+
+    /** Alarm med lyd og vibration - bruges når temperaturen er under grænsen. */
+    static void showAlarm(Context context, String title, String text) {
+        post(context, ALARM_CHANNEL, title, text);
+    }
+
+    private static void post(Context context, String channel, String title, String text) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
             return;
         }
-        ensureChannel(context);
+        ensureChannels(context);
         NotificationManager manager =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) {
             return;
         }
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? new Notification.Builder(context, CHANNEL)
+                ? new Notification.Builder(context, channel)
                 : new Notification.Builder(context);
         builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setAutoCancel(true)
                 .setStyle(new Notification.BigTextStyle().bigText(text));
+        if (ALARM_CHANNEL.equals(channel)) {
+            builder.setCategory(Notification.CATEGORY_ALARM);
+        }
         manager.notify((int) (System.currentTimeMillis() % 100000L), builder.build());
     }
 }
