@@ -58,7 +58,15 @@
   }
   .chart-row:last-child { border-bottom: 0; }
   .chart-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
-  .chart-row i { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+  .chart-row input[type=color] {
+    width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px;
+    background: none; flex: 0 0 auto; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+  }
+  .chart-row input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .chart-row input[type=color]::-webkit-color-swatch {
+    border: 1px solid rgba(255, 255, 255, .3); border-radius: 7px;
+  }
   .chart-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .cal-dots { display: flex; gap: 6px; margin: 12px 0 14px; }
@@ -401,7 +409,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.0 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.1 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1108,8 +1116,9 @@ const CHART_COLORS = {
   "aktuel o2": "#e8e0b0", "blæser": "#ef8f1f", luft: "#29b6f6"
 };
 const CHART_FALLBACK = ["#ff8a3d", "#4fc3f7", "#9ccc65", "#ba68c8", "#ffd54f", "#ef5350", "#4db6ac", "#f06292"];
-/* Kun disse tre kurver kan vælges - resten af fyrets serier vises ikke. */
-const CHART_ALLOWED = ["ydelse", "output", "effekt", "power", "kedel", "boiler"];
+/* Kun disse tre kurver kan vælges - resten af fyrets serier vises ikke.
+   Der matches kun på de danske navne, saa fx "sunpowerkWh" ikke slipper igennem. */
+const CHART_ALLOWED = ["ydelse", "effekt", "kedel"];
 
 let chartAll = [];        // alle serier fra StokerCloud for den valgte periode
 let chartSelected = (() => {
@@ -1127,7 +1136,28 @@ function chartLabel(raw) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
 }
 
+/* Farver man selv har valgt, huskes pr. kurve. */
+const chartColors = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("fyrtimer-chart-colors") || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch (err) {
+    return {};
+  }
+})();
+
+function saveChartColor(label, color) {
+  chartColors[String(label)] = color;
+  try {
+    localStorage.setItem("fyrtimer-chart-colors", JSON.stringify(chartColors));
+  } catch (err) {
+    // Uden lager gaelder farven kun denne gang.
+  }
+}
+
 function chartColor(label, index) {
+  const picked = chartColors[String(label || "")];
+  if (picked) return picked;
   const key = String(label || "").toLowerCase();
   const names = Object.keys(CHART_COLORS);
   for (let i = 0; i < names.length; i++) {
@@ -1199,7 +1229,7 @@ function renderChartList() {
     const checked = chartSelected && chartSelected.has(item.label) ? " checked" : "";
     return '<label class="chart-row">'
       + '<input type="checkbox" data-label="' + chartEscape(item.label) + '"' + checked + ' />'
-      + '<i style="background:' + item.color + '"></i>'
+      + '<input type="color" data-color="' + chartEscape(item.label) + '" value="' + item.color + '" />'
       + '<span>' + chartEscape(item.label) + '</span>'
       + '</label>';
   }).join("");
@@ -1391,6 +1421,16 @@ $("saveWatch").addEventListener("click", async () => {
 
 $("chartHours").addEventListener("change", () => {
   loadCharts(Number($("chartHours").value) || 24);
+});
+
+$("chartSeriesList").addEventListener("input", (event) => {
+  const picker = event.target.closest('input[type="color"]');
+  if (!picker) return;
+  const item = chartAll.find((entry) => entry.label === picker.dataset.color);
+  if (!item) return;
+  item.color = picker.value;
+  saveChartColor(item.label, picker.value);
+  updateChart();
 });
 
 $("chartSeriesList").addEventListener("change", (event) => {
