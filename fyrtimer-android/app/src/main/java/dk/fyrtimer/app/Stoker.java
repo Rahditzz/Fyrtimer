@@ -199,7 +199,8 @@ final class Stoker {
 
     /** Menuerne StokerClouds egen app henter indstillinger fra. */
     private static final String[] SETTING_MENUS = {
-            "boiler", "hot_water", "hopper", "pump", "sun", "setup", "advanced", "regulation"
+            "boiler", "hot_water", "hopper", "pump", "sun", "setup", "advanced", "regulation",
+            "blower", "air"
     };
 
     /**

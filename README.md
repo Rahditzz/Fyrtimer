@@ -80,11 +80,13 @@ klik på overskriften åbner eller lukker kortet, og tilstanden huskes, så appe
 de samme felter som sidst. Første gang er kun **Status** åben.
 
 **Justering af blæser** — en interaktiv gennemgang i NBE's rækkefølge. Først en tjekliste
-(er sneglen afvejet, kører fyret stabilt), derefter tre trin, hvor du låser ydelsen på 100 %,
-50 % og 10 %. Appen læser fyrets ydelse og siger til, når den er på plads; du vurderer
-flammen som **fed**, **passende** eller **mager** og får at vide, hvor meget **Blæser høj,
-midt eller lav** skal rettes i Menu 10 – Blæser. Til sidst en opsummering, der gemmes i
-loggen på telefonen. Guiden skriver intet i styringen.
+(er sneglen afvejet, kører fyret stabilt), derefter tre trin, hvor guiden selv sætter
+ydelsen til 100 %, 50 % og 10 % og venter på, at fyret kører på trinnet. Du vurderer
+flammen som **fed**, **passende** eller **mager** og justerer **Blæser høj, midt eller lav**
+med ±2 eller ±5 % direkte i appen — alt går gennem StokerCloud, så intet skal tastes på
+styringen. Til sidst en opsummering med de sendte ændringer og en log på telefonen.
+Afkrydsningen **Testtilstand** holder alle skrivninger tilbage i appen og simulerer fyrets
+tal, så forløbet kan prøves uden at røre fyret.
 
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
 egen fremgangsmåde for Styring 7. Guiden starter først, når du trykker **Start

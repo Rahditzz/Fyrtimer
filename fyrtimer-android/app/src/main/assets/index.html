@@ -425,14 +425,21 @@
   <details class="card" data-card="blaeser">
     <summary>Justering af blæser</summary>
     <div id="blowIntro">
-      <div class="hint" style="margin-top:0">Gennemgangen følger NBE's rækkefølge: sneglens ydelse afvejes <b>først</b>, og derefter vurderes flammen ved 100 %, 50 % og 10 % ydelse, hvor luften rettes i <b>Menu 10 – Blæser</b> (Blæser høj, midt og lav). Guiden læser kun fyrets ydelse og temperatur — den skriver intet i styringen.</div>
+      <div class="hint" style="margin-top:0">Gennemgangen følger NBE's rækkefølge: sneglens ydelse afvejes <b>først</b>, og derefter vurderes flammen ved 100 %, 50 % og 10 % ydelse, hvor luften rettes i <b>Menu 10 – Blæser</b> (Blæser høj, midt og lav). Guiden læser og skriver selv ydelsen og blæseren gennem appen — du skal ikke taste noget på styringen.</div>
+      <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600;margin-top:14px">
+        <input type="checkbox" id="blowTest" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
+        Testtilstand – fyret kontaktes ikke
+      </label>
+      <div class="hint">I testtilstand ændres ydelse og blæser kun inde i appen: der sendes intet til fyret, og aflæsningerne er simulerede, så hele forløbet kan prøves på et par minutter. Den slår sig selv fra, når appen genstartes.</div>
       <div class="cal-status hidden" id="blowIntroStatus"></div>
       <button class="btn primary" id="blowStart" style="margin-top:12px">Start gennemgang</button>
       <div class="hint">Kilde: NBE's betjeningsvejledning for Styring 7 (Menu 10 – Blæser) og NBE's udvidede justeringsvejledning. Har fyret iltstyring, retter den selv luften efter, og så skal blæseren normalt ikke justeres i hånden.</div>
     </div>
     <div id="blowRun" class="hidden">
+      <div class="cal-status hidden" id="blowTestBar"></div>
       <div class="cal-dots" id="blowDots"></div>
       <p class="set-group" id="blowTitle">Trin 1</p>
+      <div class="cal-body" id="blowFields"></div>
       <div class="cal-body" id="blowBody"></div>
       <div id="blowNav" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
         <button class="btn ghost" id="blowPrev">Tilbage</button>
@@ -2205,28 +2212,40 @@ $("settingsRefresh").addEventListener("click", async () => {
 });
 
 /* --- interaktiv justering af blæser ------------------------------------ */
-/* Guiden læser kun fyrets ydelse og temperatur. Der skrives intet i styringen —
-   justeringerne foretages selv i Menu 10 – Blæser. */
+/* Guiden justerer selv blæseren og ydelsen gennem StokerCloud, så intet skal
+   tastes på styringen. Afkrydsningen "Testtilstand" holder alle skrivninger
+   tilbage i appen. */
 
 const BLOW_LEVELS = [
-  { pct: 100, knob: "Blæser høj", flame: "Flammen skal fylde hele ristens bredde, have rødlige spidser og nå hen til den modsatte væg." },
-  { pct: 50, knob: "Blæser midt", flame: "Flammen skal være gulig og stå cirka 10 cm ud fra brænderen." },
-  { pct: 10, knob: "Blæser lav", flame: "Flammen skal være lille og kort — men stor nok til at fotocellen ser lys." }
+  { pct: 100, label: "Blæser høj", flame: "Flammen skal fylde hele ristens bredde, have rødlige spidser og nå hen til den modsatte væg." },
+  { pct: 50, label: "Blæser midt", flame: "Flammen skal være gulig og stå cirka 10 cm ud fra brænderen." },
+  { pct: 10, label: "Blæser lav", flame: "Flammen skal være lille og kort — men stor nok til at fotocellen ser lys." }
 ];
 const BLOW_STEPS = ["Forberedelse", "100 % ydelse", "50 % ydelse", "10 % ydelse", "Opsummering"];
 const BLOW_LOG_KEY = "fyrtimer-blower";
+const BLOW_OUTPUT_LABELS = ["Min. ydelse", "Maks. ydelse"];
 
 let blowStep = 0;
 let blowActive = false;
 let blowPoll = null;
 let blowVerdicts = {};
 let blowPrompted = -1;
+let blowFields = {};
+let blowChanges = [];
+const blowTest = { on: false, pct: 100, temp: 68 };
 
 function blowSay(text, error) {
   const box = $("blowStatus");
   if (!box) return;
   box.textContent = text;
   box.style.color = error ? "var(--err)" : "";
+}
+
+function blowTestNote(text) {
+  const bar = $("blowTestBar");
+  if (!bar) return;
+  bar.textContent = "Testtilstand – intet sendes til fyret. " + text;
+  bar.classList.toggle("hidden", !blowTest.on);
 }
 
 function blowStopPolling() {
@@ -2236,13 +2255,152 @@ function blowStopPolling() {
   }
 }
 
+/* Finder blæser- og ydelsesfelterne i fyrets egne menuvaerdier, så guiden kan
+   læse og skrive dem uden at navnene skal være kendt på forhånd. */
+async function blowLoadFields() {
+  try {
+    await loadSettings(true);
+  } catch (err) {
+    // Uden friske vaerdier bruges dem appen allerede har.
+  }
+  const values = settingsValues || {};
+  const keys = Object.keys(values).sort();
+  const blowerKeys = keys.filter((key) => {
+    const lower = key.toLowerCase();
+    return /blower|bl\u00e6ser|blaeser/.test(lower) && !/forced/.test(lower);
+  });
+  const pick = (patterns) => {
+    for (const pattern of patterns) {
+      const found = blowerKeys.find((key) => pattern.test(key.toLowerCase()));
+      if (found) return found;
+    }
+    return null;
+  };
+  const low = pick([/(low|lav)/, /1$/]);
+  const mid = pick([/(mid|middle|midt)/, /2$/]);
+  const high = pick([/(high|hoej|h\u00f8j|max)/, /3$/]);
+  const output = (pattern) => keys.find((key) => {
+    const lower = key.toLowerCase();
+    return /(output|ydelse)/.test(lower) && pattern.test(lower) && !/blower/.test(lower);
+  });
+  const field = (key) => key ? { key: key, value: String(values[key]) } : null;
+
+  blowFields = {
+    "Blæser lav": field(low),
+    "Blæser midt": field(mid),
+    "Blæser høj": field(high),
+    "Min. ydelse": field(output(/(min|low|lav)/)),
+    "Maks. ydelse": field(output(/(max|high|hoej|h\u00f8j)/))
+  };
+  return blowFields;
+}
+
+function blowFieldText(label) {
+  const fieldValue = blowFields[label];
+  return fieldValue ? label + " står på <b>" + fieldValue.value + " %</b>" : label + " findes ikke i fyrets menu";
+}
+
+/* Skriver en vaerdi gennem StokerCloud - eller kun i appen, hvis test er slået til. */
+async function blowWrite(label, value) {
+  const fieldValue = blowFields[label];
+  if (!fieldValue) {
+    return { ok: false, error: "Fyret melder ikke feltet for " + label + ". Åbn Fyrindstillinger og se, om det står der." };
+  }
+  const rounded = Math.max(0, Math.min(100, Math.round(value)));
+  if (blowTest.on) {
+    blowChanges.push({ label: label, from: fieldValue.value, to: String(rounded), test: true });
+    fieldValue.value = String(rounded);
+    blowTestNote(label + " ville være sat til " + rounded + " %.");
+    return { ok: true, test: true, value: String(rounded) };
+  }
+  const dot = fieldValue.key.indexOf(".");
+  const menu = dot > 0 ? fieldValue.key.slice(0, dot) : fieldValue.key;
+  const name = dot > 0 ? fieldValue.key.slice(dot + 1) : fieldValue.key;
+  const result = await call("setMenu", menu, name, String(rounded));
+  if (!result || result.error) {
+    return { ok: false, error: (result && result.error) || "Fyret afviste ændringen." };
+  }
+  blowChanges.push({ label: label, from: fieldValue.value, to: String(rounded) });
+  fieldValue.value = String(rounded);
+  return { ok: true, value: String(rounded) };
+}
+
+async function blowAdjust(label, delta) {
+  const fieldValue = blowFields[label];
+  const advice = $("blowAdvice");
+  if (!fieldValue) {
+    if (advice) {
+      advice.innerHTML = "<b>Kan ikke justere:</b> fyret melder ikke feltet for " + label.toLowerCase() + ".";
+      advice.classList.remove("hidden");
+    }
+    return;
+  }
+  const current = Number(fieldValue.value);
+  if (!isFinite(current)) {
+    if (advice) {
+      advice.textContent = label + " har en værdi, appen ikke kan regne på.";
+    }
+    return;
+  }
+  const result = await blowWrite(label, current + delta);
+  const box = $("blowAdvice");
+  if (!box) return;
+  box.innerHTML = result.ok
+    ? "<b>" + label + ":</b> " + Math.round(current) + " % → <b>" + result.value + " %</b>"
+      + (result.test ? " (kun i test)" : " · sendt til fyret")
+    : "<b>Fejl:</b> " + result.error;
+  box.classList.remove("hidden");
+}
+
+async function blowLockOutput(pct) {
+  const lines = [];
+  for (const label of BLOW_OUTPUT_LABELS) {
+    const result = await blowWrite(label, pct);
+    lines.push(label + ": " + (result.ok ? pct + " %" + (result.test ? " (test)" : "") : (result.error || "fejl")));
+  }
+  if (blowTest.on) blowTest.pct = pct;
+  const box = $("blowLockInfo");
+  if (box) {
+    box.innerHTML = lines.join("<br>");
+    box.classList.remove("hidden");
+  }
+  const live = $("blowLive");
+  if (live && blowTest.on) {
+    live.innerHTML = "Ydelse nu: <b>" + pct + " %</b> · kedel " + Math.round(blowTest.temp) + " °C";
+  }
+}
+
+/* I testtilstand svarer fyrets status med simulerede tal, saa forløbet kan
+   gennemløbes uden at vente på et rigtigt fyr. */
+async function blowCallStatus() {
+  if (!blowTest.on) return call("status");
+  await new Promise((done) => setTimeout(done, 200));
+  blowTest.temp = Math.max(48, blowTest.temp - 0.5);
+  return {
+    ok: true,
+    test: true,
+    controller: {
+      connected: true,
+      running: true,
+      state_code: "state_5",
+      state: "Drift",
+      boiler_temp: blowTest.temp,
+      output_pct: blowTest.pct
+    }
+  };
+}
+
 function blowStart() {
   blowStopPolling();
   blowVerdicts = {};
   blowPrompted = -1;
+  blowChanges = [];
+  blowTest.pct = 100;
+  blowTest.temp = 68;
   blowActive = true;
   $("blowIntro").classList.add("hidden");
   $("blowRun").classList.remove("hidden");
+  blowTestNote("Klar til gennemløb.");
   blowGoto(0);
 }
 
@@ -2253,7 +2411,9 @@ function blowAbort() {
   $("blowIntro").classList.remove("hidden");
   const box = $("blowIntroStatus");
   if (box) {
-    box.textContent = "Gennemgangen er afbrudt. Der er intet skrevet i styringen.";
+    box.textContent = blowTest.on
+      ? "Testtilstand: gennemgangen er afbrudt. Der er intet sendt til fyret."
+      : "Gennemgangen er afbrudt. De ændringer du allerede har sendt, står stadig i fyret.";
     box.classList.remove("hidden");
   }
 }
@@ -2264,6 +2424,20 @@ function blowGoto(step) {
   blowRender();
 }
 
+function blowVerdictText(verdict) {
+  return verdict === "fed" ? "Fed flamme" : verdict === "lean" ? "Mager flamme" : "Passende flamme";
+}
+
+function blowAdviceText(level, verdict) {
+  if (verdict === "fed") {
+    return "skru " + level.label + " op 2–5 %, og se på flammen igen efter cirka 10 minutter.";
+  }
+  if (verdict === "lean") {
+    return "skru " + level.label + " ned 2–5 %, og se på flammen igen efter cirka 10 minutter.";
+  }
+  return "lad " + level.label + " stå — den passer til flammen.";
+}
+
 function blowVerdict(level, verdict) {
   blowVerdicts[level.pct] = verdict;
   const advice = $("blowAdvice");
@@ -2271,31 +2445,20 @@ function blowVerdict(level, verdict) {
     advice.innerHTML = "<b>" + blowVerdictText(verdict) + ":</b> " + blowAdviceText(level, verdict);
     advice.classList.remove("hidden");
   }
+  const adjust = $("blowAdjust");
+  if (adjust) adjust.classList.remove("hidden");
   const next = $("blowNext");
   if (next) next.disabled = false;
 }
 
-function blowVerdictText(verdict) {
-  return verdict === "fed" ? "Fed flamme" : verdict === "lean" ? "Mager flamme" : "Passende flamme";
-}
-
-function blowAdviceText(level, verdict) {
-  if (verdict === "fed") {
-    return "skru " + level.knob + " op 2–5 %, og se på flammen igen efter cirka 10 minutter.";
-  }
-  if (verdict === "lean") {
-    return "skru " + level.knob + " ned 2–5 %, og se på flammen igen efter cirka 10 minutter.";
-  }
-  return "lad " + level.knob + " stå — den passer til flammen.";
-}
-
-/* Trin med en bestemt ydelse: vent til fyrets ydelse er tæt på målet, og
-   tilbyd så at vurdere flammen. Knappen "Vurder alligevel" findes, så guiden
-   også kan bruges, hvis ydelsen ikke kan aflæses. */
+/* Trin med en bestemt ydelse: lås ydelsen gennem appen, vent til fyrets tal er
+   på plads, og tilbyd så at vurdere og justere flammen. */
 function blowLevelStep(index) {
   const level = BLOW_LEVELS[index];
-  $("blowBody").innerHTML = '<div class="hint" style="margin-top:0">Sæt styringens min. og maks. ydelse til <b>'
-    + level.pct + " %</b> (Regulering i styringen), så fyret kører fast på det trin.</div>"
+  $("blowBody").innerHTML = '<div class="hint" style="margin-top:0">Guiden sætter selv ydelsen til <b>'
+    + level.pct + " %</b> i styringen. Venter derefter på, at fyret kører på det trin.</div>"
+    + '<button class="btn ghost" id="blowLock" style="margin-top:10px">Sæt ydelsen til ' + level.pct + " %</button>"
+    + '<div class="hint hidden" id="blowLockInfo"></div>'
     + '<div class="cal-status" id="blowLive">Læser fyrets ydelse…</div>'
     + '<div class="hint"><b>Sådan skal flammen se ud:</b> ' + level.flame + "</div>"
     + '<div class="cal-status hidden" id="blowAdvice"></div>'
@@ -2304,35 +2467,53 @@ function blowLevelStep(index) {
     + '<div class="grid2">'
     + '<button class="btn ghost" id="blowFed">Fed</button>'
     + '<button class="btn primary" id="blowOk">Passende</button>'
-    + '</div>'
+    + "</div>"
     + '<button class="btn ghost" id="blowLean" style="margin-top:9px">Mager</button>'
     + "</div>"
+    + '<div id="blowAdjust" class="hidden" style="margin-top:12px">'
+    + '<div class="hint" style="margin-top:0">Ret ' + level.label + " herfra — det sendes til fyret:</div>"
+    + '<div class="grid2">'
+    + '<button class="btn ghost" id="blowDown2">–2 %</button>'
+    + '<button class="btn ghost" id="blowUp2">+2 %</button>'
+    + "</div>"
+    + '<div class="grid2" style="margin-top:9px">'
+    + '<button class="btn ghost" id="blowDown5">–5 %</button>'
+    + '<button class="btn ghost" id="blowUp5">+5 %</button>'
+    + "</div>"
+    + "</div>"
+    + '<div class="hint" id="blowNow"></div>'
     + '<button class="btn ghost" id="blowForce" style="margin-top:12px">Vurder alligevel</button>';
 
-  const mark = () => { $("blowVerdictBox").classList.remove("hidden"); };
+  $("blowNow").innerHTML = blowFieldText(level.label);
+  $("blowLock").addEventListener("click", () => blowLockOutput(level.pct));
   $("blowFed").addEventListener("click", () => blowVerdict(level, "fed"));
   $("blowOk").addEventListener("click", () => blowVerdict(level, "ok"));
   $("blowLean").addEventListener("click", () => blowVerdict(level, "lean"));
+  $("blowDown2").addEventListener("click", () => blowAdjust(level.label, -2));
+  $("blowUp2").addEventListener("click", () => blowAdjust(level.label, 2));
+  $("blowDown5").addEventListener("click", () => blowAdjust(level.label, -5));
+  $("blowUp5").addEventListener("click", () => blowAdjust(level.label, 5));
   $("blowForce").addEventListener("click", () => {
     $("blowForce").classList.add("hidden");
-    mark();
+    $("blowVerdictBox").classList.remove("hidden");
   });
 
   const saved = blowVerdicts[level.pct];
   if (saved) {
-    mark();
+    $("blowVerdictBox").classList.remove("hidden");
     blowVerdict(level, saved);
+  } else {
+    const next = $("blowNext");
+    if (next) next.disabled = true;
   }
-  const next = $("blowNext");
-  if (next) next.disabled = !saved;
 
   const ask = async () => {
-    const status = await call("status");
+    const status = await blowCallStatus();
     if (!blowActive || blowStep !== index + 1) return;
     const live = $("blowLive");
     if (!live) return;
     if (!status || status.error) {
-      live.textContent = "Kan ikke læse fyrets status – tjek ydelsen på styringen.";
+      live.textContent = "Kan ikke læse fyrets status – prøv igen om lidt.";
       return;
     }
     const controller = status.controller || {};
@@ -2343,7 +2524,7 @@ function blowLevelStep(index) {
     if (isFinite(pct) && Math.abs(pct - level.pct) <= 10
         && blowPrompted !== level.pct && !blowVerdicts[level.pct]) {
       blowPrompted = level.pct;
-      mark();
+      $("blowVerdictBox").classList.remove("hidden");
       $("blowForce").classList.add("hidden");
     }
   };
@@ -2354,13 +2535,19 @@ function blowLevelStep(index) {
 function blowSummary() {
   const rows = BLOW_LEVELS.map((level) => {
     const verdict = blowVerdicts[level.pct];
-    return "<div class=\"hint\" style=\"margin-top:8px\"><b>" + level.pct + " % – " + level.knob
-      + ":</b> " + (verdict ? blowAdviceText(level, verdict) : "ikke vurderet") + "</div>";
+    const fieldValue = blowFields[level.label];
+    return '<div class="hint" style="margin-top:8px"><b>' + level.pct + " % – " + level.label + ":</b> "
+      + (verdict ? blowAdviceText(level, verdict) : "ikke vurderet")
+      + (fieldValue ? " Står nu på " + fieldValue.value + " %." : "") + "</div>";
   }).join("");
-  $("blowBody").innerHTML = '<div class="hint" style="margin-top:0">Det her skal du rette i <b>Menu 10 – Blæser</b>:</div>'
+  const changes = blowChanges.length
+    ? blowChanges.map((item) => item.label + ": " + item.from + " % → " + item.to + " %"
+        + (item.test ? " (test)" : "")).join("<br>")
+    : "Ingen ændringer sendt.";
+  $("blowBody").innerHTML = '<div class="hint" style="margin-top:0">Sådan står det nu:</div>'
     + rows
-    + '<div class="hint">Husk fotocellen ved 10 %: ser den ikke flammen, kommer der fejloptændinger — så sæt minimumsydelsen op i stedet for at skrue mere luft til.</div>'
-    + '<div class="cal-status" id="blowStatus">Klar til næste gang.</div>'
+    + '<div class="cal-status" id="blowStatus">' + changes + "</div>"
+    + '<div class="hint">Husk fotocellen ved 10 %: ser den ikke flammen, kommer der fejloptændinger — så sæt minimumsydelsen op i stedet for at skrue mere luft til. Kør gennemgangen igen efter cirka 7 dage, eller når du skifter piller.</div>'
     + '<div class="cal-log" id="blowLog"></div>'
     + '<button class="btn ghost" id="blowAgain" style="margin-top:12px">Kør gennemgangen igen</button>';
   $("blowAgain").addEventListener("click", blowStart);
@@ -2386,7 +2573,7 @@ function blowLogRead() {
 function blowLogSave() {
   const text = BLOW_LEVELS.map((level) => level.pct + " %: "
     + (blowVerdicts[level.pct] ? blowVerdictText(blowVerdicts[level.pct]).toLowerCase() : "ikke vurderet"))
-    .join(", ");
+    .join(", ") + (blowTest.on ? " (test)" : "");
   const list = blowLogRead();
   if (list.length && list[0].text === text
       && Date.now() - new Date(list[0].at).getTime() < 60000) {
@@ -2415,10 +2602,11 @@ function blowRender() {
       + '<ol class="cal-body" style="padding-left:20px;margin:8px 0 0">'
       + '<li>Sneglens ydelse er <b>afvejet inden for den sidste uge</b> — brug <b>Kalibrering af piller</b> herover.</li>'
       + '<li>Fyret har kørt stabilt i mindst 15 minutter, og du kan se flammen gennem pejlehullet.</li>'
-      + '<li>Du ved, hvor <b>Menu 10 – Blæser</b> og reguleringen af min./maks. ydelse sidder på styringen.</li>'
-      + '<li>Du har noget at skrive ændringerne ned med, så du kan rulle tilbage.</li>'
+      + '<li>Du vil bruge cirka en halv time: tre ydelsestrin og ti minutter imellem.</li>'
       + "</ol>"
-      + '<div class="cal-status" id="blowStatus">Guiden læser kun fyrets tal. Den skriver intet i styringen.</div>';
+      + '<div class="cal-status" id="blowStatus">Guiden læser og skriver gennem appen. Alt sendes til StokerCloud, som sender det videre til fyret.</div>';
+    $("blowFields").innerHTML = "";
+    $("blowFields").classList.add("hidden");
   } else if (blowStep === 4) {
     blowStopPolling();
     blowSummary();
@@ -2427,7 +2615,26 @@ function blowRender() {
   }
 }
 
-$("blowStart").addEventListener("click", blowStart);
+$("blowStart").addEventListener("click", async () => {
+  const button = $("blowStart");
+  button.disabled = true;
+  button.textContent = "Læser fyrets indstillinger…";
+  await blowLoadFields();
+  button.disabled = false;
+  button.textContent = "Start gennemgang";
+  blowStart();
+});
+$("blowTest").addEventListener("change", () => {
+  blowTest.on = $("blowTest").checked;
+  blowTestNote(blowTest.on ? "Slået til." : "");
+  const box = $("blowIntroStatus");
+  if (box) {
+    box.textContent = blowTest.on
+      ? "Testtilstand slået til: ydelse og blæser ændres kun i appen."
+      : "Testtilstand slået fra: ændringerne sendes til fyret igen.";
+    box.classList.remove("hidden");
+  }
+});
 $("blowAbort").addEventListener("click", blowAbort);
 $("blowPrev").addEventListener("click", () => {
   if (blowStep > 0) blowGoto(blowStep - 1);
