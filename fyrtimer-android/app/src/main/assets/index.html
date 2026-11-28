@@ -328,6 +328,12 @@ SETTING_GROUPS.forEach(([, items]) => items.forEach((item) => SETTING_FLAT.push(
 let settingsBuilt = false;
 let settingsLoaded = false;
 let settingsValues = {};
+let settingsFetchedAt = 0;
+let settingsBusy = false;
+let configuredNow = false;
+
+/* Vaerdierne hentes af sig selv ved start og holdes friske her. */
+const SETTINGS_TTL = 5 * 60 * 1000;
 
 /* --- bro til den native del ------------------------------------------- */
 const pending = new Map();
@@ -419,6 +425,7 @@ function render(status) {
   lastController = controller;
 
   const configured = !!(status.config && status.config.configured);
+  configuredNow = configured;
   const running = controller ? controller.running : null;
 
   const head = $("statusHead");
@@ -550,27 +557,41 @@ function fillSettings() {
 }
 
 async function loadSettings(force) {
-  if (settingsLoaded && !force) return;
+  if (settingsBusy) return;
+  if (!force && settingsLoaded && Date.now() - settingsFetchedAt < SETTINGS_TTL) return;
+  settingsBusy = true;
   buildSettings();
   $("settingsStatus").textContent = "Henter de værdier fyret står på…";
-  const data = await call("settings");
-  if (data && data.ok) {
-    settingsValues = data.values || {};
-    settingsLoaded = true;
-    fillSettings();
-    const found = SETTING_FLAT.filter(([key]) => {
-      const value = currentValue(key);
-      return value !== null && value !== undefined && String(value) !== "";
-    }).length;
-    $("settingsStatus").textContent = found
-      ? "Værdier hentet fra fyret (" + found + " af " + SETTING_FLAT.length
-        + "). Ret et felt og tryk Gem."
-      : "Fyret svarede, men der blev ingen værdier fundet. Tryk Vis rå indstillingsdata.";
-  } else {
-    $("settingsStatus").textContent = (data && data.error)
-      ? data.error
-      : "Kunne ikke hente indstillingerne fra fyret.";
+  try {
+    const data = await call("settings");
+    if (data && data.ok) {
+      settingsValues = data.values || {};
+      settingsLoaded = true;
+      settingsFetchedAt = Date.now();
+      fillSettings();
+      const found = SETTING_FLAT.filter(([key]) => {
+        const value = currentValue(key);
+        return value !== null && value !== undefined && String(value) !== "";
+      }).length;
+      const clock = new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+      $("settingsStatus").textContent = found
+        ? "Hentet fra fyret kl. " + clock + " (" + found + " af " + SETTING_FLAT.length
+          + " felter). Ret et felt og tryk Gem."
+        : "Fyret svarede kl. " + clock + ", men der blev ingen værdier fundet. Tryk Vis rå indstillingsdata.";
+    } else {
+      $("settingsStatus").textContent = (data && data.error)
+        ? data.error
+        : "Kunne ikke hente indstillingerne fra fyret.";
+    }
+  } finally {
+    settingsBusy = false;
   }
+}
+
+/* Henter kun, naar der er noget nyt at hente (eller naar der tvinges). */
+async function ensureSettings(force) {
+  if (!configuredNow) return;
+  await loadSettings(force);
 }
 
 async function saveSetting(index) {
@@ -591,6 +612,7 @@ async function saveSetting(index) {
 
 async function refresh() {
   render(await call("status"));
+  ensureSettings(false);
 }
 
 /* --- knapper ---------------------------------------------------------- */
@@ -639,7 +661,9 @@ $("saveConfig").addEventListener("click", async () => {
   userPrefilled = true;
   settingsLoaded = false;
   settingsValues = {};
+  settingsFetchedAt = 0;
   render(result);
+  ensureSettings(true);
 });
 
 $("rawBtn").addEventListener("click", async () => {
@@ -666,7 +690,7 @@ $("alarmFix").addEventListener("click", () => {
 });
 
 $("settingsCard").addEventListener("toggle", (event) => {
-  if (event.target.open) loadSettings(false);
+  if (event.target.open) ensureSettings(false);
 });
 
 $("settingsRawBtn").addEventListener("click", async () => {
