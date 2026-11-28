@@ -294,7 +294,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 1.5 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 1.6 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -701,7 +701,7 @@ $("forceBtn").addEventListener("click", async () => {
 });
 
 $("endForceNow").addEventListener("click", async () => {
-  if (!confirm("Afslut tving-tilstanden nu og sæt differens under tilbage?")) return;
+  if (!confirm("Afslut tving-tilstanden nu?")) return;
   const result = await call("endForce", false);
   if (result.error) setError(result.error);
   await refresh();
@@ -709,7 +709,7 @@ $("endForceNow").addEventListener("click", async () => {
 });
 
 $("stopForceNow").addEventListener("click", async () => {
-  if (!confirm("Stop fyret nu og sæt differens under tilbage?")) return;
+  if (!confirm("Stop fyret nu?")) return;
   const result = await call("endForce", true);
   if (result.error) setError(result.error);
   await refresh();

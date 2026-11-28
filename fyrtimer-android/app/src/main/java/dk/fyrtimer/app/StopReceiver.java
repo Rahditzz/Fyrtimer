@@ -43,10 +43,10 @@ public class StopReceiver extends BroadcastReceiver {
                 TimerStore.addEvent(context, "Tiden er gået - tving-tilstanden er slut");
                 Notify.show(context, "Tving-tilstand slut", "Fyret kører videre på normal drift.");
             } catch (Stoker.StokerException exc) {
-                TimerStore.setLastError(context, "Tilbagesætning mislykkedes: " + exc.getMessage());
-                TimerStore.addEvent(context, "Tilbagesætning mislykkedes (" + exc.getMessage()
-                        + ") - prøver igen om 15 s");
-                Notify.show(context, "Kunne ikke sætte differens tilbage",
+                TimerStore.setLastError(context, "Afslutning mislykkedes: " + exc.getMessage());
+                TimerStore.addEvent(context, "Afslutning af tving-tilstand mislykkedes ("
+                        + exc.getMessage() + ") - prøver igen om 15 s");
+                Notify.show(context, "Kunne ikke afslutte tving-tilstanden",
                         exc.getMessage() + " - prøver igen om 15 sekunder.");
                 AlarmScheduler.schedule(context, System.currentTimeMillis() + 15000L);
             }
