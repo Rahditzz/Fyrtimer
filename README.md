@@ -50,9 +50,9 @@ Der advares én gang pr. dyk.
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge
 imellem — **ydelse, effekt og kedel** — og man kan vise én, to eller alle tre ad gangen.
 Valget huskes næste gang, og fra start er alle tre slået til. Farveprikken ud for
-hver kurve kan trykkes på, hvis du vil have en anden farve — den huskes også. Et tryk på
-selve grafen sætter en markør og viser tid og værdier for de valgte kurver på det
-sted, som på StokerClouds egen graf; et langt tryk fjerner markøren igen. Serierne kommer direkte fra
+hver kurve kan trykkes på, hvis du vil have en anden farve — den huskes også. Et tryk — eller et træk — hen over selve grafen sætter en markør og viser en lille boks
+ved fingeren med kurvens navn, tidspunktet og værdien, ligesom værktøjstippet på
+StokerClouds egen graf. Et tryk uden for grafen fjerner den igen. Serierne kommer direkte fra
 StokerClouds `getchartv2.php`, så du ser samme kurver som på deres hjemmeside — også
 perioder hvor appen ikke var åben. Der samles intet lokalt; *Vis rå grafdata* viser
 svaret, hvis en kurve mangler.
@@ -65,8 +65,9 @@ hvis du savner et felt.
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
 egen fremgangsmåde for Styring 7. Guiden styrer selv forløbet gennem seks trin:
 
-1. **Tjek og sluk fyret.** Kører det, stopper appen det via StokerCloud og venter — mens
-den viser kedeltemperaturen — til kedlen er under 45 °C. Så fortsætter den af sig selv.
+1. **Tjek og sluk fyret.** Guiden stopper ikke fyret af sig selv. Kører det, viser den en
+   **Stop fyr**-knap, som du selv trykker på. Derefter venter guiden — mens den viser
+   kedeltemperaturen — til kedlen er under 45 °C, og går så selv videre.
 2. **Fyld sneglen.** Appen starter sneglen med `auger.forced_run` i det antal minutter, du
    vælger, og stopper den igen. Ingen tastetryk på styringen.
 3. **Afvejning i 6 minutter.** Sneglen kører præcis 360 sekunder, mens appen tæller ned,

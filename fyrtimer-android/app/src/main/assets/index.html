@@ -68,15 +68,16 @@
     border: 1px solid rgba(255, 255, 255, .3); border-radius: 7px;
   }
 
+  .chart-wrap { position: relative; margin-top: 12px; touch-action: pan-y; }
   .chart-tip {
-    margin-top: 10px; padding: 10px 12px; border-radius: 11px; font-size: 13px;
-    background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
+    position: absolute; z-index: 3; pointer-events: none;
+    padding: 7px 10px; border-radius: 9px; min-width: 96px;
+    background: rgba(16, 22, 29, .94); border: 1px solid rgba(255, 255, 255, .16);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.35;
   }
-  .chart-tip-head { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
-  .chart-tip-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
-  .chart-tip-row i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
-  .chart-tip-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chart-tip-row b { font-variant-numeric: tabular-nums; font-weight: 650; }
+  .chart-tip-head { font-weight: 650; color: #dde7f1; }
+  .chart-tip-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chart-tip-value { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .chart-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .cal-dots { display: flex; gap: 6px; margin: 12px 0 14px; }
@@ -350,10 +351,12 @@
       <option value="24" selected>24 timer</option>
       <option value="48">48 timer</option>
     </select>
-    <canvas id="chartCanvas" height="170" style="width:100%;height:170px;margin-top:12px"></canvas>
+    <div class="chart-wrap" id="chartWrap">
+      <canvas id="chartCanvas" height="170" style="width:100%;height:170px"></canvas>
+      <div class="chart-tip hidden" id="chartTip"></div>
+    </div>
     <div class="hint" id="chartLegend" style="margin-top:8px">Henter grafer fra StokerCloud…</div>
-    <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk på grafen for at se tid og værdier lige der.</div>
-    <div class="chart-tip hidden" id="chartTip"></div>
+    <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk eller træk på grafen for at se tid og værdi.</div>
     <div id="chartSeriesList" style="margin-top:6px"></div>
     <button class="btn ghost small" id="chartRawBtn" style="margin-top:12px">Vis rå grafdata</button>
     <pre class="hidden" id="chartRaw"></pre>
@@ -400,7 +403,7 @@
   <section class="card">
     <details>
       <summary>Kalibrering af piller</summary>
-      <div class="hint" style="margin-top:10px">Guiden gør arbejdet selv: slukker fyret, venter på afkøling, starter sneglen og gemmer til sidst den nye vægt. Fremgangsmåden er NBE's for Styring 7.</div>
+      <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen: den venter på at fyret er stoppet og kølet af, starter og stopper sneglen og gemmer til sidst vægten. Fyret stopper du selv med knappen i trin 1. Fremgangsmåden er NBE's for Styring 7.</div>
       <div class="cal-dots" id="calDots"></div>
       <p class="set-group" id="calTitle">Trin 1</p>
       <div class="cal-body" id="calBody"></div>
@@ -426,7 +429,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.3 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -926,21 +929,34 @@ function calGoto(step) {
   renderCalibration();
 }
 
-/* Trin 1: sluk fyret og vent på afkøling - det hele kører af sig selv. */
+/* Trin 1: fyret stoppes manuelt med knappen - bagefter venter guiden selv. */
 async function calStepStop() {
   $("calBody").innerHTML = '<div class="cal-status" id="calStatus">Læser fyrets status…</div>'
-    + '<div class="hint">Guiden slukker fyret, hvis det kører, og venter til kedlen er under '
-    + CAL_COOL_TEMP + ' °C. Så bliver afvejningen korrekt.</div>'
+    + '<div class="hint">Guiden stopper ikke fyret af sig selv. Kører det, så tryk <b>Stop fyr</b> — '
+    + "så venter guiden, til kedlen er under " + CAL_COOL_TEMP + " °C, og går så selv videre.</div>"
+    + '<button class="btn danger hidden" id="calStopFyr" style="margin-top:12px">Stop fyr</button>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'
     + '<button class="btn ghost" id="calRetryStop">Tjek igen</button>'
     + '<button class="btn ghost" id="calSkipStop">Spring over</button>'
     + "</div>";
+  $("calStopFyr").addEventListener("click", calStopManual);
   $("calRetryStop").addEventListener("click", calStepStop);
   $("calSkipStop").addEventListener("click", () => calGoto(1));
-  await calStopAndCool();
+  await calCheckBoiler();
 }
 
-async function calStopAndCool() {
+async function calStopManual() {
+  calSay("Stopper fyret…");
+  const result = await call("stop");
+  if (!result || result.error) {
+    calSay("Kunne ikke stoppe fyret: " + ((result && result.error) || "ukendt fejl"), true);
+    return;
+  }
+  calSay("Stop sendt til fyret. Venter til det er stoppet…");
+  calPollRunning();
+}
+
+async function calCheckBoiler() {
   calStopPolling();
   const status = await call("status");
   if (!status || status.error) {
@@ -949,15 +965,35 @@ async function calStopAndCool() {
   }
   const controller = status.controller;
   if (controller && controller.running) {
-    calSay("Fyret kører – stopper det nu…");
-    const stopped = await call("stop");
-    if (!stopped || stopped.error) {
-      calSay("Kunne ikke stoppe fyret: " + ((stopped && stopped.error) || "ukendt fejl"), true);
+    $("calStopFyr").classList.remove("hidden");
+    calSay("Fyret kører. Stop det med knappen herunder – guiden venter.");
+    calPollRunning();
+    return;
+  }
+  $("calStopFyr").classList.add("hidden");
+  calPollCool();
+}
+
+/* Venter til fyret er stoppet, og går så videre til afkølingen. */
+function calPollRunning() {
+  calStopPolling();
+  const check = async () => {
+    const status = await call("status");
+    if (!status || status.error) {
+      calSay("Kan ikke læse fyrets status – prøver igen om lidt.", true);
       return;
     }
-    calSay("Fyret er stoppet. Venter på afkøling…");
-  }
-  calPollCool();
+    const controller = status.controller;
+    if (controller && controller.running) {
+      calSay("Fyret kører stadig – venter til det er stoppet…");
+      return;
+    }
+    const stopButton = $("calStopFyr");
+    if (stopButton) stopButton.classList.add("hidden");
+    calStopPolling();
+    calPollCool();
+  };
+  calPoll = setInterval(check, 5000);
 }
 
 function calPollCool() {
@@ -1448,26 +1484,50 @@ function chartSelectedSeries() {
   return chartAll.filter((item) => chartSelected && chartSelected.has(item.label));
 }
 
+/* Som StokerClouds egen graf: en lille boks ved fingeren med den naermeste
+   kurve, tidspunktet og vaerdien. */
 function chartShowMarker(clientX) {
   const ts = chartTimeAt(clientX);
   if (ts === null) return;
   const series = chartSelectedSeries();
-  const rows = series.map((item) => {
+  let best = null;
+  series.forEach((item) => {
     const point = chartNearestPoint(item.points, ts);
-    return point ? { label: item.label, color: item.color, value: point[1], at: point[0] } : null;
-  }).filter(Boolean);
-  if (!rows.length) return;
-  chartMarkerTs = ts;
-  drawCharts($("chartCanvas"), series, chartHours, ts);
-  const stamp = new Date(rows[0].at * 1000).toLocaleString("da-DK", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+    if (!point) return;
+    if (!best || Math.abs(point[0] - ts) < Math.abs(best.point[0] - ts)) {
+      best = { item: item, point: point };
+    }
   });
+  if (!best) return;
+
+  chartMarkerTs = best.point[0];
+  drawCharts($("chartCanvas"), series, chartHours, chartMarkerTs);
+
+  const date = new Date(best.point[0] * 1000);
+  const two = (value) => (value < 10 ? "0" : "") + value;
+  const stamp = date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate())
+    + " " + two(date.getHours()) + ":" + two(date.getMinutes());
+
   const tip = $("chartTip");
-  tip.innerHTML = '<div class="chart-tip-head">' + stamp + "</div>"
-    + rows.map((row) => '<div class="chart-tip-row"><i style="background:' + row.color + '"></i><span>'
-      + chartEscape(row.label) + "</span><b>" + Number(row.value).toFixed(1).replace(".", ",")
-      + "</b></div>").join("");
+  tip.innerHTML = '<div class="chart-tip-head">' + chartEscape(best.item.label) + "</div>"
+    + '<div class="chart-tip-time">' + stamp + "</div>"
+    + '<div class="chart-tip-value">' + Number(best.point[1]).toFixed(1).replace(".", ",") + "</div>";
   tip.classList.remove("hidden");
+
+  const geom = chartGeom;
+  const right = geom.width - geom.padR;
+  const ratio = geom.to === geom.from ? 0 : (best.point[0] - geom.from) / (geom.to - geom.from);
+  const pointX = geom.padL + ratio * (right - geom.padL);
+  const pointY = geom.padT + (1 - (best.point[1] - geom.min) / (geom.max - geom.min))
+    * (geom.height - geom.padT - geom.padB);
+  const tipWidth = tip.offsetWidth;
+  const tipHeight = tip.offsetHeight;
+  let left = pointX - tipWidth / 2;
+  left = Math.max(2, Math.min(geom.width - tipWidth - 2, left));
+  let top = pointY - tipHeight - 12;
+  if (top < 2) top = pointY + 14;
+  tip.style.left = left + "px";
+  tip.style.top = top + "px";
 }
 
 function chartClearMarker() {
@@ -1542,7 +1602,10 @@ function drawCharts(canvas, series, hours, marker) {
   if (to === from) to = from + 1;
   const x = (ts) => padL + ((ts - from) / (to - from)) * (width - padL - padR);
   const y = (value) => padT + (1 - (value - min) / (max - min)) * (height - padT - padB);
-  chartGeom = { from: from, to: to, padL: padL, padR: padR, width: width };
+  chartGeom = {
+    from: from, to: to, min: min, max: max, padL: padL, padR: padR,
+    padT: padT, padB: padB, width: width, height: height
+  };
 
   ctx.lineWidth = 1;
   for (let i = 0; i <= 3; i++) {
@@ -1705,13 +1768,24 @@ $("chartHours").addEventListener("change", () => {
 });
 
 const chartCanvasEl = $("chartCanvas");
+let chartDragging = false;
+
 chartCanvasEl.addEventListener("pointerdown", (event) => {
+  chartDragging = true;
   chartShowMarker(event.clientX);
 });
-// Et langt tryk rydder markøren igen.
-chartCanvasEl.addEventListener("contextmenu", (event) => {
-  event.preventDefault();
-  chartClearMarker();
+
+chartCanvasEl.addEventListener("pointermove", (event) => {
+  if (chartDragging) chartShowMarker(event.clientX);
+});
+
+["pointerup", "pointercancel", "pointerleave"].forEach((type) => {
+  chartCanvasEl.addEventListener(type, () => { chartDragging = false; });
+});
+
+// Et tryk uden for grafen rydder markøren.
+document.addEventListener("pointerdown", (event) => {
+  if (event.target !== chartCanvasEl && chartMarkerTs !== null) chartClearMarker();
 });
 
 $("chartSeriesList").addEventListener("input", (event) => {
