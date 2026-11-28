@@ -374,7 +374,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.8 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.9 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -867,8 +867,8 @@ const CHART_COLORS = {
   "aktuel o2": "#e8e0b0", "blæser": "#ef8f1f", luft: "#29b6f6"
 };
 const CHART_FALLBACK = ["#ff8a3d", "#4fc3f7", "#9ccc65", "#ba68c8", "#ffd54f", "#ef5350", "#4db6ac", "#f06292"];
-/* Fra start vises de samme tre kurver som StokerCloud selv slår til. */
-const CHART_DEFAULT = ["ydelse", "output", "effekt", "power", "kedel", "boiler"];
+/* Kun disse tre kurver kan vælges - resten af fyrets serier vises ikke. */
+const CHART_ALLOWED = ["ydelse", "output", "effekt", "power", "kedel", "boiler"];
 
 let chartAll = [];        // alle serier fra StokerCloud for den valgte periode
 let chartSelected = (() => {
@@ -907,9 +907,9 @@ function saveChartSelection() {
   }
 }
 
+/* Alle tre kurver er valgt fra start, som på StokerClouds egen graf. */
 function defaultChartSelection() {
-  const chosen = chartAll.filter((item) => CHART_DEFAULT.some((key) => item.label.toLowerCase().indexOf(key) !== -1));
-  return new Set((chosen.length ? chosen : chartAll.slice(0, 3)).map((item) => item.label));
+  return new Set(chartAll.map((item) => item.label));
 }
 
 async function loadCharts(hours) {
@@ -930,6 +930,9 @@ async function loadCharts(hours) {
     sort: Number(item.sort) || 0,
     points: item.points || []
   })).filter((item) => item.points.length).sort((a, b) => a.sort - b.sort);
+  // Kun ydelse, effekt og kedel kan vises; alt andet fyret logger, skjules.
+  const allowed = chartAll.filter((item) => CHART_ALLOWED.some((key) => item.label.toLowerCase().indexOf(key) !== -1));
+  chartAll = allowed.length ? allowed : chartAll.slice(0, 3);
   chartAll.forEach((item, index) => { item.color = chartColor(item.label, index); });
 
   if (!chartSelected) {
