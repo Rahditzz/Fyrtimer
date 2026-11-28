@@ -46,9 +46,11 @@ ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen.
 **Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
 Der advares én gang pr. dyk.
 
-**Grafer** — appen tegner StokerClouds egne grafer for de sidste 6, 24 eller 48 timer.
-Serierne (kedeltemperatur, røggas, ilt og hvad fyret ellers logger) kommer direkte fra
-StokerClouds `getchartv2.php`, så du ser samme kurver som på deres hjemmeside — også
+**Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
+historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se (ydelse, effekt, kedel,
+røg, ilt og hvad fyret ellers logger). Der kan vælges én eller flere ad gangen, og valget
+huskes næste gang. Fra start er ydelse, effekt og kedel slået til. Serierne kommer direkte
+fra StokerClouds `getchartv2.php`, så du ser samme kurver som på deres hjemmeside — også
 perioder hvor appen ikke var åben. Der samles intet lokalt; *Vis rå grafdata* viser
 svaret, hvis en kurve mangler.
 
