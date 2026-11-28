@@ -67,6 +67,16 @@
   .chart-row input[type=color]::-webkit-color-swatch {
     border: 1px solid rgba(255, 255, 255, .3); border-radius: 7px;
   }
+
+  .chart-tip {
+    margin-top: 10px; padding: 10px 12px; border-radius: 11px; font-size: 13px;
+    background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .chart-tip-head { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .chart-tip-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .chart-tip-row i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+  .chart-tip-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chart-tip-row b { font-variant-numeric: tabular-nums; font-weight: 650; }
   .chart-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .cal-dots { display: flex; gap: 6px; margin: 12px 0 14px; }
@@ -342,6 +352,8 @@
     </select>
     <canvas id="chartCanvas" height="170" style="width:100%;height:170px;margin-top:12px"></canvas>
     <div class="hint" id="chartLegend" style="margin-top:8px">Henter grafer fra StokerCloud…</div>
+    <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk på grafen for at se tid og værdier lige der.</div>
+    <div class="chart-tip hidden" id="chartTip"></div>
     <div id="chartSeriesList" style="margin-top:6px"></div>
     <button class="btn ghost small" id="chartRawBtn" style="margin-top:12px">Vis rå grafdata</button>
     <pre class="hidden" id="chartRaw"></pre>
@@ -414,7 +426,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.2 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.3 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1302,6 +1314,8 @@ const CHART_FALLBACK = ["#ff8a3d", "#4fc3f7", "#9ccc65", "#ba68c8", "#ffd54f", "
    Der matches kun på de danske navne, saa fx "sunpowerkWh" ikke slipper igennem. */
 const CHART_ALLOWED = ["ydelse", "effekt", "kedel"];
 
+let chartGeom = null;     // hvor grafen ligger, saa tryk kan oversaettes til et tidspunkt
+let chartMarkerTs = null; // tidspunktet der er trykket paa
 let chartAll = [];        // alle serier fra StokerCloud for den valgte periode
 let chartSelected = (() => {
   try {
@@ -1378,6 +1392,8 @@ async function loadCharts(hours) {
     return;
   }
   $("chartRaw").textContent = data.raw || "";
+  chartMarkerTs = null;
+  $("chartTip").classList.add("hidden");
   chartAll = (data.series || []).map((item, index) => ({
     label: chartLabel(item.label) || "Kurve " + (index + 1),
     sort: Number(item.sort) || 0,
@@ -1401,6 +1417,66 @@ async function loadCharts(hours) {
   updateChart();
 }
 
+/* Punkterne ligger som [tid i sekunder, vaerdi]. */
+function chartNearestPoint(points, ts) {
+  let best = null;
+  let bestDiff = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const diff = Math.abs(points[i][0] - ts);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = points[i];
+    }
+  }
+  return best;
+}
+
+/* Oversaetter et tryk paa grafen til det tidspunkt, der ligger under fingeren. */
+function chartTimeAt(clientX) {
+  const canvas = $("chartCanvas");
+  if (!canvas || !chartGeom) return null;
+  const rect = canvas.getBoundingClientRect();
+  const left = chartGeom.padL;
+  const right = chartGeom.width - chartGeom.padR;
+  const scale = rect.width > 0 ? chartGeom.width / rect.width : 1;
+  const x = Math.max(left, Math.min(right, (clientX - rect.left) * scale));
+  const ratio = right === left ? 0 : (x - left) / (right - left);
+  return chartGeom.from + ratio * (chartGeom.to - chartGeom.from);
+}
+
+function chartSelectedSeries() {
+  return chartAll.filter((item) => chartSelected && chartSelected.has(item.label));
+}
+
+function chartShowMarker(clientX) {
+  const ts = chartTimeAt(clientX);
+  if (ts === null) return;
+  const series = chartSelectedSeries();
+  const rows = series.map((item) => {
+    const point = chartNearestPoint(item.points, ts);
+    return point ? { label: item.label, color: item.color, value: point[1], at: point[0] } : null;
+  }).filter(Boolean);
+  if (!rows.length) return;
+  chartMarkerTs = ts;
+  drawCharts($("chartCanvas"), series, chartHours, ts);
+  const stamp = new Date(rows[0].at * 1000).toLocaleString("da-DK", {
+    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
+  });
+  const tip = $("chartTip");
+  tip.innerHTML = '<div class="chart-tip-head">' + stamp + "</div>"
+    + rows.map((row) => '<div class="chart-tip-row"><i style="background:' + row.color + '"></i><span>'
+      + chartEscape(row.label) + "</span><b>" + Number(row.value).toFixed(1).replace(".", ",")
+      + "</b></div>").join("");
+  tip.classList.remove("hidden");
+}
+
+function chartClearMarker() {
+  chartMarkerTs = null;
+  $("chartTip").classList.add("hidden");
+  const series = chartSelectedSeries();
+  if (series.length) drawCharts($("chartCanvas"), series, chartHours, null);
+}
+
 function renderChartList() {
   const list = $("chartSeriesList");
   if (!chartAll.length) {
@@ -1420,14 +1496,16 @@ function renderChartList() {
 /* Tegner kun de kurver, der er sat flueben i. */
 function updateChart() {
   if (!chartAll.length) return;
-  const chosen = chartAll.filter((item) => chartSelected && chartSelected.has(item.label));
-  drawCharts($("chartCanvas"), chosen, chartHours);
+  chartMarkerTs = null;
+  $("chartTip").classList.add("hidden");
+  const chosen = chartSelectedSeries();
+  drawCharts($("chartCanvas"), chosen, chartHours, null);
   $("chartLegend").textContent = chosen.length
     ? chosen.length + " af " + chartAll.length + " kurver vist - sæt flueben i dem, du vil se."
     : "Ingen kurver valgt - sæt flueben i dem, du vil se.";
 }
 
-function drawCharts(canvas, series, hours) {
+function drawCharts(canvas, series, hours, marker) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const width = Math.max(240, canvas.clientWidth || 300);
@@ -1451,6 +1529,7 @@ function drawCharts(canvas, series, hours) {
     });
   });
   if (!isFinite(min) || !isFinite(max) || !isFinite(from) || !isFinite(to)) {
+    chartGeom = null;
     ctx.fillStyle = "rgba(255,255,255,.38)";
     ctx.fillText("Ingen grafpunkter", padL, height / 2);
     return;
@@ -1463,6 +1542,7 @@ function drawCharts(canvas, series, hours) {
   if (to === from) to = from + 1;
   const x = (ts) => padL + ((ts - from) / (to - from)) * (width - padL - padR);
   const y = (value) => padT + (1 - (value - min) / (max - min)) * (height - padT - padB);
+  chartGeom = { from: from, to: to, padL: padL, padR: padR, width: width };
 
   ctx.lineWidth = 1;
   for (let i = 0; i <= 3; i++) {
@@ -1488,6 +1568,25 @@ function drawCharts(canvas, series, hours) {
     ctx.lineJoin = "round";
     ctx.stroke();
   });
+
+  // Markoer for det sted man har trykket paa, med en prik pr. kurve.
+  if (marker !== null && marker !== undefined && marker >= from && marker <= to) {
+    const markerX = x(marker);
+    ctx.strokeStyle = "rgba(255,255,255,.3)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(markerX, padT);
+    ctx.lineTo(markerX, height - padB);
+    ctx.stroke();
+    series.forEach((item) => {
+      const point = chartNearestPoint(item.points, marker);
+      if (!point) return;
+      ctx.beginPath();
+      ctx.arc(x(point[0]), y(point[1]), 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = item.color;
+      ctx.fill();
+    });
+  }
 
   const clock = (ts) => new Date(ts * 1000).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
   const day = (ts) => new Date(ts * 1000).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit" });
@@ -1603,6 +1702,16 @@ $("saveWatch").addEventListener("click", async () => {
 
 $("chartHours").addEventListener("change", () => {
   loadCharts(Number($("chartHours").value) || 24);
+});
+
+const chartCanvasEl = $("chartCanvas");
+chartCanvasEl.addEventListener("pointerdown", (event) => {
+  chartShowMarker(event.clientX);
+});
+// Et langt tryk rydder markøren igen.
+chartCanvasEl.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  chartClearMarker();
 });
 
 $("chartSeriesList").addEventListener("input", (event) => {
