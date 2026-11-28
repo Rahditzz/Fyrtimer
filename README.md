@@ -74,11 +74,14 @@ hvis guiden har startet den. Den slukker aldrig fyret af sig selv. Forløbet er 
 2. **Fyld sneglen.** Appen starter sneglen med `auger.forced_run` i det antal minutter, du
    vælger, og stopper den igen. Ingen tastetryk på styringen.
 3. **Afvejning i 6 minutter.** Sneglen kører præcis 360 sekunder, mens appen tæller ned,
-   og stopper den bagefter.
-4. **Vej pillerne.** Skriv gram, og appen regner om til g/minut og kg/time.
-5. **Gem i fyret.** Vægten skrives til `auger.auger_capacity` — fyrets eget felt for
-   sneglens ydelse pr. 6 minutter — og du ser, hvad fyret stod på før.
-6. **Færdig.** Afvejningen gemmes i en log i appen, så du kan se vægten over tid.
+   og stopper den bagefter. Afvejningen laves **tre gange**: når du har tastet vægten,
+   sender appen dig selv videre til næste omgang af de 6 minutter.
+4. **Vej pillerne.** Skriv gram for den enkelte afvejning. De vejninger du allerede har
+   tastet, står ovenover, så du kan se dem.
+5. **Gennemsnit gemmes.** Appen regner gennemsnittet af de tre vejninger ud og skriver det
+   **selv** til `auger.auger_capacity` — fyrets eget felt for sneglens ydelse pr. 6
+   minutter. Der skal ikke trykkes gem; fejler skrivningen, kommer der en *Prøv igen*-knap.
+6. **Færdig.** Gennemsnittet gemmes i en log i appen, så du kan se vægten over tid.
 
 NBE anbefaler at gentage afvejningen efter 7 dage, og når du skifter pillemærke.
 

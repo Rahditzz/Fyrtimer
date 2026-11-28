@@ -403,7 +403,7 @@
     <details>
       <summary>Kalibrering af piller</summary>
       <div id="calIntro">
-        <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen trin for trin: den venter på at fyret er stoppet og kølet af, starter og stopper sneglen og gemmer til sidst vægten. <b>Fyret stopper du selv</b> med knappen i trin 1 — guiden slukker ikke af sig selv. Fremgangsmåden er NBE's for Styring 7.</div>
+        <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen trin for trin: den venter på at fyret er stoppet og kølet af, kører sneglen tre gange, regner gennemsnittet af de tre vejninger ud og skriver det selv ind i styringen. <b>Fyret stopper du selv</b> med knappen i trin 1 — guiden slukker ikke af sig selv. Fremgangsmåden er NBE's for Styring 7.</div>
         <div class="cal-status hidden" id="calIntroStatus"></div>
         <button class="btn primary" id="calStart" style="margin-top:12px">Start kalibrering</button>
       </div>
@@ -435,7 +435,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.10 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.11 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -855,15 +855,20 @@ const CAL_STEPS = [
   { title: "Fyld sneglen", manual: false },
   { title: "Afvejning i 6 minutter", manual: false },
   { title: "Vej pillerne", manual: true },
-  { title: "Gem i fyret", manual: true },
+  { title: "Gennemsnit gemmes", manual: true },
   { title: "Færdig", manual: true }
 ];
 const CAL_COOL_TEMP = 45;
+/* NBE anbefaler tre afvejninger, saa tilfaeldigt mange piller i sneglen ikke
+   flytter vaegten. Gennemsnittet af dem skrives ind i styringen. */
+const CAL_ROUNDS = 3;
 
 let calStep = 0;
 let calActive = false;
 let calAugerForced = false;
 let calGrams = 0;
+let calRound = 1;
+let calWeights = [];
 let calPoll = null;
 let calRunHandle = null;
 let calRunLeft = 0;
@@ -941,6 +946,8 @@ function calIntroSay(text) {
 /* Guiden starter først, når man trykker på Start kalibrering. */
 function calStart() {
   calGrams = 0;
+  calRound = 1;
+  calWeights = [];
   calAugerForced = false;
   calActive = true;
   calIntroSay("");
@@ -1125,7 +1132,8 @@ function calStepFill() {
 
 /* Trin 3: selve afvejningen - 360 sekunder, startet af appen. */
 function calStepWeigh() {
-  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Tøm spanden og stil den under udløbet igen. '
+  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Afvejning ' + calRound + " af " + CAL_ROUNDS
+    + ": tøm spanden og stil den under udløbet igen. "
     + "Nu kører sneglen præcis 6 minutter — det samme som styringens egen afvejning.</div>"
     + '<div class="cal-clock" id="calClock">06:00</div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
@@ -1158,9 +1166,15 @@ function calStepWeigh() {
   });
 }
 
-/* Trin 4: vej pillerne. */
+/* Trin 4: vej pillerne - en gang pr. afvejning. */
 function calStepGrams() {
-  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Vej pillerne fra spanden på køkkenvægten og skriv vægten her.</div>'
+  const previous = calWeights.length
+    ? '<div class="cal-log">' + calWeights.map((grams, index) =>
+        "Afvejning " + (index + 1) + ": <b>" + grams + " g</b>").join("<br>") + "</div>"
+    : "";
+  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Afvejning ' + calRound + " af " + CAL_ROUNDS
+    + ": vej pillerne fra spanden på køkkenvægten og skriv vægten her.</div>"
+    + previous
     + '<label for="calGrams" style="margin-top:12px">Vægt i gram</label>'
     + '<input type="text" inputmode="numeric" id="calGrams" placeholder="fx 640" />'
     + '<div class="hint" id="calResult"></div>';
@@ -1191,52 +1205,55 @@ function calUpdateResult() {
       : "");
 }
 
-/* Trin 5: gem vægten i fyret. */
-async function calStepSave() {
-  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Vægten skrives til fyrets eget felt for sneglens ydelse — '
-    + "den samme værdi du ellers skulle taste i Menu 10 – Snegle.</div>"
-    + '<div class="cal-status" id="calStatus">Læser fyrets nuværende værdi…</div>'
-    + '<label for="calSaveGrams" style="margin-top:12px">Gram pr. 6 minutter</label>'
-    + '<input type="text" inputmode="numeric" id="calSaveGrams" value="' + (calGrams || "") + '" placeholder="fx 640" />'
-    + '<button class="btn primary" id="calSaveBtn" style="margin-top:12px">Gem i fyret</button>'
-    + '<div class="hint" id="calSaved"></div>';
-  $("calSaveBtn").addEventListener("click", calSaveToBoiler);
-
-  const current = await call("augerValue");
-  if (!current || !current.ok) {
-    calSay((current && current.error) || "Kunne ikke læse fyrets værdi.", true);
-  } else if (current.found) {
-    calSay("Fyret står nu på " + current.value + " g pr. 6 minutter.");
-  } else {
-    calSay("Fyret melder ikke feltet – så skal vægten tastes i styringen. Brug tallet herunder.", true);
-  }
+/* Trin 5: gennemsnittet af afvejningerne skrives automatisk ind i fyret. */
+function calAverage() {
+  const list = calWeights.filter((grams) => isFinite(grams) && grams > 0);
+  if (!list.length) return 0;
+  return Math.round(list.reduce((sum, grams) => sum + grams, 0) / list.length);
 }
 
-async function calSaveToBoiler() {
-  const grams = Number(String($("calSaveGrams").value).replace(/[^0-9]/g, ""));
-  if (!grams) {
-    $("calSaved").textContent = "Skriv vægten i gram først.";
+async function calStepAverage() {
+  const average = calAverage();
+  calGrams = average;
+  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Gennemsnittet af de '
+    + CAL_ROUNDS + " afvejninger lægges automatisk ind i fyrets felt for sneglens ydelse — "
+    + "det du ellers skulle taste i Menu 10 – Snegle.</div>"
+    + '<div class="cal-log">' + calWeights.map((grams, index) =>
+        "Afvejning " + (index + 1) + ": " + grams + " g").join("<br>")
+    + (average ? "<br><b>Gennemsnit: " + average + " g pr. 6 minutter</b>" : "") + "</div>"
+    + '<div class="cal-status" id="calStatus">Gemmer gennemsnittet i styringen…</div>'
+    + '<button class="btn ghost hidden" id="calSaveRetry" style="margin-top:12px">Prøv igen</button>';
+  $("calSaveRetry").addEventListener("click", calAutoSave);
+  await calAutoSave();
+}
+
+/* Sender gennemsnittet til StokerCloud uden at man skal trykke gem. */
+async function calAutoSave() {
+  const retry = $("calSaveRetry");
+  if (retry) retry.classList.add("hidden");
+  const average = calAverage();
+  if (!average) {
+    calSay("Der mangler en vægt fra afvejningerne – kør guiden igen.", true);
     return;
   }
-  const button = $("calSaveBtn");
-  button.disabled = true;
-  button.textContent = "Gemmer…";
-  const result = await call("saveAuger", grams);
-  button.disabled = false;
-  button.textContent = "Gem i fyret";
+  calGrams = average;
+  calSay("Gemmer " + average + " g i styringen…");
+  const result = await call("saveAuger", average);
   if (!result || !result.ok) {
-    $("calSaved").textContent = (result && result.error) || "Kunne ikke gemme værdien.";
+    calSay((result && result.error) || "Kunne ikke gemme vægten i styringen.", true);
+    if (retry) retry.classList.remove("hidden");
     return;
   }
-  calGrams = grams;
   calSaveWeighing();
-  $("calSaved").textContent = "Gemt: " + grams + " g pr. 6 minutter.";
-  calSay("Værdien er sendt til fyret.");
+  calSay("Gennemsnittet " + average + " g pr. 6 minutter er skrevet ind i styringen.");
+  const next = $("calNext");
+  if (next) next.textContent = "Videre";
 }
 
 /* Trin 6: færdig. */
 function calStepDone() {
-  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Afvejningen er gemt. '
+  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Gennemsnittet er gemt i styringen'
+    + (calGrams ? " (<b>" + calGrams + " g</b> pr. 6 minutter)" : "") + ". "
     + "Kig på flammen: ser den mager eller fed ud, justeres blæseren i Menu 9 – Blæser.</div>"
     + '<ol><li>Gentag afvejningen efter <b>7 dage</b> – NBE anbefaler det, fordi pillerne falder til i sneglen.</li>'
     + "<li>Skifter du pillemærke eller -størrelse, så afvej igen.</li>"
@@ -1274,6 +1291,11 @@ function calPaintLog() {
 
 function calSaveWeighing() {
   const list = calWeighings();
+  // Gaar man tilbage og gemmer samme vaegt igen, skal loggen ikke have dubletter.
+  if (list.length && list[0].grams === calGrams
+      && Date.now() - new Date(list[0].at).getTime() < 60000) {
+    return;
+  }
   list.unshift({ at: new Date().toISOString(), grams: calGrams });
   try {
     localStorage.setItem("fyrtimer-weighings", JSON.stringify(list.slice(0, 30)));
@@ -1285,18 +1307,25 @@ function calSaveWeighing() {
 
 function renderCalibration() {
   const step = CAL_STEPS[calStep];
-  $("calTitle").textContent = "Trin " + (calStep + 1) + " af " + CAL_STEPS.length + " – " + step.title;
+  const title = calStep === 2 || calStep === 3
+    ? step.title + " (" + calRound + " af " + CAL_ROUNDS + ")"
+    : step.title;
+  $("calTitle").textContent = "Trin " + (calStep + 1) + " af " + CAL_STEPS.length + " – " + title;
   $("calDots").innerHTML = CAL_STEPS.map((_, index) =>
     '<i class="' + (index <= calStep ? "on" : "") + '"></i>').join("");
   $("calNav").style.display = step.manual ? "grid" : "none";
   $("calPrev").disabled = calStep <= 3;
-  $("calNext").textContent = calStep === CAL_STEPS.length - 1 ? "Forfra" : "Næste";
+  $("calNext").textContent = calStep === CAL_STEPS.length - 1
+    ? "Forfra"
+    : calStep === 3
+      ? (calRound < CAL_ROUNDS ? "Næste afvejning" : "Beregn gennemsnit")
+      : "Næste";
 
   if (calStep === 0) calStepStop();
   else if (calStep === 1) calStepFill();
   else if (calStep === 2) calStepWeigh();
   else if (calStep === 3) calStepGrams();
-  else if (calStep === 4) calStepSave();
+  else if (calStep === 4) calStepAverage();
   else calStepDone();
 }
 
@@ -1310,11 +1339,24 @@ $("calPrev").addEventListener("click", () => {
 $("calNext").addEventListener("click", () => {
   if (calStep === CAL_STEPS.length - 1) {
     calGrams = 0;
+    calRound = 1;
+    calWeights = [];
     calGoto(0);
     return;
   }
-  if (calStep === 3 && !calGrams) {
-    $("calResult").textContent = "Skriv vægten i gram, før du går videre.";
+  if (calStep === 3) {
+    if (!calGrams) {
+      $("calResult").textContent = "Skriv vægten i gram, før du går videre.";
+      return;
+    }
+    calWeights[calRound - 1] = calGrams;
+    calGrams = 0;
+    if (calRound < CAL_ROUNDS) {
+      calRound += 1;
+      calGoto(2);
+      return;
+    }
+    calGoto(4);
     return;
   }
   calGoto(calStep + 1);
