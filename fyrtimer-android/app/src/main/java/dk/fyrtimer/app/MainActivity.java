@@ -45,9 +45,11 @@ public class MainActivity extends Activity {
     // Opdatering af appen tager tid og skal ikke dele traad med de andre kald.
     private final ExecutorService updateWorker = Executors.newSingleThreadExecutor();
 
-    /** Den udgivne APK ligger altid her. */
+    /** Den udgivne APK - offentligt link og API-link til et privat repo. */
     private static final String APK_URL =
             "https://github.com/Rahditzz/Fyrtimer/raw/main/releases/Fyrtimer.apk";
+    private static final String APK_URL_PRIVATE =
+            "https://api.github.com/repos/Rahditzz/Fyrtimer/contents/releases/Fyrtimer.apk?ref=main";
     // Sidste raa controllerdata, saa indstillingerne kan laeses ud af dem.
     private volatile String lastControllerBody;
 
@@ -179,6 +181,14 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void saveGithubToken(int id, String token) {
+            background(id, () -> {
+                TimerStore.setGithubToken(MainActivity.this, token);
+                return MainActivity.this.status();
+            });
+        }
+
+        @JavascriptInterface
         public void updateApp(int id) {
             backgroundOn(updateWorker, id, MainActivity.this::updateApp);
         }
@@ -278,6 +288,7 @@ public class MainActivity extends Activity {
             config.put("temp_threshold", TimerStore.tempThreshold(this));
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
             config.put("version", versionName(this));
+            config.put("github_token", !TimerStore.githubToken(this).isEmpty());
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -533,7 +544,13 @@ public class MainActivity extends Activity {
                 return failure("Kunne ikke oprette plads til opdateringen");
             }
             File apk = new File(dir, "Fyrtimer.apk");
-            download(APK_URL, apk);
+            String token = TimerStore.githubToken(this);
+            if (token.isEmpty()) {
+                download(APK_URL, apk, null);
+            } else {
+                // Privat repo: filen hentes gennem API'et med token.
+                download(APK_URL_PRIVATE, apk, token);
+            }
 
             PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
             if (info == null) {
@@ -581,7 +598,7 @@ public class MainActivity extends Activity {
                 ? info.getLongVersionCode() : info.versionCode;
     }
 
-    private static void download(String address, File target) throws IOException {
+    private static void download(String address, File target, String token) throws IOException {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(address).openConnection();
@@ -589,7 +606,22 @@ public class MainActivity extends Activity {
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(30000);
             connection.setRequestProperty("User-Agent", "Fyrtimer/Android");
+            if (token != null && !token.isEmpty()) {
+                connection.setRequestProperty("Authorization", "Bearer " + token);
+                connection.setRequestProperty("Accept", "application/vnd.github.raw");
+                connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
+            }
             int code = connection.getResponseCode();
+            if (code == 404) {
+                throw new IOException(token == null || token.isEmpty()
+                        ? "Filen blev ikke fundet (404). Repoet er sandsynligvis privat - "
+                          + "indsæt et GitHub-token nedenfor, eller gør repoet offentligt."
+                        : "Filen blev ikke fundet (404). Tjek at token har adgang til repoet.");
+            }
+            if (code == 401 || code == 403) {
+                throw new IOException("GitHub afviste adgangen (" + code
+                        + "). Token er udløbet eller har ikke laeseadgang.");
+            }
             if (code >= 400) {
                 throw new IOException("GitHub svarede HTTP " + code);
             }
