@@ -29,6 +29,8 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // Egne traade til indstillingerne, saa de ikke blokerer status-opdateringerne.
+    private final ExecutorService settingsWorker = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +64,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         worker.shutdownNow();
+        settingsWorker.shutdownNow();
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -142,7 +145,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void settings(int id) {
-            background(id, MainActivity.this::settingsValues);
+            backgroundOn(settingsWorker, id, MainActivity.this::settingsValues);
         }
 
         @JavascriptInterface
@@ -177,7 +180,11 @@ public class MainActivity extends Activity {
     }
 
     private void background(int id, Job job) {
-        worker.execute(() -> {
+        backgroundOn(worker, id, job);
+    }
+
+    private void backgroundOn(ExecutorService pool, int id, Job job) {
+        pool.execute(() -> {
             JSONObject payload;
             try {
                 payload = job.call();
@@ -352,9 +359,11 @@ public class MainActivity extends Activity {
         if (!TimerStore.configured(this)) {
             return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
         }
+        JSONObject report = Stoker.menuReport(TimerStore.user(this), TimerStore.password(this));
         JSONObject out = new JSONObject();
         out.put("ok", true);
-        out.put("values", Stoker.menuValues(TimerStore.user(this), TimerStore.password(this)));
+        out.put("values", report.optJSONObject("values"));
+        out.put("debug", report.optJSONObject("debug"));
         return out;
     }
 

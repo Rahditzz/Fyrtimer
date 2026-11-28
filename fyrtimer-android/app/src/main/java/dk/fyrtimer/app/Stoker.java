@@ -4,6 +4,15 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -148,21 +157,103 @@ final class Stoker {
      * kan vaere baade XML-agtigt (@attributes) og en flad noegle/vaerdi-liste.
      * En enkelt utilgaengelig menu springes over.
      */
-    static JSONObject menuValues(String user, String password) throws StokerException {
-        JSONObject out = new JSONObject();
-        StokerException last = null;
-        for (String menu : SETTING_MENUS) {
-            try {
-                collectFields(parse(request("getmenudata.php", "menu=" + enc(menu), user, password)),
-                        menu, out);
-            } catch (StokerException exc) {
-                last = exc;
+    /**
+     * Henter alle menuer samtidig og leverer baade vaerdierne og et uddrag af
+     * de svar der ikke gav noget, saa en manglende vaerdi kan forklares i UI'et.
+     */
+    static JSONObject menuReport(String user, String password) {
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        Map<String, Future<JSONObject>> jobs = new LinkedHashMap<>();
+        try {
+            for (final String menu : SETTING_MENUS) {
+                jobs.put(menu, pool.submit(() -> {
+                    JSONObject found = new JSONObject();
+                    try {
+                        String body = request("getmenudata.php", "menu=" + enc(menu), user, password);
+                        parseInto(body, menu, found);
+                        if (found.length() == 0) {
+                            found.put("__debug", snippet(body));
+                        }
+                    } catch (StokerException exc) {
+                        found.put("__debug", "FEJL: " + exc.getMessage());
+                    } catch (JSONException ignored) {
+                        // Kan ikke ske med disse typer.
+                    }
+                    return found;
+                }));
+            }
+
+            JSONObject values = new JSONObject();
+            JSONObject debug = new JSONObject();
+            for (Map.Entry<String, Future<JSONObject>> entry : jobs.entrySet()) {
+                JSONObject found;
+                try {
+                    found = entry.getValue().get(20, TimeUnit.SECONDS);
+                } catch (Exception exc) {
+                    debug.put(entry.getKey(), "INTET SVAR: " + exc.getClass().getSimpleName());
+                    continue;
+                }
+                if (found.has("__debug")) {
+                    debug.put(entry.getKey(), found.optString("__debug", ""));
+                }
+                java.util.Iterator<String> keys = found.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    if ("__debug".equals(key) || values.has(key)) {
+                        continue;
+                    }
+                    values.put(key, found.opt(key));
+                }
+            }
+
+            JSONObject out = new JSONObject();
+            out.put("values", values);
+            out.put("debug", debug);
+            return out;
+        } catch (JSONException ignored) {
+            return new JSONObject();
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static String snippet(String body) {
+        String text = body == null ? "" : body.trim().replaceAll("\\s+", " ");
+        return text.length() > 220 ? text.substring(0, 220) + " …" : text;
+    }
+
+    /** Svarede StokerCloud XML hjaelper denne, ellers gaar den gennem JSON. */
+    private static void parseInto(String body, String menu, JSONObject out) {
+        String text = body == null ? "" : body.trim();
+        if (text.isEmpty()) {
+            return;
+        }
+        if (text.startsWith("<")) {
+            parseXmlFields(text, menu, out);
+            return;
+        }
+        try {
+            collectFields(new JSONObject(text), menu, out);
+        } catch (JSONException ignored) {
+            parseXmlFields(text, menu, out);
+        }
+    }
+
+    private static void parseXmlFields(String text, String menu, JSONObject out) {
+        Matcher tag = Pattern.compile("<[A-Za-z][^>]*>").matcher(text);
+        while (tag.find()) {
+            String element = tag.group();
+            String name = attribute(element, "name");
+            String value = attribute(element, "value");
+            if (name != null && value != null) {
+                rememberField(out, menu, name, value);
             }
         }
-        if (out.length() == 0 && last != null) {
-            throw last;
-        }
-        return out;
+    }
+
+    private static String attribute(String element, String key) {
+        Matcher matcher = Pattern.compile("\\b" + key + "\\s*=\\s*\"([^\"]*)\"").matcher(element);
+        return matcher.find() ? matcher.group(1).trim() : null;
     }
 
     /** Raasvar pr. menu, sa en vaerdi der ikke dukker op kan undersoeges. */
@@ -274,7 +365,7 @@ final class Stoker {
         throw new StokerException(last);
     }
 
-    private static String ensureToken(String user, String password) throws StokerException {
+    private static synchronized String ensureToken(String user, String password) throws StokerException {
         String name = user == null ? "" : user.trim();
         if (token == null || !name.equals(tokenUser)) {
             login(name, password);
@@ -307,8 +398,8 @@ final class Stoker {
         try {
             URL url = new URL(BASE + tail);
             connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(20000);
+            connection.setConnectTimeout(7000);
+            connection.setReadTimeout(10000);
             connection.setRequestProperty("User-Agent", "Fyrtimer/2.0 (Android)");
             if (form != null) {
                 connection.setRequestMethod("POST");

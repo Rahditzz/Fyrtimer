@@ -245,7 +245,7 @@
   <!-- Fyrindstillinger -->
   <section class="card">
     <details id="settingsCard">
-      <summary>Fyrindstillinger</summary>
+      <summary><span>Fyrindstillinger</span><span class="set-unit" id="settingsUpdated" style="margin-left:auto"></span></summary>
       <div class="hint" id="settingsStatus" style="margin-top:0">Henter de værdier fyret står på.</div>
       <div id="settingsList"></div>
       <div class="hint">Ændringer sendes direkte til styringen.</div>
@@ -275,7 +275,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 1.1 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -574,14 +574,22 @@ async function loadSettings(force) {
         return value !== null && value !== undefined && String(value) !== "";
       }).length;
       const clock = new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
-      $("settingsStatus").textContent = found
-        ? "Hentet fra fyret kl. " + clock + " (" + found + " af " + SETTING_FLAT.length
-          + " felter). Ret et felt og tryk Gem."
-        : "Fyret svarede kl. " + clock + ", men der blev ingen værdier fundet. Tryk Vis rå indstillingsdata.";
+      if (found) {
+        $("settingsStatus").textContent = "Hentet fra fyret kl. " + clock + " (" + found
+          + " af " + SETTING_FLAT.length + " felter). Ret et felt og tryk Gem.";
+        $("settingsUpdated").textContent = found + " felter kl. " + clock;
+      } else {
+        const debug = data.debug || {};
+        const firstKey = Object.keys(debug)[0];
+        const detail = firstKey ? String(debug[firstKey]).slice(0, 170) : "fyret svarede ikke";
+        $("settingsStatus").textContent = "Ingen værdier fundet kl. " + clock + ". Fyrets svar: " + detail;
+        $("settingsUpdated").textContent = "intet svar";
+      }
     } else {
       $("settingsStatus").textContent = (data && data.error)
         ? data.error
         : "Kunne ikke hente indstillingerne fra fyret.";
+      $("settingsUpdated").textContent = "fejl";
     }
   } finally {
     settingsBusy = false;
