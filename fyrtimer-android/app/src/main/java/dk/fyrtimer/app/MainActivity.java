@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     // Egne traade til indstillingerne, saa de ikke blokerer status-opdateringerne.
     private final ExecutorService settingsWorker = Executors.newSingleThreadExecutor();
+    // Sidste raa controllerdata, saa indstillingerne kan laeses ud af dem.
+    private volatile String lastControllerBody;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -222,8 +224,9 @@ public class MainActivity extends Activity {
             error = "StokerCloud-brugernavn er ikke sat op endnu";
         } else {
             try {
-                controller = Controller.parse(
-                        Stoker.controllerData(user, TimerStore.password(this)));
+                String body = Stoker.controllerData(user, TimerStore.password(this));
+                lastControllerBody = body;
+                controller = Controller.parse(body);
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
             } catch (Exception exc) {
@@ -360,9 +363,22 @@ public class MainActivity extends Activity {
             return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
         }
         JSONObject report = Stoker.menuReport(TimerStore.user(this), TimerStore.password(this));
+        JSONObject values = report.optJSONObject("values");
+        if (values == null) {
+            values = new JSONObject();
+        }
+        // Driftsdataene indeholder ogsaa indstillinger, saa de bruges som fallback.
+        String body = lastControllerBody;
+        if (body != null && !body.isEmpty()) {
+            try {
+                Stoker.addControllerSettings(new JSONObject(body), values);
+            } catch (JSONException ignored) {
+                // Ugyldigt svar - menuevaerdierne bruges stadig.
+            }
+        }
         JSONObject out = new JSONObject();
         out.put("ok", true);
-        out.put("values", report.optJSONObject("values"));
+        out.put("values", values);
         out.put("debug", report.optJSONObject("debug"));
         return out;
     }

@@ -168,16 +168,15 @@ final class Stoker {
             for (final String menu : SETTING_MENUS) {
                 jobs.put(menu, pool.submit(() -> {
                     JSONObject found = new JSONObject();
-                    try {
-                        String body = request("getmenudata.php", "menu=" + enc(menu), user, password);
-                        parseInto(body, menu, found);
-                        if (found.length() == 0) {
-                            found.put("__debug", snippet(body));
-                        }
-                    } catch (StokerException exc) {
-                        found.put("__debug", "FEJL: " + exc.getMessage());
-                    } catch (JSONException ignored) {
-                        // Kan ikke ske med disse typer.
+                    StringBuilder debug = new StringBuilder();
+                    // To uafhaengige kilder: vaerdilisten og selve menu-definitionen.
+                    fetchInto("getmenudata.php", menu, user, password, found, debug);
+                    if (found.length() == 0) {
+                        fetchInto("getusermenu.php", menu, user, password, found, debug);
+                    }
+                    if (found.length() == 0) {
+                        found.put("__debug",
+                                debug.length() == 0 ? "tomt svar" : debug.toString());
                     }
                     return found;
                 }));
@@ -214,6 +213,92 @@ final class Stoker {
             return new JSONObject();
         } finally {
             pool.shutdownNow();
+        }
+    }
+
+    private static void fetchInto(String path, String menu, String user, String password,
+                                  JSONObject out, StringBuilder debug) {
+        try {
+            String body = request(path, "menu=" + enc(menu), user, password);
+            int before = out.length();
+            parseInto(body, menu, out);
+            if (out.length() == before) {
+                if (debug.length() > 0) {
+                    debug.append(" | ");
+                }
+                debug.append(path).append(": ").append(snippet(body));
+            }
+        } catch (StokerException exc) {
+            if (debug.length() > 0) {
+                debug.append(" | ");
+            }
+            debug.append(path).append(": FEJL ").append(exc.getMessage());
+        }
+    }
+
+    /**
+     * Controllerdata indeholder ogsaa indstillinger, bl.a. i miscdata under
+     * deres fulde navn (fx "hopper.distance_max"). De bruges som fallback,
+     * fordi de altid kommer med sammen med driftsdataene.
+     */
+    static void addControllerSettings(JSONObject data, JSONObject out) {
+        if (data == null) {
+            return;
+        }
+        collectDottedKeys(data, out);
+        collectFrontValues(data, out);
+    }
+
+    private static void collectDottedKeys(Object node, JSONObject out) {
+        if (node instanceof JSONObject) {
+            JSONObject object = (JSONObject) node;
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                Object child = object.opt(key);
+                if (key.indexOf('.') > 0 && !(child instanceof JSONObject) && !(child instanceof JSONArray)) {
+                    String value = scalar(child);
+                    if (!value.isEmpty()) {
+                        remember(out, key, value);
+                        int dot = key.indexOf('.');
+                        if (dot < key.length() - 1) {
+                            remember(out, key.substring(dot + 1), value);
+                        }
+                    }
+                } else {
+                    collectDottedKeys(child, out);
+                }
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length(); i++) {
+                collectDottedKeys(array.opt(i), out);
+            }
+        }
+    }
+
+    private static void collectFrontValues(JSONObject data, JSONObject out) {
+        JSONArray front = data.optJSONArray("frontdata");
+        if (front == null) {
+            return;
+        }
+        for (int i = 0; i < front.length(); i++) {
+            JSONObject item = front.optJSONObject(i);
+            if (item == null) {
+                continue;
+            }
+            String id = item.optString("id", "");
+            String value = scalar(item.opt("value"));
+            if (value.isEmpty()) {
+                continue;
+            }
+            if ("-wantedboilertemp".equals(id)) {
+                remember(out, "boiler.temp", value);
+            } else if ("dhwwanted".equals(id)) {
+                remember(out, "hot_water.temp", value);
+            } else if ("hoppercontent".equals(id)) {
+                remember(out, "hopper.content", value);
+            }
         }
     }
 
