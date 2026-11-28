@@ -103,7 +103,13 @@ final class Stoker {
      * baade menu og name i query'en for de indstillinger der ligger under en menu.
      */
     static void setMenuValue(String menu, String value, String user, String password) throws StokerException {
-        write("menu=" + enc(menu) + "&name=" + enc(menu), menu, value, user, password);
+        setMenuValue(menu, menu, value, user, password);
+    }
+
+    /** Som ovenfor, men hvor menu og name ikke er ens. */
+    static void setMenuValue(String menu, String name, String value,
+                             String user, String password) throws StokerException {
+        write("menu=" + enc(menu) + "&name=" + enc(name), menu + "/" + name, value, user, password);
     }
 
     private static void write(String queryPart, String label, String value,

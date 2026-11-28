@@ -136,6 +136,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setMenu(int id, String menu, String name, String value) {
+            background(id, () -> writeMenuValue(menu, name, value));
+        }
+
+        @JavascriptInterface
         public boolean exactAlarmAllowed() {
             return AlarmScheduler.canScheduleExact(MainActivity.this);
         }
@@ -306,6 +311,23 @@ public class MainActivity extends Activity {
             Stoker.setValue(field, text, TimerStore.user(this), TimerStore.password(this));
         }
         TimerStore.addEvent(this, "Sendte " + field + " = " + text);
+        return status();
+    }
+
+    /** Skriver en menu-indstilling, fx menu=boiler.temp name=boiler.temp. */
+    private JSONObject writeMenuValue(String menu, String name, String value) throws Exception {
+        String menuName = menu == null ? "" : menu.trim();
+        String field = name == null || name.trim().isEmpty() ? menuName : name.trim();
+        if (menuName.isEmpty()) {
+            return failure("Skriv et menunavn");
+        }
+        if (!TimerStore.configured(this)) {
+            return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
+        }
+        String text = value == null ? "" : value.trim();
+        Stoker.setMenuValue(menuName, field, text,
+                TimerStore.user(this), TimerStore.password(this));
+        TimerStore.addEvent(this, "Sendte " + menuName + " = " + text);
         return status();
     }
 

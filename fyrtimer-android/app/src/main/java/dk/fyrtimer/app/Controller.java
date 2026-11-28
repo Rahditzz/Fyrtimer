@@ -11,17 +11,19 @@ import java.util.Map;
 /**
  * Udtrækker de felter StokerCloud faktisk leverer i controllerdata2.php.
  *
- * Kilder (samme felter som NBE-integrationerne paa GitHub bruger):
+ * Statuskoderne er de samme som NBE-integrationerne bruger
+ * (MichaelOE/homeassistant-stokercloud og KristianOellegaard/stokercloud-client):
+ *   state_2  = IGNITION_1     state_4  = IGNITION_2
+ *   state_5  = POWER          state_7  = HOT_WATER
+ *   state_13 = FAULT_IGNITION state_14 = OFF
+ *
+ * Øvrige felter:
  *   frontdata[id=boilertemp | -wantedboilertemp | dhw | dhwwanted | hoppercontent]
- *   miscdata.running, miscdata.output (kW), miscdata.outputpct (%)
- *   miscdata.state.value  -> "state_2", "state_5", "state_14" ...
- *   boilerdata[id=7] = roegtemperatur, boilerdata[id=12] = ilt
- *   hopperdata[id=3] = forbrug sidste 24 timer
+ *   miscdata.running, miscdata.alarm, miscdata.output (kW), miscdata.outputpct (%)
+ *   boilerdata[id=5] = kedel-kWh, [id=7] = roegtemperatur, [id=12] = ilt
+ *   hopperdata[id=3] = forbrug sidste doegn, [id=4] = forbrug i alt
  *   weatherdata[id=7] = udetemperatur
  *   leftoutput.output-2.val = pumpe
- *
- * Felterne kan variere mellem styringer, saa der faldes tilbage til en
- * dybdesoegning, hvis et id mangler.
  */
 final class Controller {
 
@@ -46,11 +48,19 @@ final class Controller {
         Map<String, String> hopper = byId(root.optJSONArray("hopperdata"));
         Map<String, String> weather = byId(root.optJSONArray("weatherdata"));
 
+        boolean connected = root.optInt("notconnected", 0) == 0;
+        Object running = bool(misc == null ? null : misc.opt("running"));
+        Object alarm = bool(misc == null ? null : misc.opt("alarm"));
+        boolean isRunning = Boolean.TRUE.equals(running);
+        boolean isAlarm = Boolean.TRUE.equals(alarm);
         String code = stateCode(misc);
+
         try {
-            out.put("running", bool(misc == null ? null : misc.opt("running")));
+            out.put("connected", connected);
+            out.put("running", running);
+            out.put("alarm", alarm);
             out.put("state_code", code);
-            out.put("state", stateLabel(code));
+            out.put("state", stateLabel(code, isAlarm, isRunning));
             putNumber(out, "boiler_temp", value(front, "boilertemp", root));
             putNumber(out, "boiler_temp_wanted", value(front, "-wantedboilertemp", root));
             putNumber(out, "dhw_temp", value(front, "dhw", root));
@@ -58,15 +68,11 @@ final class Controller {
             putNumber(out, "hopper", value(front, "hoppercontent", root));
             putNumber(out, "output_kw", number(misc == null ? null : misc.opt("output")));
             putNumber(out, "output_pct", number(misc == null ? null : misc.opt("outputpct")));
+            putNumber(out, "boiler_kwh", number(boiler.get("5")));
             putNumber(out, "flue_temp", number(boiler.get("7")));
             putNumber(out, "oxygen", number(boiler.get("12")));
-
-            Double consumption = number(hopper.get("3"));
-            if (consumption == null) {
-                consumption = number(valueBySelection(root.optJSONArray("hopperdata"), "hopper2"));
-            }
-            putNumber(out, "hopper_consumption_24h", consumption);
-
+            putNumber(out, "hopper_consumption_24h", number(hopper.get("3")));
+            putNumber(out, "hopper_consumption_total", number(hopper.get("4")));
             putNumber(out, "outdoor_temp", number(weather.get("7")));
             out.put("pump", pump(root));
         } catch (JSONException ignored) {
@@ -75,24 +81,43 @@ final class Controller {
         return out;
     }
 
-    /** Oversætter de statuskoder appen kender. Ukendte koder vises raat. */
-    static String stateLabel(String code) {
+    /**
+     * Oversætter statuskoden. Koder uden for den kendte liste faar en tekst der
+     * bygger paa fyrets egne flag (alarm og running), saa der aldrig vises "ukendt".
+     */
+    private static String stateLabel(String code, boolean alarm, boolean running) {
+        String text;
         if (code == null || code.isEmpty()) {
-            return "";
+            text = running ? "Drift" : "Stoppet";
+        } else {
+            switch (code) {
+                case "state_2":
+                    text = "Opt\u00e6nding 1";
+                    break;
+                case "state_4":
+                    text = "Opt\u00e6nding 2";
+                    break;
+                case "state_5":
+                    text = "Drift";
+                    break;
+                case "state_7":
+                    text = "Drift, varmt vand";
+                    break;
+                case "state_13":
+                    text = "Fejlopt\u00e6nding";
+                    break;
+                case "state_14":
+                    text = "Slukket";
+                    break;
+                default:
+                    text = alarm ? "Alarm" : (running ? "Drift" : "Stoppet");
+                    break;
+            }
         }
-        switch (code) {
-            case "state_2":
-                return "Opt\u00e6nding";
-            case "state_5":
-                return "Drift";
-            case "state_14":
-                return "Slukket";
-            default:
-                return code;
-        }
+        return text;
     }
 
-    // -- udtraekning -------------------------------------------------------- //
+    // -- udtrækning -------------------------------------------------------- //
 
     private static String stateCode(JSONObject misc) {
         if (misc == null) {
@@ -132,19 +157,6 @@ final class Controller {
             }
         }
         return map;
-    }
-
-    private static String valueBySelection(JSONArray array, String selection) {
-        if (array == null) {
-            return null;
-        }
-        for (int i = 0; i < array.length(); i++) {
-            JSONObject item = array.optJSONObject(i);
-            if (item != null && selection.equals(item.optString("selection", ""))) {
-                return clean(item.optString("value", ""));
-            }
-        }
-        return null;
     }
 
     /** Primaert opslag i en liste, ellers dybdesoegning efter samme id. */
