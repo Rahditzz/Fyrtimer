@@ -8,7 +8,10 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/** Beskeder når fyret tændes/slukkes, og alarmer når temperaturen er for lav. */
+/**
+ * Beskeder når fyret tændes eller slukkes, og alarmer ved lav temperatur, fejl
+ * fra fyret og start/stop der ikke virkede.
+ */
 final class Notify {
 
     private static final String CHANNEL = "fyrtimer";

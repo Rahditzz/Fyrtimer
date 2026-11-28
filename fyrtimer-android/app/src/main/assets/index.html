@@ -251,7 +251,7 @@
       <button data-min="480">8 t</button>
     </div>
     <button class="btn primary" id="forceBtn">Tving i gang i <span id="forceLabel">120</span> min</button>
-    <div class="hint" id="forceOriginal">Tænder fyret med det samme og lader det køre i den valgte tid — også hvis appen er lukket.</div>
+    <div class="hint">Tænder fyret med det samme og lader det køre i den valgte tid — også hvis appen er lukket.</div>
   </section>
 
   <!-- Temp-alarm -->
@@ -319,7 +319,7 @@
 
   <!-- Login -->
   <section class="card">
-    <details id="loginCard">
+    <details>
       <summary>StokerCloud-login</summary>
       <label for="user">Brugernavn</label>
       <input type="text" id="user" autocomplete="username" placeholder="Dit brugernavn" />
@@ -347,7 +347,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.3 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -396,10 +396,14 @@ const SETTING_GROUPS = [
   ]]
 ];
 
-const SETTING_FLAT = [];
-SETTING_GROUPS.forEach(([, items]) => items.forEach((item) => SETTING_FLAT.push(item)));
+/* Danske navne til de menuer fyrets svar kommer fra. */
+const MENU_TITLES = {
+  boiler: "Kedel", hot_water: "Varmt vand", hopper: "Magasin", pump: "Pumpe",
+  sun: "Sol", setup: "Opsætning", advanced: "Avanceret", regulation: "Regulering"
+};
 
-let settingsBuilt = false;
+let settingsRows = [];
+let settingsSignature = "";
 let settingsLoaded = false;
 let settingsValues = {};
 let settingsFetchedAt = 0;
@@ -621,28 +625,75 @@ function renderTempAlarm(config) {
 }
 
 /* --- fyrindstillinger ------------------------------------------------- */
-function buildSettings() {
-  if (settingsBuilt) return;
-  let html = "";
-  let index = 0;
+function humanizeSetting(name) {
+  const text = String(name).replace(/[._]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function guessUnit(key) {
+  if (/(temp|diff|setpoint)/.test(key)) return "°C";
+  if (/(content|consumption|weight)/.test(key)) return "kg";
+  if (/(minute|interval)/.test(key)) return "min";
+  if (/(percent|pct|speed)/.test(key)) return "%";
+  return "";
+}
+
+/* Kendte felter foerst med danske navne, derefter alt hvad fyret selv melder. */
+function buildSettingRows(fields) {
+  const rows = [];
+  const seen = new Set();
   SETTING_GROUPS.forEach(([group, items]) => {
-    html += '<div class="set-group">' + group + "</div>";
-    items.forEach(([, label, unit]) => {
-      html += '<div class="set-row">'
-        + '<div><div class="set-label">' + label
-        + (unit ? '<span class="set-unit">' + unit + "</span>" : "") + "</div>"
-        + '<input type="text" inputmode="decimal" id="set-' + index + '" placeholder="–" />'
-        + "</div>"
-        + '<button class="btn ghost small" data-index="' + index + '">Gem</button>'
-        + "</div>";
-      index++;
+    items.forEach(([key, label, unit]) => {
+      rows.push({ key: key, label: label, unit: unit, group: group });
+      seen.add(key);
+      seen.add(key.slice(key.indexOf(".") + 1));
     });
+  });
+  const extra = {};
+  const order = [];
+  (fields || []).forEach((entry) => {
+    const key = entry && entry.key ? String(entry.key) : "";
+    const dot = key.indexOf(".");
+    if (!key || dot < 0 || seen.has(key)) return;
+    const bare = key.slice(dot + 1);
+    if (seen.has(bare)) return;
+    seen.add(key);
+    seen.add(bare);
+    const menu = entry.menu || key.slice(0, dot);
+    const title = "Flere – " + (MENU_TITLES[menu] || humanizeSetting(menu));
+    if (!extra[title]) {
+      extra[title] = [];
+      order.push(title);
+    }
+    extra[title].push({ key: key, label: humanizeSetting(bare), unit: guessUnit(bare), group: title });
+  });
+  order.forEach((title) => extra[title].forEach((row) => rows.push(row)));
+  return rows;
+}
+
+function buildSettings() {
+  const signature = settingsRows.map((row) => row.key).join(",");
+  if (signature === settingsSignature && $("settingsList").childElementCount > 0) return;
+  settingsSignature = signature;
+  let html = "";
+  let group = "";
+  settingsRows.forEach((row, index) => {
+    if (row.group !== group) {
+      group = row.group;
+      html += '<div class="set-group">' + group + "</div>";
+    }
+    html += '<div class="set-row">'
+      + '<div><div class="set-label">' + row.label
+      + (row.unit ? '<span class="set-unit">' + row.unit + "</span>" : "") + "</div>"
+      + '<input type="text" inputmode="decimal" id="set-' + index + '" placeholder="–" />'
+      + "</div>"
+      + '<button class="btn ghost small" data-index="' + index + '">Gem</button>'
+      + "</div>";
   });
   $("settingsList").innerHTML = html;
   $("settingsList").querySelectorAll("button[data-index]").forEach((button) => {
     button.addEventListener("click", () => saveSetting(Number(button.dataset.index)));
   });
-  settingsBuilt = true;
 }
 
 function currentValue(key) {
@@ -657,9 +708,9 @@ function currentValue(key) {
 }
 
 function fillSettings() {
-  SETTING_FLAT.forEach(([key], index) => {
+  settingsRows.forEach((row, index) => {
     const input = $("set-" + index);
-    const value = currentValue(key);
+    const value = currentValue(row.key);
     if (!input) return;
     if (value === null || value === undefined) {
       input.value = "";
@@ -682,15 +733,18 @@ async function loadSettings(force) {
       settingsValues = data.values || {};
       settingsLoaded = true;
       settingsFetchedAt = Date.now();
+      // Listen bygges af fyrets egne felter, saa nye indstillinger ogsaa kommer med.
+      settingsRows = buildSettingRows(data.fields);
+      buildSettings();
       fillSettings();
-      const found = SETTING_FLAT.filter(([key]) => {
-        const value = currentValue(key);
+      const found = settingsRows.filter((row) => {
+        const value = currentValue(row.key);
         return value !== null && value !== undefined && String(value) !== "";
       }).length;
       const clock = new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
       if (found) {
         $("settingsStatus").textContent = "Hentet fra fyret kl. " + clock + " (" + found
-          + " af " + SETTING_FLAT.length + " felter). Ret et felt og tryk Gem.";
+          + " af " + settingsRows.length + " felter). Ret et felt og tryk Gem.";
         $("settingsUpdated").textContent = found + " felter kl. " + clock;
       } else {
         const debug = data.debug || {};
@@ -717,10 +771,10 @@ async function ensureSettings(force) {
 }
 
 async function saveSetting(index) {
-  const entry = SETTING_FLAT[index];
-  if (!entry) return;
-  const key = entry[0];
-  const label = entry[1];
+  const row = settingsRows[index];
+  if (!row) return;
+  const key = row.key;
+  const label = row.label;
   const input = $("set-" + index);
   const value = String(input.value).trim();
   if (!value) { setError("Skriv en værdi til " + label.toLowerCase() + "."); return; }

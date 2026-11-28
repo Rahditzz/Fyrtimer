@@ -6,7 +6,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/** Sætter de to alarmer appen bruger: slukning af fyret og tjek af temperaturen. */
+/**
+ * Sætter de alarmer appen bruger: slukning af fyret, tjek af temperaturen,
+ * bekræftelse af tænd/sluk og baggrundsovervågningen.
+ */
 final class AlarmScheduler {
 
     private static final int STOP_REQUEST_CODE = 4711;

@@ -20,9 +20,7 @@ import java.util.Map;
  * Øvrige felter:
  *   frontdata[id=boilertemp | -wantedboilertemp | dhw | dhwwanted | hoppercontent]
  *   miscdata.running, miscdata.alarm, miscdata.output (kW), miscdata.outputpct (%)
- *   boilerdata[id=5] = kedel-kWh, [id=7] = roegtemperatur, [id=12] = ilt
- *   hopperdata[id=3] = forbrug sidste doegn, [id=4] = forbrug i alt
- *   weatherdata[id=7] = udetemperatur
+ *   hopperdata[id=3] = forbrug sidste doegn
  *   leftoutput.output-2.val = pumpe
  */
 final class Controller {
@@ -44,9 +42,7 @@ final class Controller {
 
         JSONObject misc = root.optJSONObject("miscdata");
         Map<String, String> front = byId(root.optJSONArray("frontdata"));
-        Map<String, String> boiler = byId(root.optJSONArray("boilerdata"));
         Map<String, String> hopper = byId(root.optJSONArray("hopperdata"));
-        Map<String, String> weather = byId(root.optJSONArray("weatherdata"));
 
         boolean connected = root.optInt("notconnected", 0) == 0;
         Object running = bool(misc == null ? null : misc.opt("running"));
@@ -68,12 +64,7 @@ final class Controller {
             putNumber(out, "hopper", value(front, "hoppercontent", root));
             putNumber(out, "output_kw", number(misc == null ? null : misc.opt("output")));
             putNumber(out, "output_pct", number(misc == null ? null : misc.opt("outputpct")));
-            putNumber(out, "boiler_kwh", number(boiler.get("5")));
-            putNumber(out, "flue_temp", number(boiler.get("7")));
-            putNumber(out, "oxygen", number(boiler.get("12")));
             putNumber(out, "hopper_consumption_24h", number(hopper.get("3")));
-            putNumber(out, "hopper_consumption_total", number(hopper.get("4")));
-            putNumber(out, "outdoor_temp", number(weather.get("7")));
             out.put("pump", pump(root));
         } catch (JSONException ignored) {
             // Delvist resultat er stadig brugbart i UI'et.

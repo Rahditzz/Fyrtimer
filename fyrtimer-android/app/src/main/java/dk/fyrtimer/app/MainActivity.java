@@ -177,11 +177,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void setValue(int id, String name, String value) {
-            background(id, () -> writeValue(name, value));
-        }
-
-        @JavascriptInterface
         public void setMenu(int id, String menu, String name, String value) {
             background(id, () -> writeMenuValue(menu, name, value));
         }
@@ -221,11 +216,6 @@ public class MainActivity extends Activity {
                         TimerStore.password(MainActivity.this)));
                 return out;
             });
-        }
-
-        @JavascriptInterface
-        public boolean exactAlarmAllowed() {
-            return AlarmScheduler.canScheduleExact(MainActivity.this);
         }
 
         @JavascriptInterface
@@ -507,26 +497,6 @@ public class MainActivity extends Activity {
         return status();
     }
 
-    /** Sender en indstilling videre til styringen, fx en oensket temperatur. */
-    private JSONObject writeValue(String name, String value) throws Exception {
-        String field = name == null ? "" : name.trim();
-        if (field.isEmpty()) {
-            return failure("Skriv et feltnavn");
-        }
-        if (!TimerStore.configured(this)) {
-            return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
-        }
-        String text = value == null ? "" : value.trim();
-        // Navne med punktum er menu-indstillinger, fx boiler.temp; resten er kommandoer.
-        if (field.contains(".")) {
-            Stoker.setMenuValue(field, text, TimerStore.user(this), TimerStore.password(this));
-        } else {
-            Stoker.setValue(field, text, TimerStore.user(this), TimerStore.password(this));
-        }
-        TimerStore.addEvent(this, "Sendte " + field + " = " + text);
-        return status();
-    }
-
     /** Skriver en menu-indstilling, fx menu=boiler.temp name=boiler.temp. */
     private JSONObject writeMenuValue(String menu, String name, String value) throws Exception {
         String menuName = menu == null ? "" : menu.trim();
@@ -576,6 +546,8 @@ public class MainActivity extends Activity {
         out.put("ok", true);
         out.put("values", values);
         out.put("debug", report.optJSONObject("debug"));
+        // Felterne fyret selv melder om, saa listen ikke kun er de kendte.
+        out.put("fields", report.optJSONArray("fields"));
         return out;
     }
 

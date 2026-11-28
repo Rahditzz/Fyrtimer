@@ -163,15 +163,11 @@ final class Stoker {
     };
 
     /**
-     * Henter fyrets egne menuvaerdier via getmenudata.php, sa UI'et kan vise
-     * hvad styringen allerede staar paa. Felterne gemmes baade som "menu.navn"
-     * (fx "boiler.diff_under") og som bart navn ("diff_under"), fordi svaret
-     * kan vaere baade XML-agtigt (@attributes) og en flad noegle/vaerdi-liste.
-     * En enkelt utilgaengelig menu springes over.
-     */
-    /**
-     * Henter alle menuer samtidig og leverer baade vaerdierne og et uddrag af
-     * de svar der ikke gav noget, saa en manglende vaerdi kan forklares i UI'et.
+     * Henter alle menuer samtidig og leverer baade vaerdierne, feltlisten og et
+     * uddrag af de svar der ikke gav noget, saa en manglende vaerdi kan
+     * forklares i UI'et. Felterne gemmes baade som "menu.navn" (fx
+     * "boiler.diff_under") og som bart navn ("diff_under"), fordi svaret kan
+     * vaere baade XML-agtigt (@attributes) og en flad noegle/vaerdi-liste.
      */
     static JSONObject menuReport(String user, String password) {
         ExecutorService pool = Executors.newFixedThreadPool(4);
@@ -196,6 +192,10 @@ final class Stoker {
 
             JSONObject values = new JSONObject();
             JSONObject debug = new JSONObject();
+            // Feltlisten bygges af fyrets egne svar, saa UI'et ogsaa kan vise
+            // indstillinger appen ikke kender paa forhaand.
+            JSONArray fields = new JSONArray();
+            java.util.Set<String> fieldKeys = new java.util.HashSet<>();
             for (Map.Entry<String, Future<JSONObject>> entry : jobs.entrySet()) {
                 JSONObject found;
                 try {
@@ -210,16 +210,25 @@ final class Stoker {
                 java.util.Iterator<String> keys = found.keys();
                 while (keys.hasNext()) {
                     String key = keys.next();
-                    if ("__debug".equals(key) || values.has(key)) {
+                    if ("__debug".equals(key)) {
                         continue;
                     }
-                    values.put(key, found.opt(key));
+                    if (key.startsWith(entry.getKey() + ".") && fieldKeys.add(key)) {
+                        JSONObject field = new JSONObject();
+                        field.put("menu", entry.getKey());
+                        field.put("key", key);
+                        fields.put(field);
+                    }
+                    if (!values.has(key)) {
+                        values.put(key, found.opt(key));
+                    }
                 }
             }
 
             JSONObject out = new JSONObject();
             out.put("values", values);
             out.put("debug", debug);
+            out.put("fields", fields);
             return out;
         } catch (JSONException ignored) {
             return new JSONObject();
