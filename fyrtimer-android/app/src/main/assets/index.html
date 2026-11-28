@@ -209,6 +209,16 @@
     </div>
   </section>
 
+  <!-- Manuel styring -->
+  <section class="card">
+    <p class="card-title">Manuel styring</p>
+    <div class="grid2">
+      <button class="btn primary" id="manualOn">Tænd fyret</button>
+      <button class="btn danger" id="manualOff">Sluk fyret</button>
+    </div>
+    <div class="hint" id="manualHint">Tænder og slukker uden tidsbegrænsning, så fyret kører, til du slukker det.</div>
+  </section>
+
   <!-- Tænd -->
   <section class="card" id="startCard">
     <p class="card-title">Tænd fyret</p>
@@ -308,7 +318,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 2.3 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 2.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -516,6 +526,22 @@ function render(status) {
   $("startBtn").disabled = !configured || running === true || busy;
   // Skal slaas til igen, naar en tving-tilstand er afsluttet.
   $("forceBtn").disabled = !configured || busy;
+
+  $("manualOn").disabled = !configured || running === true || busy;
+  $("manualOff").disabled = !configured || running === false;
+  let manualHint = "Tænder og slukker uden tidsbegrænsning, så fyret kører, til du slukker det.";
+  if (!configured) manualHint = "Sæt dit StokerCloud-login op først.";
+  else if (busy) manualHint = "Der kører allerede en timer eller tving-tilstand - brug knapperne ovenfor.";
+  else if (running === true) {
+    manualHint = timer.manual
+      ? "Fyret kører manuelt – det slukker ikke af sig selv."
+      : "Fyret kører – tryk Sluk fyret, når du vil stoppe det.";
+  } else if (running === false) {
+    manualHint = "Fyret er stoppet – tryk Tænd fyret, når du vil starte det.";
+  } else {
+    manualHint = "Status på fyret kunne ikke læses lige nu.";
+  }
+  $("manualHint").textContent = manualHint;
   let hint = "Tænder kun, når fyret er stoppet.";
   if (!configured) hint = "Sæt dit StokerCloud-login op først.";
   else if (busy) hint = "Der kører allerede en timer.";
@@ -685,6 +711,20 @@ $("presets").addEventListener("click", (event) => {
   if (!button) return;
   $("minutes").value = button.dataset.min;
   $("minutes").dispatchEvent(new Event("input"));
+});
+
+$("manualOn").addEventListener("click", async () => {
+  $("manualOn").disabled = true;
+  const result = await call("startManual");
+  if (result.error) setError(result.error); else setError(null);
+  await refresh();
+});
+
+$("manualOff").addEventListener("click", async () => {
+  $("manualOff").disabled = true;
+  const result = await call("stop");
+  if (result.error) setError(result.error); else setError(null);
+  await refresh();
 });
 
 $("startBtn").addEventListener("click", async () => {

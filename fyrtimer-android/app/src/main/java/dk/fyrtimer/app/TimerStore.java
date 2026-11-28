@@ -56,8 +56,18 @@ final class TimerStore {
                 .putLong("stop_at", stopAt)
                 .putInt("minutes", minutes)
                 .putBoolean("force_mode", false)
+                .putBoolean("manual", false)
                 .putString("last_error", "")
                 .apply();
+    }
+
+    /** Tændt manuelt: fyret kører, indtil det bliver slukket i hånden. */
+    static boolean manual(Context context) {
+        return prefs(context).getBoolean("manual", false);
+    }
+
+    static void setManual(Context context, boolean manual) {
+        prefs(context).edit().putBoolean("manual", manual).apply();
     }
 
     /** Tving-tilstand: differens under er sat op og skal sættes tilbage bagefter. */
@@ -68,6 +78,7 @@ final class TimerStore {
                 .putLong("stop_at", stopAt)
                 .putInt("minutes", minutes)
                 .putBoolean("force_mode", true)
+                .putBoolean("manual", false)
                 .putString("force_original", original == null ? "" : original)
                 .putString("force_value", forced == null ? "" : forced)
                 .putString("last_error", "")
@@ -107,6 +118,7 @@ final class TimerStore {
                 .putLong("stop_at", 0L)
                 .putInt("minutes", 0)
                 .putBoolean("force_mode", false)
+                .putBoolean("manual", false)
                 .putString("force_original", "")
                 .putString("force_value", "")
                 .putString("last_error", "")
@@ -194,6 +206,7 @@ final class TimerStore {
             out.put("minutes", prefs(context).getInt("minutes", 0));
             out.put("started_at", prefs(context).getLong("started_at", 0L) / 1000L);
             out.put("mode", forceMode(context) ? "force" : "timer");
+            out.put("manual", manual(context));
             out.put("diff_value", forceValue(context));
             out.put("diff_original", forceOriginal(context));
             String error = lastError(context);

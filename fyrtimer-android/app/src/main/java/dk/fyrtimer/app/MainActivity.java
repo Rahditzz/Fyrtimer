@@ -131,6 +131,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void startManual(int id) {
+            background(id, MainActivity.this::startManualFire);
+        }
+
+        @JavascriptInterface
         public void stop(int id) {
             background(id, MainActivity.this::stopNow);
         }
@@ -315,6 +320,23 @@ public class MainActivity extends Activity {
         return timerResult();
     }
 
+    /** Tænder fyret uden timer - det kører, indtil det bliver slukket manuelt. */
+    private JSONObject startManualFire() throws Exception {
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        if (TimerStore.stopAt(this) > 0) {
+            return failure("Der kører allerede en timer");
+        }
+        Stoker.start(TimerStore.user(this), TimerStore.password(this));
+        TimerStore.clearTimer(this);
+        TimerStore.setManual(this, true);
+        TimerStore.addEvent(this, "Fyret er tændt manuelt - kører uden tidsbegrænsning");
+        Notify.showStatus(this, "Fyret er tændt",
+                "Kører uden timer - sluk det selv i appen, når du vil.");
+        return status();
+    }
+
     private JSONObject stopNow() throws Exception {
         if (!TimerStore.configured(this)) {
             return failure("Sæt StokerCloud-brugernavn op først");
@@ -323,14 +345,15 @@ public class MainActivity extends Activity {
             // Manuel stop under en tving-tilstand: sæt differensen tilbage først.
             return finishForce(true);
         }
-        Stoker.stop(TimerStore.user(this), TimerStore.password(this));
         boolean hadTimer = TimerStore.stopAt(this) > 0;
+        boolean wasManual = TimerStore.manual(this);
+        Stoker.stop(TimerStore.user(this), TimerStore.password(this));
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
         Notify.clearStatus(this);
         TimerStore.addEvent(this, hadTimer
                 ? "Stoppet manuelt"
-                : "Stoppet manuelt (ingen aktiv timer)");
+                : (wasManual ? "Fyret er slukket manuelt" : "Stoppet manuelt (ingen aktiv timer)"));
         return timerResult();
     }
 
