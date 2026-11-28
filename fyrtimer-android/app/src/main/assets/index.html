@@ -405,9 +405,15 @@
       <div id="calIntro">
         <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen trin for trin: den venter på at fyret er stoppet og kølet af, kører sneglen tre gange, regner gennemsnittet af de tre vejninger ud og skriver det selv ind i styringen. <b>Fyret stopper du selv</b> med knappen i trin 1 — guiden slukker ikke af sig selv. Fremgangsmåden er NBE's for Styring 7.</div>
         <div class="cal-status hidden" id="calIntroStatus"></div>
+        <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600;margin-top:14px">
+          <input type="checkbox" id="calTest" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
+          Testtilstand – fyret kontaktes ikke
+        </label>
+        <div class="hint">Guiden gennemløbes med simulerede svar: der sendes hverken stop, snegl eller vægt til fyret, og loggen over afvejninger røres ikke. Slå den fra igen for den rigtige kalibrering — den slår sig selv fra, når appen genstartes. Nedtællingerne går cirka 20 gange hurtigere i testtilstand.</div>
         <button class="btn primary" id="calStart" style="margin-top:12px">Start kalibrering</button>
       </div>
       <div id="calRun" class="hidden">
+        <div class="cal-status hidden" id="calTestBar"></div>
         <div class="cal-dots" id="calDots"></div>
         <p class="set-group" id="calTitle">Trin 1</p>
         <div class="cal-body" id="calBody"></div>
@@ -888,6 +894,82 @@ let calPoll = null;
 let calRunHandle = null;
 let calRunLeft = 0;
 
+/* --- testtilstand ------------------------------------------------------ */
+/* Kaldene standses her i UI'et, før de når den native del. Dermed kan guiden
+   gennemprøves uden at der sendes stop, snegl eller vægt til fyret. */
+const calTest = { on: false, running: true, temp: 62, reads: 0, saved: 0 };
+
+function calTestNote(text) {
+  const bar = $("calTestBar");
+  if (!bar) return;
+  bar.textContent = "Testtilstand – intet sendes til fyret. " + text;
+  bar.classList.toggle("hidden", !calTest.on);
+}
+
+function calTestReset() {
+  calTest.running = true;
+  calTest.temp = 62;
+  calTest.reads = 0;
+  calTest.saved = 0;
+  calTestNote("Klar til gennemløb.");
+}
+
+function calTestStatus() {
+  // Simuleret fyr: det stopper efter to aflæsninger og køler derefter af, så
+  // trin 1 kan gennemløbes på under et minut uden at vente på et rigtigt fyr.
+  if (calTest.running) {
+    calTest.reads += 1;
+    if (calTest.reads >= 2) calTest.running = false;
+  } else {
+    calTest.temp = Math.max(38, calTest.temp - 9);
+  }
+  calTestNote((calTest.running ? "Fyret kører" : "Fyret er stoppet")
+    + " (simuleret), " + Math.round(calTest.temp) + " °C.");
+  return {
+    ok: true,
+    test: true,
+    controller: {
+      connected: true,
+      running: calTest.running,
+      alarm: false,
+      state_code: calTest.running ? "state_5" : "state_9",
+      state: calTest.running ? "Drift" : "Stoppet – temperaturen er opnået",
+      boiler_temp: calTest.temp,
+      boiler_temp_wanted: 70,
+      dhw_temp: 52,
+      hopper: 61,
+      output_kw: 12.4,
+      pump: "TIL"
+    },
+    timer: { active: false, seconds_left: 0, events: [] },
+    config: { configured: true }
+  };
+}
+
+async function calCall(method, ...args) {
+  if (!calTest.on) return call(method, ...args);
+  await new Promise((done) => setTimeout(done, 350));
+  if (method === "status") return calTestStatus();
+  if (method === "stop") {
+    calTest.running = false;
+    calTestNote("Stop er simuleret – fyret kører videre.");
+    return { ok: true, test: true };
+  }
+  if (method === "augerRun") {
+    const seconds = Number(args[0]) || 0;
+    calTestNote(seconds > 0
+      ? "Sneglen ville køre " + seconds + " sekunder – intet er startet."
+      : "Sneglen ville være stoppet – intet er sendt.");
+    return { ok: true, test: true, seconds: seconds };
+  }
+  if (method === "saveAuger") {
+    calTest.saved = Number(args[0]) || 0;
+    calTestNote("Vægten " + calTest.saved + " g ville være skrevet i styringen – intet er gemt.");
+    return { ok: true, test: true, value: String(calTest.saved) };
+  }
+  return { ok: false, error: "Ukendt kald i testtilstand: " + method };
+}
+
 function calClockText(seconds) {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -930,7 +1012,7 @@ function calStartCountdown(seconds, onDone) {
   calRunLeft = seconds;
   calClockPaint();
   calRunHandle = setInterval(() => {
-    calRunLeft -= 1;
+    calRunLeft -= calTest.on ? 20 : 1;
     if (calRunLeft <= 0) {
       calStopRunTimer();
       calClockPaint();
@@ -942,7 +1024,7 @@ function calStartCountdown(seconds, onDone) {
 }
 
 async function calRunAuger(seconds) {
-  const result = await call("augerRun", seconds);
+  const result = await calCall("augerRun", seconds);
   if (!result || !result.ok) {
     calSay((result && result.error) || "Kunne ikke styre sneglen.", true);
     return false;
@@ -965,6 +1047,7 @@ function calStart() {
   calWeights = [];
   calAugerForced = false;
   calActive = true;
+  if (calTest.on) calTestReset();
   calIntroSay("");
   $("calIntro").classList.add("hidden");
   $("calRun").classList.remove("hidden");
@@ -977,16 +1060,18 @@ async function calAbort() {
   calStopRunTimer();
   let augerStopped = true;
   if (calAugerForced) {
-    const result = await call("augerRun", 0);
+    const result = await calCall("augerRun", 0);
     augerStopped = !!(result && result.ok);
   }
   calAugerForced = false;
   calActive = false;
   $("calRun").classList.add("hidden");
   $("calIntro").classList.remove("hidden");
-  calIntroSay(augerStopped
-    ? "Kalibrering afbrudt. Sneglen er stoppet, og fyret er urørt."
-    : "Kalibrering afbrudt, men sneglen kunne ikke stoppes – stop den i fyret.");
+  calIntroSay(calTest.on
+    ? "Testtilstand: kalibreringen er afbrudt. Fyret er ikke rørt."
+    : augerStopped
+      ? "Kalibrering afbrudt. Sneglen er stoppet, og fyret er urørt."
+      : "Kalibrering afbrudt, men sneglen kunne ikke stoppes – stop den i fyret.");
 }
 
 function calShowIntro() {
@@ -1022,7 +1107,7 @@ async function calStepStop() {
 
 async function calStopManual() {
   calSay("Stopper fyret…");
-  const result = await call("stop");
+  const result = await calCall("stop");
   if (!result || result.error) {
     calSay("Kunne ikke stoppe fyret: " + ((result && result.error) || "ukendt fejl"), true);
     return;
@@ -1033,7 +1118,7 @@ async function calStopManual() {
 
 async function calCheckBoiler() {
   calStopPolling();
-  const status = await call("status");
+  const status = await calCall("status");
   if (!status || status.error) {
     calSay((status && status.error) || "Kunne ikke læse fyrets status.", true);
     return;
@@ -1053,7 +1138,7 @@ async function calCheckBoiler() {
 function calPollRunning() {
   calStopPolling();
   const check = async () => {
-    const status = await call("status");
+    const status = await calCall("status");
     if (!status || status.error) {
       calSay("Kan ikke læse fyrets status – prøver igen om lidt.", true);
       return;
@@ -1074,7 +1159,7 @@ function calPollRunning() {
 function calPollCool() {
   calStopPolling();
   const check = async () => {
-    const status = await call("status");
+    const status = await calCall("status");
     if (!status || status.error) {
       calSay("Kan ikke læse fyrets status – prøver igen om lidt.", true);
       return;
@@ -1166,7 +1251,7 @@ function calStepWeigh() {
     calSay("Sneglen kører nu. Lad spanden stå, til tiden er gået.");
     calStartCountdown(360, async () => {
       $("calWeighStart").disabled = false;
-      await call("augerRun", 0);
+      await calCall("augerRun", 0);
       calSay("Tiden er gået, og sneglen er stoppet. Vej pillerne…");
       setTimeout(() => { if (calActive) calGoto(3); }, 900);
     });
@@ -1253,21 +1338,27 @@ async function calAutoSave() {
   }
   calGrams = average;
   calSay("Gemmer " + average + " g i styringen…");
-  const result = await call("saveAuger", average);
+  const result = await calCall("saveAuger", average);
   if (!result || !result.ok) {
     calSay((result && result.error) || "Kunne ikke gemme vægten i styringen.", true);
     if (retry) retry.classList.remove("hidden");
     return;
   }
-  calSaveWeighing();
-  calSay("Gennemsnittet " + average + " g pr. 6 minutter er skrevet ind i styringen.");
+  if (calTest.on) {
+    calSay("Testtilstand: gennemsnittet " + average
+      + " g er ikke sendt til fyret, og loggen er ikke ændret.");
+  } else {
+    calSaveWeighing();
+    calSay("Gennemsnittet " + average + " g pr. 6 minutter er skrevet ind i styringen.");
+  }
   const next = $("calNext");
   if (next) next.textContent = "Videre";
 }
 
 /* Trin 6: færdig. */
 function calStepDone() {
-  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">Gennemsnittet er gemt i styringen'
+  $("calBody").innerHTML = '<div class="hint" style="margin-top:0">'
+    + (calTest.on ? "<b>Testtilstand:</b> intet er skrevet i styringen" : "Gennemsnittet er gemt i styringen")
     + (calGrams ? " (<b>" + calGrams + " g</b> pr. 6 minutter)" : "") + ". "
     + "Kig på flammen: ser den mager eller fed ud, justeres blæseren i Menu 9 – Blæser.</div>"
     + '<ol><li>Gentag afvejningen efter <b>7 dage</b> – NBE anbefaler det, fordi pillerne falder til i sneglen.</li>'
@@ -1343,6 +1434,18 @@ function renderCalibration() {
   else if (calStep === 4) calStepAverage();
   else calStepDone();
 }
+
+$("calTest").addEventListener("change", () => {
+  calTest.on = $("calTest").checked;
+  if (calTest.on) {
+    calTestReset();
+    calIntroSay("Testtilstand slået til: fyret kontaktes ikke.");
+    return;
+  }
+  const bar = $("calTestBar");
+  if (bar) bar.classList.add("hidden");
+  calIntroSay("Testtilstand slået fra: guiden styrer det rigtige fyr igen.");
+});
 
 $("calStart").addEventListener("click", calStart);
 $("calAbort").addEventListener("click", calAbort);

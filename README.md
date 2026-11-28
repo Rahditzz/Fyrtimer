@@ -78,7 +78,16 @@ kan forklare, vises ikke i listen.
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
 egen fremgangsmåde for Styring 7. Guiden starter først, når du trykker **Start
 kalibrering**, og en **Afbryd kalibrering**-knap stopper forløbet igen — herunder sneglen,
-hvis guiden har startet den. Den slukker aldrig fyret af sig selv. Forløbet er seks trin:
+hvis guiden har startet den. Den slukker aldrig fyret af sig selv.
+
+**Testtilstand** — afkrydsningen *Testtilstand – fyret kontaktes ikke* i samme kort lader
+dig gennemløbe hele guiden uden at fyret røres. Stop, snegl og vægt holdes tilbage i appen,
+før de sendes, og guiden svarer med et simuleret fyr, der stopper og køler af, så trin 1 kan
+prøves på under et minut. En linje øverst i guiden viser hele tiden, hvad der *ville* være
+sendt. Nedtællingerne går cirka 20 gange hurtigere, afvejningsloggen ændres ikke, og
+testtilstanden slår sig selv fra, når appen genstartes.
+
+Forløbet er seks trin:
 
 1. **Tjek og sluk fyret.** Guiden stopper ikke fyret af sig selv. Kører det, viser den en
    **Stop fyr**-knap, som du selv trykker på. Derefter venter guiden — mens den viser
