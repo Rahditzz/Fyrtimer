@@ -28,3 +28,25 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+// Kopierer den byggede APK til releases/, saa den altid foelger med i repoet.
+tasks.register('copyApkToReleases') {
+    doLast {
+        def built = layout.buildDirectory.file('outputs/apk/debug/app-debug.apk').get().asFile
+        def target = new File(rootProject.projectDir.parentFile, 'releases/Fyrtimer.apk')
+        if (!built.isFile()) {
+            throw new GradleException("APK ikke fundet: ${built}")
+        }
+        target.parentFile.mkdirs()
+        java.nio.file.Files.copy(built.toPath(), target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        println "APK kopieret til ${target}"
+    }
+}
+
+// assembleDebug oprettes foerst af Android-pluginnet, saa den kobles paa efter evaluering.
+afterEvaluate {
+    tasks.named('assembleDebug') {
+        finalizedBy 'copyApkToReleases'
+    }
+}
