@@ -294,7 +294,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 1.6 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 1.7 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -503,6 +503,8 @@ function render(status) {
 
   const busy = timer.active;
   $("startBtn").disabled = !configured || running === true || busy;
+  // Skal slaas til igen, naar en tving-tilstand er afsluttet.
+  $("forceBtn").disabled = !configured || busy;
   let hint = "Tænder kun, når fyret er stoppet.";
   if (!configured) hint = "Sæt dit StokerCloud-login op først.";
   else if (busy) hint = "Der kører allerede en timer.";
@@ -698,6 +700,8 @@ $("forceBtn").addEventListener("click", async () => {
   if (result.error) setError(result.error);
   await refresh();
   ensureSettings(true);
+  // Bliver ogsaa slaaet til af render(), men saa er den ikke laast hvis kaldet fejler.
+  $("forceBtn").disabled = !!(lastTimer && lastTimer.active);
 });
 
 $("endForceNow").addEventListener("click", async () => {
