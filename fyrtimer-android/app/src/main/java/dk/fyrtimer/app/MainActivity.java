@@ -146,6 +146,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void settingsDebug(int id) {
+            background(id, () -> {
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("raw", Stoker.menuDump(TimerStore.user(MainActivity.this),
+                        TimerStore.password(MainActivity.this)));
+                return out;
+            });
+        }
+
+        @JavascriptInterface
         public boolean exactAlarmAllowed() {
             return AlarmScheduler.canScheduleExact(MainActivity.this);
         }

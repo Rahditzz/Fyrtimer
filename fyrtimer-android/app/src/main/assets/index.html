@@ -249,6 +249,8 @@
       <div class="hint" id="settingsStatus" style="margin-top:0">Henter de værdier fyret står på.</div>
       <div id="settingsList"></div>
       <div class="hint">Ændringer sendes direkte til styringen.</div>
+      <button class="btn ghost small" id="settingsRawBtn" style="margin-top:12px">Vis rå indstillingsdata</button>
+      <pre class="hidden" id="settingsRawOut"></pre>
     </details>
   </section>
 
@@ -556,7 +558,14 @@ async function loadSettings(force) {
     settingsValues = data.values || {};
     settingsLoaded = true;
     fillSettings();
-    $("settingsStatus").textContent = "Værdier hentet fra fyret. Ret et felt og tryk Gem.";
+    const found = SETTING_FLAT.filter(([key]) => {
+      const value = currentValue(key);
+      return value !== null && value !== undefined && String(value) !== "";
+    }).length;
+    $("settingsStatus").textContent = found
+      ? "Værdier hentet fra fyret (" + found + " af " + SETTING_FLAT.length
+        + "). Ret et felt og tryk Gem."
+      : "Fyret svarede, men der blev ingen værdier fundet. Tryk Vis rå indstillingsdata.";
   } else {
     $("settingsStatus").textContent = (data && data.error)
       ? data.error
@@ -658,6 +667,14 @@ $("alarmFix").addEventListener("click", () => {
 
 $("settingsCard").addEventListener("toggle", (event) => {
   if (event.target.open) loadSettings(false);
+});
+
+$("settingsRawBtn").addEventListener("click", async () => {
+  const out = $("settingsRawOut");
+  out.classList.remove("hidden");
+  out.textContent = "Henter…";
+  const data = await call("settingsDebug");
+  out.textContent = data.error ? data.error : JSON.stringify(data.raw, null, 2);
 });
 
 buildSettings();

@@ -136,19 +136,25 @@ final class Stoker {
         throw new StokerException(last);
     }
 
+    /** Menuerne StokerClouds egen app henter indstillinger fra. */
+    private static final String[] SETTING_MENUS = {
+            "boiler", "hot_water", "hopper", "pump", "sun", "setup", "advanced", "regulation"
+    };
+
     /**
      * Henter fyrets egne menuvaerdier via getmenudata.php, sa UI'et kan vise
-     * hvad styringen allerede staar paa. Felterne leveres som "menu.navn",
-     * fx "boiler.diff_under". En enkelt utilgaengelig menu springes over.
+     * hvad styringen allerede staar paa. Felterne gemmes baade som "menu.navn"
+     * (fx "boiler.diff_under") og som bart navn ("diff_under"), fordi svaret
+     * kan vaere baade XML-agtigt (@attributes) og en flad noegle/vaerdi-liste.
+     * En enkelt utilgaengelig menu springes over.
      */
     static JSONObject menuValues(String user, String password) throws StokerException {
-        String[] menus = {"boiler", "hot_water", "hopper", "pump", "alarm", "sun"};
         JSONObject out = new JSONObject();
         StokerException last = null;
-        for (String menu : menus) {
+        for (String menu : SETTING_MENUS) {
             try {
-                String body = request("getmenudata.php", "menu=" + enc(menu), user, password);
-                collectFields(parse(body), menu, out);
+                collectFields(parse(request("getmenudata.php", "menu=" + enc(menu), user, password)),
+                        menu, out);
             } catch (StokerException exc) {
                 last = exc;
             }
@@ -159,25 +165,47 @@ final class Stoker {
         return out;
     }
 
+    /** Raasvar pr. menu, sa en vaerdi der ikke dukker op kan undersoeges. */
+    static JSONObject menuDump(String user, String password) {
+        JSONObject out = new JSONObject();
+        for (String menu : SETTING_MENUS) {
+            String text;
+            try {
+                String body = request("getmenudata.php", "menu=" + enc(menu), user, password);
+                text = body.length() > 1500 ? body.substring(0, 1500) + " …" : body;
+            } catch (StokerException exc) {
+                text = "FEJL: " + exc.getMessage();
+            }
+            try {
+                out.put(menu, text);
+            } catch (JSONException ignored) {
+                // Kan ikke ske med disse typer.
+            }
+        }
+        return out;
+    }
+
     private static void collectFields(Object node, String menu, JSONObject out) {
         if (node instanceof JSONObject) {
             JSONObject object = (JSONObject) node;
             JSONObject attrs = object.optJSONObject("@attributes");
             if (attrs != null) {
-                String name = attrs.optString("name", "").trim();
-                String value = attrs.optString("value", "").trim();
-                if (!name.isEmpty() && !value.isEmpty()) {
-                    remember(out, menu + "." + name, value);
-                    remember(out, name, value);
-                    int dot = name.lastIndexOf('.');
-                    if (dot > 0 && dot < name.length() - 1) {
-                        remember(out, name.substring(dot + 1), value);
-                    }
-                }
+                rememberField(out, menu, attrs.optString("name", ""), attrs.opt("value"));
             }
+            // Nogle svar lægger name/value direkte paa feltet i stedet for i @attributes.
+            rememberField(out, menu, object.optString("name", ""), object.opt("value"));
+
             java.util.Iterator<String> keys = object.keys();
             while (keys.hasNext()) {
-                collectFields(object.opt(keys.next()), menu, out);
+                String key = keys.next();
+                Object child = object.opt(key);
+                String value = scalar(child);
+                if (!value.isEmpty()) {
+                    // Fladt svar: {"diff_under":"25"} eller {"boiler.diff_under":"25"}.
+                    rememberField(out, menu, key, value);
+                } else {
+                    collectFields(child, menu, out);
+                }
             }
         } else if (node instanceof JSONArray) {
             JSONArray array = (JSONArray) node;
@@ -185,6 +213,30 @@ final class Stoker {
                 collectFields(array.opt(i), menu, out);
             }
         }
+    }
+
+    private static void rememberField(JSONObject out, String menu, String name, Object rawValue) {
+        String key = name == null ? "" : name.trim();
+        String value = scalar(rawValue);
+        if (key.isEmpty() || value.isEmpty()) {
+            return;
+        }
+        remember(out, menu + "." + key, value);
+        remember(out, key, value);
+        int dot = key.lastIndexOf('.');
+        if (dot > 0 && dot < key.length() - 1) {
+            remember(out, key.substring(dot + 1), value);
+        }
+    }
+
+    private static String scalar(Object raw) {
+        if (raw == null || raw == JSONObject.NULL) {
+            return "";
+        }
+        if (raw instanceof String || raw instanceof Number || raw instanceof Boolean) {
+            return String.valueOf(raw).trim();
+        }
+        return "";
     }
 
     private static void remember(JSONObject out, String key, String value) {
