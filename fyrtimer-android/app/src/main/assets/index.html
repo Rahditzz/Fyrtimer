@@ -236,7 +236,8 @@
   </div>
 
   <!-- Status -->
-  <section class="card">
+  <details class="card" data-card="status">
+    <summary>Status</summary>
     <div class="status-head" id="statusHead">
       <span class="status-dot"></span>
       <span class="status-text" id="stateText">Henter status…</span>
@@ -248,11 +249,11 @@
       <div class="stat"><span class="k">Effekt</span><span class="v" id="output">–</span></div>
       <div class="stat"><span class="k">Forbrug 24 t</span><span class="v" id="hopper24">–</span></div>
     </div>
-  </section>
+  </details>
 
   <!-- Kørende timer -->
-  <section class="card hidden" id="timerCard">
-    <p class="card-title" id="timerTitle">Fyret kører</p>
+  <details class="card hidden" id="timerCard" data-card="timer">
+    <summary id="timerTitle">Fyret kører</summary>
     <div class="countdown" id="countdown">–</div>
     <div class="hint" id="timerInfo" style="margin-bottom:14px">Slukkes automatisk, når nedtællingen rammer nul — også hvis appen er lukket.</div>
     <div class="grid2" id="timerButtons">
@@ -263,21 +264,21 @@
       <button class="btn ghost" id="endForceNow">Afslut nu</button>
       <button class="btn danger" id="stopForceNow">Stop fyret</button>
     </div>
-  </section>
+  </details>
 
   <!-- Manuel styring -->
-  <section class="card">
-    <p class="card-title">Manuel styring</p>
+  <details class="card" data-card="manuel">
+    <summary>Manuel styring</summary>
     <div class="grid2">
       <button class="btn primary" id="manualOn">Tænd fyret</button>
       <button class="btn danger" id="manualOff">Sluk fyret</button>
     </div>
     <div class="hint" id="manualHint">Tænder og slukker uden tidsbegrænsning, så fyret kører, til du slukker det.</div>
-  </section>
+  </details>
 
   <!-- Tænd -->
-  <section class="card" id="startCard">
-    <p class="card-title">Tænd fyret</p>
+  <details class="card" id="startCard" data-card="start">
+    <summary>Tænd fyret</summary>
     <label for="minutes">Antal minutter</label>
     <input type="number" id="minutes" value="60" min="1" max="1440" step="5" inputmode="numeric" />
     <div class="segmented" id="presets">
@@ -288,11 +289,11 @@
     </div>
     <button class="btn primary" id="startBtn">Tænd i <span id="startLabel">60</span> min</button>
     <div class="hint" id="startHint">Tænder kun, når fyret er stoppet.</div>
-  </section>
+  </details>
 
   <!-- Tving fyr i gang -->
-  <section class="card" id="forceCard">
-    <p class="card-title">Tving fyr i gang</p>
+  <details class="card" id="forceCard" data-card="tving">
+    <summary>Tving fyr i gang</summary>
     <label for="forceMinutes">I antal minutter</label>
     <input type="number" id="forceMinutes" value="120" min="1" max="1440" step="15" inputmode="numeric" />
     <div class="segmented" id="forcePresets">
@@ -303,11 +304,11 @@
     </div>
     <button class="btn primary" id="forceBtn">Tving i gang i <span id="forceLabel">120</span> min</button>
     <div class="hint">Tænder fyret med det samme og lader det køre i den valgte tid — også hvis appen er lukket.</div>
-  </section>
+  </details>
 
   <!-- Temp-alarm -->
-  <section class="card">
-    <p class="card-title">Temperaturalarm</p>
+  <details class="card" data-card="temperaturalarm">
+    <summary>Temperaturalarm</summary>
     <label for="tempThreshold">Alarm når kedeltemperaturen er under</label>
     <input type="number" id="tempThreshold" min="20" max="95" step="1" inputmode="numeric" />
     <label for="tempCheck" style="margin-top:12px">Tjek hvert</label>
@@ -324,11 +325,11 @@
     </label>
     <button class="btn ghost" id="saveTemp" style="margin-top:14px">Gem alarm</button>
     <div class="hint">Tjekket kører i baggrunden. Der advares én gang pr. dyk under grænsen.</div>
-  </section>
+  </details>
 
   <!-- Overvågning -->
-  <section class="card">
-    <p class="card-title">Overvågning</p>
+  <details class="card" data-card="overvaagning">
+    <summary>Overvågning</summary>
     <label style="display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;font-weight:600">
       <input type="checkbox" id="watchOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Advar når fyret fejler eller går ud
@@ -342,11 +343,11 @@
     </select>
     <button class="btn ghost" id="saveWatch" style="margin-top:14px">Gem overvågning</button>
     <div class="hint">Tjekker fyret i baggrunden og advarer ved fejl, uventet stop og når start eller stop ikke virkede. Samme tjek samler historikken nedenfor.</div>
-  </section>
+  </details>
 
   <!-- Grafer -->
-  <section class="card">
-    <p class="card-title">Grafer</p>
+  <details class="card" data-card="grafer">
+    <summary>Grafer</summary>
     <label for="chartHours" class="hint" style="margin:0 0 6px">Historik</label>
     <select id="chartHours">
       <option value="1">1 time</option>
@@ -363,11 +364,10 @@
     <div class="hint" id="chartLegend" style="margin-top:8px">Henter grafer fra StokerCloud…</div>
     <div class="hint" id="chartTouchHint" style="margin-top:4px">Tryk eller træk på grafen for at se tid og værdier for alle valgte kurver.</div>
     <div id="chartSeriesList" style="margin-top:6px"></div>
-  </section>
+  </details>
 
   <!-- Fyrindstillinger -->
-  <section class="card">
-    <details id="settingsCard">
+  <details class="card" id="settingsCard" data-card="indstillinger">
       <summary><span>Fyrindstillinger</span><span class="set-unit" id="settingsUpdated" style="margin-left:auto"></span></summary>
       <div class="hint" id="settingsStatus" style="margin-top:0">Henter de værdier fyret står på.</div>
       <div id="settingsList"></div>
@@ -381,11 +381,9 @@
       <div class="hint" id="backupStatus"></div>
       <div class="hidden" id="restoreBox"></div>
     </details>
-  </section>
 
   <!-- Login -->
-  <section class="card">
-    <details>
+  <details class="card" data-card="login">
       <summary>StokerCloud-login</summary>
       <label for="user">Brugernavn</label>
       <input type="text" id="user" autocomplete="off" autocapitalize="none" spellcheck="false"
@@ -396,11 +394,9 @@
       <div class="hint">Gemmes krypteret på denne telefon og kan ikke læses af andre apps.</div>
       <button class="btn ghost" id="logoutBtn" style="margin-top:12px">Log ud og glem oplysningerne</button>
     </details>
-  </section>
 
   <!-- Kalibrering af piller -->
-  <section class="card">
-    <details>
+  <details class="card" data-card="kalibrering">
       <summary>Kalibrering af piller</summary>
       <div id="calIntro">
         <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen trin for trin: den venter på at fyret er stoppet og kølet af, kører sneglen tre gange, regner gennemsnittet af de tre vejninger ud og skriver det selv ind i styringen. <b>Fyret stopper du selv</b> med knappen i trin 1 — guiden slukker ikke af sig selv. Fremgangsmåden er NBE's for Styring 7.</div>
@@ -424,11 +420,27 @@
         <button class="btn danger" id="calAbort" style="margin-top:10px">Afbryd kalibrering</button>
       </div>
     </details>
-  </section>
+
+  <!-- Guide: blæserjustering -->
+  <details class="card" data-card="blaeser">
+    <summary>Guide: justering af blæser</summary>
+    <div class="hint" style="margin-top:0">Rækkefølgen er NBE's egen: sneglens ydelse afvejes <b>først</b>, og derefter justeres luften ved 10 %, 50 % og 100 % ydelse i <b>Menu 10 – Blæser</b> (Blæser lav, midt og høj). Ret et par procent ad gangen, og giv fyret 5–10 minutter til at stabilisere sig, før du ser igen.</div>
+    <ol class="cal-body" style="padding-left:20px;margin:12px 0 0">
+      <li><b>Afvej sneglen først.</b> Er pillemængden forkert, kan luften ikke justeres rigtigt. Brug guiden <b>Kalibrering af piller</b> herover.</li>
+      <li><b>Lås ydelsen.</b> Sæt styringens min. og maks. ydelse ens — 100 %, derefter 50 %, derefter 10 % — og giv fyret 5–15 minutter på hver, så flammen er stabil.</li>
+      <li><b>Se på flammen gennem pejlehullet.</b> Ved 100 % skal den fylde hele ristens bredde, have rødlige spidser og nå hen til den modsatte væg. Ved 50 % skal den være gulig og stå ca. 10 cm ud. Ved 10 % skal den være lille og kort.</li>
+      <li><b>Fed flamme</b> — mørk med sorte spidser, sodet kedel eller mørk røg: der skal <b>mere luft</b>. Sæt Blæser lav, midt eller høj op et par procent, eller skru ned for pillerne.</li>
+      <li><b>Mager flamme</b> — lille, blæsende, som en stjernekaster, lysegrå eller hvid aske og sorte piller i asken: der skal <b>mindre luft</b>. Sæt blæseren et par procent ned.</li>
+      <li><b>Røg og aske er facit.</b> Fyret må ikke ryge, men det skal være tæt på — skel røg fra kondensdamp. God forbrænding giver mørkegrå aske; hvid aske betyder for stort luftoverskud.</li>
+      <li><b>Tjek fotocellen ved 10 %.</b> Flammen skal være stor nok til, at fotocellen ser lys — ellers kommer der fejloptændinger. Er skorstenstrækket stort, kan minimumsydelsen sættes op i stedet.</li>
+      <li><b>Skriv ændringerne ned</b>, én linje pr. justering, så du kan rulle tilbage, hvis asken eller røgen bliver dårligere.</li>
+    </ol>
+    <div class="hint">Kilde: NBE's betjeningsvejledning for Styring 7 (Menu 10 – Blæser) og NBE's udvidede justeringsvejledning. Har fyret iltstyring, retter den selv luften efter, og så skal blæseren normalt ikke justeres i hånden.</div>
+  </details>
 
   <!-- App -->
-  <section class="card">
-    <p class="card-title">App</p>
+  <details class="card" data-card="app">
+    <summary>App</summary>
     <div class="hint" id="appVersion" style="margin-top:0">Version –</div>
     <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
     <div class="hint" id="updateInfo">Der tjekkes automatisk for nye versioner, når appen starter. Du skal kun bekræfte installationen i Android.</div>
@@ -440,13 +452,13 @@
     <button class="btn ghost" id="noticeTest" style="margin-top:12px">Vis besked nu</button>
     <div class="hint" id="noticeInfo">Beskeden viser temperaturen, fyrets tilstand og hvornår værdien blev hentet. Den er stille, kan skyves væk som enhver anden besked og opdateres, når appen henter nye tal.</div>
 
-  </section>
+  </details>
 
   <!-- Hændelser -->
-  <section class="card">
-    <p class="card-title">Hændelser</p>
+  <details class="card" data-card="haendelser">
+    <summary>Hændelser</summary>
     <ul id="events"><li>Ingen endnu.</li></ul>
-  </section>
+  </details>
 
   <footer>Fyrtimer <span id="footerVersion">–</span> &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
@@ -2188,6 +2200,46 @@ $("settingsRefresh").addEventListener("click", async () => {
   button.textContent = "Opdater værdier";
 });
 
+/* --- sammenklappede kort ------------------------------------------------ */
+/* Kortenes åbne/lukkede tilstand gemmes i localStorage, så appen åbner med de
+   samme felter som sidst. Kort uden gemt tilstand følger standarden: kun
+   Status er åben. */
+const CARD_STATE_KEY = "fyrtimer-cards";
+
+function cardStateRead() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CARD_STATE_KEY) || "{}");
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+function cardStateWrite(state) {
+  try {
+    localStorage.setItem(CARD_STATE_KEY, JSON.stringify(state));
+  } catch (err) {
+    // Uden lager huskes det kun, til appen lukkes.
+  }
+}
+
+function cardsRestore() {
+  const saved = cardStateRead();
+  document.querySelectorAll("details.card[data-card]").forEach((card) => {
+    const key = card.getAttribute("data-card");
+    card.open = Object.prototype.hasOwnProperty.call(saved, key)
+      ? !!saved[key]
+      : key === "status";
+    // Lytteren sættes efter gendannelsen, så den ikke skriver standarden ind.
+    card.addEventListener("toggle", () => {
+      const next = cardStateRead();
+      next[key] = card.open;
+      cardStateWrite(next);
+    });
+  });
+}
+
+cardsRestore();
 buildSettings();
 refresh();
 // Status holdes opdateret med et interval StokerCloud kan holde til, og der

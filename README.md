@@ -75,6 +75,15 @@ perioder hvor appen ikke var åben. Der samles intet lokalt.
 på. Hver indstilling har en kort dansk forklaring på hvad den gør, og felter appen ikke
 kan forklare, vises ikke i listen.
 
+**Felterne kan klappes sammen** — hele appen er bygget som sammenklappelige kort. Et
+klik på overskriften åbner eller lukker kortet, og tilstanden huskes, så appen åbner med
+de samme felter som sidst. Første gang er kun **Status** åben.
+
+**Guide: justering af blæser** — en kort guide i NBE's rækkefølge: afvej sneglen først, lås
+derefter ydelsen på 100 %, 50 % og 10 % og justér luften i **Menu 10 – Blæser** (Blæser lav,
+midt og høj) et par procent ad gangen. Guiden beskriver, hvordan flammen skal se ud på de
+tre trin, hvad fed og mager flamme betyder, og hvad askens farve og røgen fortæller.
+
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
 egen fremgangsmåde for Styring 7. Guiden starter først, når du trykker **Start
 kalibrering**, og en **Afbryd kalibrering**-knap stopper forløbet igen — herunder sneglen,
