@@ -54,8 +54,9 @@ fyrets tilstand og hvornår værdien blev hentet. Den bruger de samme loginoplys
 som appen og viser den sidst kendte værdi med det samme, så den aldrig står tom — også
 hvis telefonen er offline. Widgetten opdaterer sig selv hvert 30. minut og hver gang du
 åbner appen. Tryk på opdater-ikonet for at hente en frisk værdi med det samme, og på
-selve widgetten for at åbne appen. Den føjes til hjemmeskærmen som enhver anden widget
-(langt tryk på skrivebordet → Widgets → Fyrtimer).
+selve widgetten for at åbne appen. Knappen **Sæt widget på hjemmeskærmen** under *App*
+lægger den direkte på skrivebordet, så du ikke skal lede i widget-vælgeren; ellers kan
+den føjes som enhver anden widget (langt tryk på skrivebordet → Widgets → Fyrtimer).
 
 **Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge

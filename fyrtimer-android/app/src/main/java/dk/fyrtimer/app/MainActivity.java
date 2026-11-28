@@ -3,6 +3,8 @@ package dk.fyrtimer.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
@@ -267,6 +269,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void updateApp(int id) {
             backgroundOn(updateWorker, id, MainActivity.this::updateApp);
+        }
+
+        @JavascriptInterface
+        public void widget(int id) {
+            // Systemets bekræftelsesboks skal vises oven på appen, saa den
+            // startes fra UI-traaden og svarer med det samme.
+            runOnUiThread(() -> emit(id, pinWidget()));
         }
 
         @JavascriptInterface
@@ -764,6 +773,38 @@ public class MainActivity extends Activity {
         out.put("ok", true);
         out.put("value", value);
         return out;
+    }
+
+    /**
+     * Beder Android om at sætte temperatur-widgetten på hjemmeskærmen. Systemet
+     * viser selv en bekræftelse, hvor widgetten kan flyttes på plads, så man
+     * ikke skal finde den i skrivebordets widget-vælger.
+     */
+    private JSONObject pinWidget() {
+        String manual = "Langt tryk på skrivebordet → Widgets → Fyrtimer.";
+        JSONObject out = new JSONObject();
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                out.put("ok", true);
+                out.put("message", "Denne Android-version kan ikke sætte widgetten direkte. " + manual);
+                return out;
+            }
+            AppWidgetManager manager = AppWidgetManager.getInstance(this);
+            if (!manager.isRequestPinAppWidgetSupported()) {
+                out.put("ok", true);
+                out.put("message", "Skrivebordet kan ikke sætte widgetten direkte. " + manual);
+                return out;
+            }
+            boolean asked = manager.requestPinAppWidget(
+                    new ComponentName(this, TempWidget.class), null, null);
+            out.put("ok", true);
+            out.put("message", asked
+                    ? "Bekræft med “Tilføj” i boksen på skrivebordet."
+                    : "Skrivebordet afviste widgetten. " + manual);
+            return out;
+        } catch (Exception exc) {
+            return failure(message(exc));
+        }
     }
 
     private JSONObject saveConfig(String user, String password) {

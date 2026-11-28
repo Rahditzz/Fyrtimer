@@ -426,6 +426,8 @@
     <div class="hint" id="appVersion" style="margin-top:0">Version –</div>
     <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
     <div class="hint" id="updateInfo">Der tjekkes automatisk for nye versioner, når appen starter. Du skal kun bekræfte installationen i Android.</div>
+    <button class="btn ghost" id="widgetBtn" style="margin-top:12px">Sæt widget på hjemmeskærmen</button>
+    <div class="hint" id="widgetInfo">Viser fyrets temperatur direkte på skrivebordet. Android spørger selv, om widgetten må lægges der.</div>
 
   </section>
 
@@ -435,7 +437,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.12 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer <span id="footerVersion">–</span> &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -680,8 +682,9 @@ function render(status) {
 
   setError(status.error || timer.last_error || null);
 
-  $("appVersion").textContent = "Version "
-    + ((status.config && status.config.version) || "?");
+  const version = (status.config && status.config.version) || "?";
+  $("appVersion").textContent = "Version " + version;
+  $("footerVersion").textContent = version;
 
   if (status.config && status.config.user && !userPrefilled) {
     $("user").value = status.config.user;
@@ -2029,6 +2032,20 @@ $("updateBannerBtn").addEventListener("click", async () => {
     $("updateBannerText").textContent = result.message;
     setError(null);
   }
+});
+
+$("widgetBtn").addEventListener("click", async () => {
+  const button = $("widgetBtn");
+  const info = $("widgetInfo");
+  button.disabled = true;
+  const result = await call("widget");
+  button.disabled = false;
+  if (!result || result.error) {
+    info.textContent = (result && result.error)
+      || "Kunne ikke sætte widgetten på skrivebordet.";
+    return;
+  }
+  info.textContent = result.message || "Widgetten er sat på skrivebordet.";
 });
 
 $("updateBtn").addEventListener("click", async () => {
