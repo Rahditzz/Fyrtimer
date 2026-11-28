@@ -126,11 +126,16 @@
   </div>
 
   <section class="card">
-    <div class="row"><span class="k">Fyr</span><span class="v" id="stateText">–</span></div>
+    <div class="row"><span class="k">Driftsstatus</span><span class="v" id="stateText">–</span></div>
     <div class="row"><span class="k">Kedeltemperatur</span><span class="v" id="boilerTemp">–</span></div>
-    <div class="row"><span class="k">Ønsket temperatur</span><span class="v" id="boilerWanted">–</span></div>
+    <div class="row"><span class="k">Ønsket kedeltemperatur</span><span class="v" id="boilerWanted">–</span></div>
+    <div class="row"><span class="k">Røgtemperatur</span><span class="v" id="flueTemp">–</span></div>
+    <div class="row"><span class="k">Ilt</span><span class="v" id="oxygen">–</span></div>
+    <div class="row"><span class="k">Pumpe</span><span class="v" id="pump">–</span></div>
     <div class="row"><span class="k">Effekt</span><span class="v" id="output">–</span></div>
     <div class="row"><span class="k">Magasin</span><span class="v" id="hopper">–</span></div>
+    <div class="row"><span class="k">Forbrug sidste 24 t</span><span class="v" id="hopper24">–</span></div>
+    <div class="row"><span class="k">Udetemperatur</span><span class="v" id="outdoor">–</span></div>
   </section>
 
   <section class="card hidden" id="timerCard">
@@ -195,10 +200,10 @@
         <button class="ghost" id="sendWantedBoiler">Send</button>
       </div>
       <label style="margin-top:16px">Frit felt til styringen</label>
-      <input type="text" id="fieldName" placeholder="feltnavn, fx -wantedboilertemp" />
+      <input type="text" id="fieldName" placeholder="fx boiler.temp eller misc.start" />
       <input type="text" id="fieldValue" placeholder="værdi, fx 70" style="margin-top:8px" />
       <button class="ghost" id="sendField" style="margin-top:10px">Send til fyret</button>
-      <div class="hint">Feltnavne kan slås op i rå controllerdata nedenfor. Ukendte navne afvises af StokerCloud.</div>
+      <div class="hint">Navne med punktum sendes som menu-indstilling (fx boiler.temp), andre som kommando. Ukendte navne afvises af StokerCloud.</div>
       <button class="ghost" id="rawBtn" style="margin-top:12px">Vis rå controllerdata</button>
       <pre class="hidden" id="rawOut"></pre>
     </details>
@@ -311,20 +316,34 @@ function render(status) {
   const running = controller ? controller.running : null;
 
   if (controller) {
-    setPill(running, running ? "I drift" : "Stoppet");
-    $("stateText").textContent = running ? "Tændt" : "Slukket";
-    $("boilerTemp").textContent = num(controller.boiler_temp, "°C");
+    setPill(running === true, running === true ? "I drift" : (running === false ? "Stoppet" : "Ukendt"));
+
+    const rawCode = controller.state_code || "";
+    const unknown = rawCode && controller.state === rawCode;
+    $("stateText").textContent = unknown
+      ? "Ukendt (" + rawCode + ")"
+      : (controller.state || (running ? "Tændt" : "Slukket"));
+
+    $("boilerTemp").textContent = num(controller.boiler_temp, "°C", 1);
     $("boilerWanted").textContent = num(controller.boiler_temp_wanted, "°C");
+    $("flueTemp").textContent = num(controller.flue_temp, "°C");
+    $("oxygen").textContent = num(controller.oxygen, "%", 1);
+    $("pump").textContent = (controller.pump === null || controller.pump === undefined)
+      ? "–" : String(controller.pump);
     $("output").textContent = (controller.output_pct === null || controller.output_pct === undefined)
       ? "–"
       : num(controller.output_kw, "kW", 1) + " (" + num(controller.output_pct, "%") + ")";
     $("hopper").textContent = num(controller.hopper, "kg", 1);
+    $("hopper24").textContent = num(controller.hopper_consumption_24h, "kg", 1);
+    $("outdoor").textContent = num(controller.outdoor_temp, "°C", 1);
+
     if (controller.state) {
       $("device").textContent = "Blackstar · Styring v7 · " + controller.state;
     }
   } else {
     setPill(null, configured ? "Ingen kontakt" : "Ikke sat op");
-    ["stateText", "boilerTemp", "boilerWanted", "output", "hopper"].forEach((id) => {
+    ["stateText", "boilerTemp", "boilerWanted", "flueTemp", "oxygen", "pump",
+     "output", "hopper", "hopper24", "outdoor"].forEach((id) => {
       $(id).textContent = "–";
     });
   }
@@ -453,7 +472,7 @@ $("sendWantedBoiler").addEventListener("click", async () => {
   const value = String($("wantedBoiler").value).trim();
   if (!value) { setError("Skriv en temperatur."); return; }
   if (!confirm("Send ønsket kedeltemperatur = " + value + " °C til fyret?")) return;
-  const result = await call("setValue", "-wantedboilertemp", value);
+  const result = await call("setValue", "boiler.temp", value);
   if (result.error) setError(result.error); else setError(null);
   wantedPrefilled = false;
   await refresh();

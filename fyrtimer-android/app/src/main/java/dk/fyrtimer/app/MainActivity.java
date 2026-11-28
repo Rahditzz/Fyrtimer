@@ -299,7 +299,12 @@ public class MainActivity extends Activity {
             return failure("S\u00e6t StokerCloud-brugernavn op f\u00f8rst");
         }
         String text = value == null ? "" : value.trim();
-        Stoker.setValue(field, text, TimerStore.user(this), TimerStore.password(this));
+        // Navne med punktum er menu-indstillinger, fx boiler.temp; resten er kommandoer.
+        if (field.contains(".")) {
+            Stoker.setMenuValue(field, text, TimerStore.user(this), TimerStore.password(this));
+        } else {
+            Stoker.setValue(field, text, TimerStore.user(this), TimerStore.password(this));
+        }
         TimerStore.addEvent(this, "Sendte " + field + " = " + text);
         return status();
     }

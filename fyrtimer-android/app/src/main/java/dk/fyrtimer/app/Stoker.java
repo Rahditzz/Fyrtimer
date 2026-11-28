@@ -24,6 +24,16 @@ final class Stoker {
 
     private static final String BASE = "https://stokercloud.dk/v2/dataout2/";
 
+    /**
+     * Hvilke skaermdele controllerdata2.php skal returnere. Uden den kommer
+     * kun et lille standardudsnit med, og saa mangler fx roegtemperatur og ilt.
+     */
+    private static final String SCREEN =
+            "b1,3,b2,5,b3,4,b4,6,b5,12,b6,14,b7,15,b8,16,b9,9,b10,0,"
+            + "d1,3,d2,4,d3,0,d4,0,d5,0,d6,0,d7,0,d8,0,d9,0,d10,0,"
+            + "h1,2,h2,3,h3,4,h4,7,h5,8,h6,0,h7,0,h8,0,h9,0,h10,0,"
+            + "w1,2,w2,3,w3,9,w4,7,w5,4";
+
     private static String token;
     private static String tokenUser;
 
@@ -83,13 +93,26 @@ final class Stoker {
         setValue("misc.stop", "1", user, password);
     }
 
-    /** Sender en vilkårlig værdi til styringen, fx en ønsket temperatur. */
+    /** Sender en kommando som misc.start / misc.stop. */
     static void setValue(String name, String value, String user, String password) throws StokerException {
-        String last = name + " blev afvist af StokerCloud";
+        write("name=" + enc(name), name, value, user, password);
+    }
+
+    /**
+     * Sender en menu-baseret indstilling, fx "boiler.temp". StokerCloud forventer
+     * baade menu og name i query'en for de indstillinger der ligger under en menu.
+     */
+    static void setMenuValue(String menu, String value, String user, String password) throws StokerException {
+        write("menu=" + enc(menu) + "&name=" + enc(menu), menu, value, user, password);
+    }
+
+    private static void write(String queryPart, String label, String value,
+                              String user, String password) throws StokerException {
+        String last = label + " blev afvist af StokerCloud";
         for (int attempt = 0; attempt < 2; attempt++) {
             String current = ensureToken(user, password);
             String body = post("updatevalue.php",
-                    "name=" + enc(name) + "&token=" + enc(current),
+                    queryPart + "&token=" + enc(current),
                     "value=" + enc(value));
             JSONObject data = parse(body);
             if (data != null && "error".equals(data.optString("status"))) {
@@ -110,7 +133,7 @@ final class Stoker {
         String last = "Kaldet blev afvist af StokerCloud";
         for (int attempt = 0; attempt < 2; attempt++) {
             String current = ensureToken(user, password);
-            String body = get(path, "token=" + enc(current));
+            String body = get(path, "screen=" + enc(SCREEN) + "&token=" + enc(current));
             JSONObject data = parse(body);
             if (data != null && "error".equals(data.optString("status"))) {
                 String message = data.optString("message", "");
