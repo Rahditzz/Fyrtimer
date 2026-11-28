@@ -339,11 +339,6 @@
     <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
     <div class="hint" id="updateInfo">Der tjekkes automatisk for nye versioner, når appen starter. Du skal kun bekræfte installationen i Android.</div>
 
-    <label for="githubToken" style="margin-top:14px">GitHub-token (kun hvis repoet er privat)</label>
-    <input type="password" id="githubToken" placeholder="Tomt felt = offentligt link"
-           autocomplete="off" autocapitalize="off" spellcheck="false" />
-    <button class="btn ghost" id="saveToken" style="margin-top:10px">Gem token</button>
-    <div class="hint" id="tokenInfo">Et token med læseadgang gør, at opdateringen også virker fra et privat repo.</div>
   </section>
 
   <!-- Hændelser -->
@@ -352,7 +347,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.1 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.2 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1012,24 +1007,6 @@ $("updateBannerBtn").addEventListener("click", async () => {
     $("updateBannerText").textContent = result.message;
     setError(null);
   }
-});
-
-$("saveToken").addEventListener("click", async () => {
-  const button = $("saveToken");
-  const info = $("tokenInfo");
-  button.disabled = true;
-  info.textContent = "Gemmer…";
-  const result = await call("saveGithubToken", $("githubToken").value.trim());
-  button.disabled = false;
-  if (result && result.error) {
-    info.textContent = result.error;
-    setError(result.error);
-    return;
-  }
-  $("githubToken").value = "";
-  info.textContent = result.config && result.config.github_token
-    ? "Token er gemt – opdateringen henter nu fra det private repo."
-    : "Token er fjernet – opdateringen bruger det offentlige link.";
 });
 
 $("updateBtn").addEventListener("click", async () => {

@@ -125,15 +125,6 @@ final class TimerStore {
                 .apply();
     }
 
-    /** GitHub-token til at hente opdateringer fra et privat repo. */
-    static String githubToken(Context context) {
-        return prefs(context).getString("github_token", "");
-    }
-
-    static void setGithubToken(Context context, String token) {
-        prefs(context).edit().putString("github_token", token == null ? "" : token.trim()).apply();
-    }
-
     static void setLastError(Context context, String message) {
         prefs(context).edit().putString("last_error", message == null ? "" : message).apply();
     }
