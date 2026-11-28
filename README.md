@@ -59,6 +59,13 @@ på. Hver indstilling har en kort dansk forklaring på hvad den gør, og felter 
 kan forklare, vises ikke i listen. *Vis rå indstillingsdata* viser alt hvad fyret melder,
 hvis du savner et felt.
 
+**Kalibrering af piller** — en guidet hjælp til afvejning af sneglen, efter NBE's egen
+fremgangsmåde for Styring 7. Guiden går gennem seks trin: gør klar, fyld sneglen med
+*Tvangskør Ekstern Snegl*, start *Afvejning* i Menu 10 og brug appens 6-minutters
+nedtælling, vej pillerne og skriv gram i guiden, der regner om til g/time, og skriv så
+vægten ind under *Snegl Ydelse/6 minutter*. Afvejningerne gemmes i en lille log i appen,
+så du kan se vægten over tid — NBE anbefaler at gentage afvejningen efter 7 dage.
+
 **Backup af indstillingerne** — *Gem backup* skriver alle fyrets indstillinger til en
 JSON-fil, du selv bestemmer hvor skal ligge (telefonens filvælger, ingen tilladelser
 nødvendige). *Indlæs backup* læser filen, viser forskellene mod fyrets nuværende værdier,

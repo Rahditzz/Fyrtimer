@@ -60,6 +60,18 @@
   .chart-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
   .chart-row i { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
   .chart-row span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .cal-dots { display: flex; gap: 6px; margin: 12px 0 14px; }
+  .cal-dots i { flex: 1 1 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .cal-dots i.on { background: var(--accent); }
+  .cal-clock {
+    font-size: 38px; font-weight: 700; text-align: center;
+    font-variant-numeric: tabular-nums; margin: 8px 0 12px;
+  }
+  .cal-body ol { margin: 6px 0 0; padding-left: 20px; }
+  .cal-body li { margin-bottom: 9px; font-size: 14px; line-height: 1.45; }
+  .cal-body b { color: #dde7f1; font-weight: 650; }
+  .cal-log { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
   .status-time {
     margin-left: auto; flex: none; font-size: 11.5px; color: var(--muted);
     white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -359,6 +371,21 @@
     </details>
   </section>
 
+  <!-- Kalibrering af piller -->
+  <section class="card">
+    <details>
+      <summary>Kalibrering af piller</summary>
+      <div class="hint" style="margin-top:10px">Guiden følger NBE's egen fremgangsmåde for Styring 7: afvejning af sneglen over 6 minutter, så fyret ved hvor meget pillerne vejer.</div>
+      <div class="cal-dots" id="calDots"></div>
+      <p class="set-group" id="calTitle">Trin 1</p>
+      <div class="cal-body" id="calBody"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+        <button class="btn ghost" id="calPrev">Tilbage</button>
+        <button class="btn primary" id="calNext">Næste</button>
+      </div>
+    </details>
+  </section>
+
   <!-- App -->
   <section class="card">
     <p class="card-title">App</p>
@@ -374,7 +401,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.9 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.0 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -783,6 +810,220 @@ async function refresh() {
   render(await call("status"));
   ensureSettings(false);
 }
+
+/* --- guidet kalibrering af piller -------------------------------------- */
+/* Fremgangsmaade fra NBE's manual for Styring 7: Menu 10 - Snegle, afvejning
+   i 6 minutter, resultatet ind i "Snegl Ydelse/6 minutter", gentages efter 7 dage. */
+const CAL_STEPS = [
+  {
+    title: "Gør klar",
+    body: "<ol>"
+      + "<li>Sæt en spand eller en pose under sneglens udløb, så du kan veje pillerne bagefter.</li>"
+      + "<li>Sluk fyret på styringen, hvis det kører eller er ved at tænde op.</li>"
+      + "<li>Brug en køkkenvægt, der kan tåle mindst 2 kg, og stil den på et fast underlag.</li>"
+      + "<li>Er der meget smuld i siloen, så tøm den. Smuld giver mindre og mere ujævn dosering.</li>"
+      + "</ol>"
+  },
+  {
+    title: "Fyld sneglen",
+    body: "<ol>"
+      + "<li>På styringen: <b>Menu 10 – Snegle → Tvangskør Ekstern Snegl</b>.</li>"
+      + "<li>Kør, til der kommer piller ud i spanden.</li>"
+      + "<li>Første gang: kør ca. 15 minutter ekstra ud og smid dem væk, så sneglen er helt fyldt.</li>"
+      + "</ol>"
+  },
+  {
+    title: "6 minutters afvejning",
+    body: "<ol>"
+      + "<li>Tøm spanden og sæt den under udløbet igen.</li>"
+      + "<li>På styringen: <b>Menu 10 – Snegle → Afvejning</b>. Den kører sneglen i 6 minutter.</li>"
+      + "<li>Tryk Start her samtidig, så tæller appen ned sammen med styringen.</li>"
+      + "</ol>"
+      + '<div class="cal-clock" id="calClock">06:00</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+      + '<button class="btn ghost" id="calTimerBtn">Start</button>'
+      + '<button class="btn ghost" id="calTimerReset">Nulstil</button>'
+      + "</div>"
+  },
+  {
+    title: "Vej pillerne",
+    body: "<ol>"
+      + "<li>Vej pillerne fra spanden på køkkenvægten.</li>"
+      + "<li>Skriv vægten herunder i gram.</li>"
+      + "</ol>"
+      + '<label for="calGrams" style="margin-top:12px">Vægt i gram</label>'
+      + '<input type="text" inputmode="numeric" id="calGrams" placeholder="fx 640" />'
+      + '<div class="hint" id="calResult"></div>'
+  },
+  {
+    title: "Skriv vægten i styringen",
+    body: "<ol>"
+      + "<li>På styringen: <b>Menu 10 – Snegle → Snegl Ydelse/6 minutter</b>. Skriv vægten fra trin 4.</li>"
+      + "<li>Kontrollér at <b>Ydelse ved 100% effekt</b> passer til brænderens størrelse.</li>"
+      + "<li>Sæt <b>Ydelse ved 10% effekt</b> til ca. 10–15 % af den nominelle ydelse (16 kW → 2,0–2,5 kW).</li>"
+      + "<li>Kig på flammen: ser den mager eller fed ud, justeres blæseren i <b>Menu 9 – Blæser</b>.</li>"
+      + "</ol>"
+      + '<button class="btn primary" id="calSave" style="margin-top:12px">Gem afvejningen i loggen</button>'
+      + '<div class="hint" id="calSaveInfo"></div>'
+      + '<div class="cal-log" id="calLog"></div>'
+  },
+  {
+    title: "Følg op",
+    body: "<ol>"
+      + "<li>Gentag afvejningen efter <b>7 dage</b> – NBE anbefaler det, fordi pillerne falder til i sneglen.</li>"
+      + "<li>Skifter du pillemærke eller -størrelse, så afvej igen.</li>"
+      + "<li>Brug loggen herunder til at se, hvordan vægten ændrer sig over tid.</li>"
+      + "</ol>"
+      + '<div class="cal-log" id="calLog"></div>'
+  }
+];
+
+let calStep = 0;
+let calGrams = 0;
+let calLeft = 360;
+let calHandle = null;
+
+function calClockText(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+
+function calPaintClock() {
+  const clock = $("calClock");
+  if (!clock) return;
+  clock.textContent = calLeft > 0 ? calClockText(calLeft) : "Tid – vej pillerne";
+  const button = $("calTimerBtn");
+  if (button) button.textContent = calHandle ? "Stop" : (calLeft < 360 ? "Fortsæt" : "Start");
+}
+
+function calToggleTimer() {
+  if (calHandle) {
+    clearInterval(calHandle);
+    calHandle = null;
+    calPaintClock();
+    return;
+  }
+  if (calLeft <= 0) return;
+  calHandle = setInterval(() => {
+    calLeft -= 1;
+    if (calLeft <= 0) {
+      clearInterval(calHandle);
+      calHandle = null;
+    }
+    calPaintClock();
+  }, 1000);
+  calPaintClock();
+}
+
+function calResetTimer() {
+  if (calHandle) {
+    clearInterval(calHandle);
+    calHandle = null;
+  }
+  calLeft = 360;
+  calPaintClock();
+}
+
+function calWeighings() {
+  try {
+    const list = JSON.parse(localStorage.getItem("fyrtimer-weighings") || "[]");
+    return Array.isArray(list) ? list : [];
+  } catch (err) {
+    return [];
+  }
+}
+
+function calPaintLog() {
+  const list = calWeighings();
+  const text = list.length
+    ? list.slice(0, 8).map((item) => {
+      const day = new Date(item.at).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const kg = (Number(item.grams) / 100).toFixed(1).replace(".", ",");
+      return day + " · " + item.grams + " g · " + kg + " kg/time";
+    }).join("<br>")
+    : "Ingen afvejninger gemt endnu.";
+  ["calLog"].forEach((id) => {
+    const box = $(id);
+    if (box) box.innerHTML = text;
+  });
+}
+
+function calUpdateResult() {
+  const input = $("calGrams");
+  if (!input) return;
+  const raw = String(input.value).replace(",", ".").replace(/[^0-9.]/g, "");
+  const grams = Number(raw);
+  calGrams = isFinite(grams) && grams > 0 ? Math.round(grams) : 0;
+  const result = $("calResult");
+  if (!result) return;
+  if (!calGrams) {
+    result.textContent = "Skriv vægten i gram, når du har vejet pillerne.";
+    return;
+  }
+  const perMinute = Math.round(calGrams / 6);
+  const perHour = (calGrams / 100).toFixed(1).replace(".", ",");
+  result.textContent = calGrams + " g på 6 min = " + perMinute + " g pr. minut = "
+    + perHour + " kg i timen."
+    + (calGrams < 200 || calGrams > 2500
+      ? " Det lyder uden for det normale – tjek at spanden var tom, og at sneglen var fyldt."
+      : "");
+}
+
+function calSaveWeighing() {
+  if (!calGrams) {
+    $("calSaveInfo").textContent = "Skriv vægten på trin 4 først.";
+    return;
+  }
+  const list = calWeighings();
+  list.unshift({ at: new Date().toISOString(), grams: calGrams });
+  try {
+    localStorage.setItem("fyrtimer-weighings", JSON.stringify(list.slice(0, 30)));
+  } catch (err) {
+    $("calSaveInfo").textContent = "Kunne ikke gemme afvejningen.";
+    return;
+  }
+  $("calSaveInfo").textContent = "Gemt: " + calGrams + " g den "
+    + new Date().toLocaleDateString("da-DK") + ".";
+  calPaintLog();
+}
+
+function renderCalibration() {
+  const step = CAL_STEPS[calStep];
+  $("calTitle").textContent = "Trin " + (calStep + 1) + " af " + CAL_STEPS.length + " – " + step.title;
+  $("calBody").innerHTML = step.body;
+  $("calDots").innerHTML = CAL_STEPS.map((_, index) =>
+    '<i class="' + (index <= calStep ? "on" : "") + '"></i>').join("");
+  $("calPrev").disabled = calStep === 0;
+  $("calNext").textContent = calStep === CAL_STEPS.length - 1 ? "Forfra" : "Næste";
+
+  const timerButton = $("calTimerBtn");
+  if (timerButton) {
+    timerButton.addEventListener("click", calToggleTimer);
+    $("calTimerReset").addEventListener("click", calResetTimer);
+    calPaintClock();
+  }
+  const grams = $("calGrams");
+  if (grams) {
+    grams.value = calGrams ? String(calGrams) : "";
+    grams.addEventListener("input", calUpdateResult);
+    calUpdateResult();
+  }
+  const save = $("calSave");
+  if (save) save.addEventListener("click", calSaveWeighing);
+  calPaintLog();
+}
+
+$("calPrev").addEventListener("click", () => {
+  if (calStep === 0) return;
+  calStep -= 1;
+  renderCalibration();
+});
+
+$("calNext").addEventListener("click", () => {
+  calStep = calStep === CAL_STEPS.length - 1 ? 0 : calStep + 1;
+  renderCalibration();
+});
 
 /* --- backup af fyrindstillingerne -------------------------------------- */
 let pendingBackup = null;
@@ -1292,6 +1533,7 @@ refresh();
 setInterval(refresh, 25000);
 setTimeout(checkForUpdate, 1500);
 loadCharts(chartHours);
+renderCalibration();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });
