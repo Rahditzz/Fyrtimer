@@ -121,6 +121,16 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void force(int id, int minutes, String diff) {
+            background(id, () -> startForce(minutes, diff));
+        }
+
+        @JavascriptInterface
+        public void endForce(int id, boolean alsoStop) {
+            background(id, () -> finishForce(alsoStop));
+        }
+
+        @JavascriptInterface
         public void save(int id, String user, String password) {
             background(id, () -> saveConfig(user, password));
         }
@@ -274,6 +284,10 @@ public class MainActivity extends Activity {
         if (!TimerStore.configured(this)) {
             return failure("Sæt StokerCloud-brugernavn op først");
         }
+        if (TimerStore.forceMode(this)) {
+            // Manuel stop under en tving-tilstand: sæt differensen tilbage først.
+            return finishForce(true);
+        }
         Stoker.stop(TimerStore.user(this), TimerStore.password(this));
         boolean hadTimer = TimerStore.stopAt(this) > 0;
         TimerStore.clearTimer(this);
@@ -285,10 +299,87 @@ public class MainActivity extends Activity {
     }
 
     private JSONObject cancelTimer() {
+        if (TimerStore.forceMode(this)) {
+            // Ellers ville den forhøjede differens blive stående på fyret.
+            try {
+                return finishForce(false);
+            } catch (Exception exc) {
+                return failure(message(exc));
+            }
+        }
         TimerStore.clearTimer(this);
         AlarmScheduler.cancel(this);
         TimerStore.addEvent(this, "Timeren er annulleret - fyret kører videre");
         return timerResult();
+    }
+
+    /**
+     * Tving fyret i gang: differens under sættes op, så fyret starter under
+     * setpunktet, og fyret tændes hvis det står stille. Den oprindelige værdi
+     * gemmes og sættes tilbage af alarmen, når tiden er gået.
+     */
+    private JSONObject startForce(int minutes, String diffValue) throws Exception {
+        int selected = Math.min(1440, Math.max(1, minutes));
+        String forced = diffValue == null ? "" : diffValue.trim();
+        if (!TimerStore.configured(this)) {
+            return failure("Sæt StokerCloud-brugernavn op først");
+        }
+        if (forced.isEmpty()) {
+            return failure("Skriv en differens under");
+        }
+        if (TimerStore.stopAt(this) > 0) {
+            return failure("Der kører allerede en timer");
+        }
+
+        String user = TimerStore.user(this);
+        String password = TimerStore.password(this);
+        String original = Stoker.settingValue("boiler", "boiler.diff_under", user, password);
+        if (original.isEmpty()) {
+            return failure("Kunne ikke læse fyrets nuværende differens under");
+        }
+        Stoker.setMenuValue("boiler.diff_under", forced, user, password);
+
+        boolean started = false;
+        try {
+            JSONObject controller = Controller.parse(Stoker.controllerData(user, password));
+            if (!controller.optBoolean("running", false)) {
+                Stoker.start(user, password);
+                started = true;
+            }
+        } catch (Exception ignored) {
+            // Fyret er allerede tvunget i gang - en statusfejl må ikke blokere.
+        }
+
+        long now = System.currentTimeMillis();
+        long stopAt = now + selected * 60000L;
+        TimerStore.saveForce(this, now, stopAt, selected, original, forced);
+        AlarmScheduler.schedule(this, stopAt);
+        TimerStore.addEvent(this, "Tvang fyret i gang i " + selected + " min: differens under "
+                + forced + " °C" + (started ? ", fyret blev tændt" : "")
+                + " (oprindelig " + original + " °C)");
+        Notify.show(this, "Tving-tilstand startet",
+                "Differens under = " + forced + " °C i " + selected + " min.");
+        return status();
+    }
+
+    /** Afslutter tving-tilstanden med det samme og sætter differensen tilbage. */
+    private JSONObject finishForce(boolean alsoStop) throws Exception {
+        String original = TimerStore.forceOriginal(this);
+        String user = TimerStore.user(this);
+        String password = TimerStore.password(this);
+        if (!original.isEmpty()) {
+            Stoker.setMenuValue("boiler.diff_under", original, user, password);
+        }
+        if (alsoStop) {
+            Stoker.stop(user, password);
+        }
+        TimerStore.clearTimer(this);
+        AlarmScheduler.cancel(this);
+        TimerStore.addEvent(this, alsoStop
+                ? "Tving-tilstand afsluttet: differens under tilbage til " + original
+                    + " °C og fyret stoppet"
+                : "Tving-tilstand afsluttet: differens under tilbage til " + original + " °C");
+        return status();
     }
 
     private JSONObject saveConfig(String user, String password) {

@@ -197,12 +197,16 @@
 
   <!-- Kørende timer -->
   <section class="card hidden" id="timerCard">
-    <p class="card-title">Fyret kører</p>
+    <p class="card-title" id="timerTitle">Fyret kører</p>
     <div class="countdown" id="countdown">–</div>
-    <div class="hint" style="margin-bottom:14px">Slukkes automatisk, når nedtællingen rammer nul — også hvis appen er lukket.</div>
-    <div class="grid2">
+    <div class="hint" id="timerInfo" style="margin-bottom:14px">Slukkes automatisk, når nedtællingen rammer nul — også hvis appen er lukket.</div>
+    <div class="grid2" id="timerButtons">
       <button class="btn danger" id="stopNow">Stop nu</button>
       <button class="btn ghost" id="cancelTimer">Lad den køre</button>
+    </div>
+    <div class="grid2 hidden" id="forceButtons">
+      <button class="btn ghost" id="endForceNow">Afslut nu</button>
+      <button class="btn danger" id="stopForceNow">Stop fyret</button>
     </div>
   </section>
 
@@ -219,6 +223,23 @@
     </div>
     <button class="btn primary" id="startBtn">Tænd i <span id="startLabel">60</span> min</button>
     <div class="hint" id="startHint">Tænder kun, når fyret er stoppet.</div>
+  </section>
+
+  <!-- Tving fyr i gang -->
+  <section class="card" id="forceCard">
+    <p class="card-title">Tving fyr i gang</p>
+    <label for="forceDiff">Differens under sættes til</label>
+    <input type="number" id="forceDiff" value="40" min="0" max="120" step="1" inputmode="numeric" />
+    <label for="forceMinutes" style="margin-top:12px">I antal minutter</label>
+    <input type="number" id="forceMinutes" value="120" min="1" max="1440" step="15" inputmode="numeric" />
+    <div class="segmented" id="forcePresets">
+      <button data-min="60">1 t</button>
+      <button data-min="120">2 t</button>
+      <button data-min="240">4 t</button>
+      <button data-min="480">8 t</button>
+    </div>
+    <button class="btn primary" id="forceBtn">Tving i gang i <span id="forceLabel">120</span> min</button>
+    <div class="hint" id="forceOriginal">Tænder fyret, hvis det står stille, og sætter differensen tilbage bagefter.</div>
   </section>
 
   <!-- Temp-alarm -->
@@ -275,7 +296,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 1.3 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 1.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -463,13 +484,23 @@ function render(status) {
   }
 
   if (timer.active) {
+    const force = timer.mode === "force";
     $("timerCard").classList.remove("hidden");
     $("startCard").classList.add("hidden");
+    $("forceCard").classList.add("hidden");
+    $("timerTitle").textContent = force ? "Tving-tilstand" : "Fyret kører";
+    $("timerInfo").textContent = force
+      ? "Differens under er " + timer.diff_value + " °C og sættes tilbage til "
+        + timer.diff_original + " °C, når tiden er gået — også hvis appen er lukket."
+      : "Slukkes automatisk, når nedtællingen rammer nul — også hvis appen er lukket.";
+    $("timerButtons").classList.toggle("hidden", force);
+    $("forceButtons").classList.toggle("hidden", !force);
     startTicking();
     renderCountdown();
   } else {
     $("timerCard").classList.add("hidden");
     $("startCard").classList.remove("hidden");
+    $("forceCard").classList.remove("hidden");
     $("countdown").textContent = "–";
   }
 
@@ -491,6 +522,8 @@ function render(status) {
     $("user").value = status.config.user;
     userPrefilled = true;
   }
+
+  renderForceHint();
 
   const events = timer.events || [];
   $("events").innerHTML = events.length
@@ -623,6 +656,14 @@ async function refresh() {
   ensureSettings(false);
 }
 
+function renderForceHint() {
+  const current = currentValue("boiler.diff_under");
+  const known = current !== null && current !== undefined && String(current) !== "";
+  $("forceOriginal").textContent = known
+    ? "Nuværende differens under: " + current + " °C. Den sættes tilbage, når tiden er gået."
+    : "Tænder fyret, hvis det står stille, og sætter differensen tilbage bagefter.";
+}
+
 /* --- knapper ---------------------------------------------------------- */
 $("minutes").addEventListener("input", () => {
   $("startLabel").textContent = $("minutes").value || "?";
@@ -645,6 +686,49 @@ $("startBtn").addEventListener("click", async () => {
   const result = await call("start", minutes);
   if (result.error) setError(result.error);
   await refresh();
+});
+
+$("forceMinutes").addEventListener("input", () => {
+  $("forceLabel").textContent = $("forceMinutes").value || "?";
+  document.querySelectorAll("#forcePresets button").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.min) === Number($("forceMinutes").value));
+  });
+});
+
+$("forcePresets").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  $("forceMinutes").value = button.dataset.min;
+  $("forceMinutes").dispatchEvent(new Event("input"));
+});
+
+$("forceBtn").addEventListener("click", async () => {
+  const minutes = Number($("forceMinutes").value);
+  const diff = String($("forceDiff").value).trim();
+  if (!minutes || minutes < 1) { setError("Vælg et antal minutter."); return; }
+  if (diff === "") { setError("Skriv en differens under."); return; }
+  if (!confirm("Tving fyret i gang i " + minutes + " min med differens under = " + diff + " °C?")) return;
+  $("forceBtn").disabled = true;
+  const result = await call("force", minutes, diff);
+  if (result.error) setError(result.error);
+  await refresh();
+  ensureSettings(true);
+});
+
+$("endForceNow").addEventListener("click", async () => {
+  if (!confirm("Afslut tving-tilstanden nu og sæt differens under tilbage?")) return;
+  const result = await call("endForce", false);
+  if (result.error) setError(result.error);
+  await refresh();
+  ensureSettings(true);
+});
+
+$("stopForceNow").addEventListener("click", async () => {
+  if (!confirm("Stop fyret nu og sæt differens under tilbage?")) return;
+  const result = await call("endForce", true);
+  if (result.error) setError(result.error);
+  await refresh();
+  ensureSettings(true);
 });
 
 $("stopNow").addEventListener("click", async () => {

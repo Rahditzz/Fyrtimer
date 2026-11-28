@@ -31,6 +31,29 @@ public class StopReceiver extends BroadcastReceiver {
             TimerStore.setLastError(context, "Kan ikke slukke: StokerCloud er ikke sat op");
             return;
         }
+        if (TimerStore.forceMode(context)) {
+            // Tving-tilstand: differens under sættes tilbage, fyret må selv stoppe.
+            String original = TimerStore.forceOriginal(context);
+            try {
+                if (!original.isEmpty()) {
+                    Stoker.setMenuValue("boiler.diff_under", original,
+                            TimerStore.user(context), TimerStore.password(context));
+                }
+                TimerStore.clearTimer(context);
+                TimerStore.addEvent(context,
+                        "Tiden er gået - differens under sat tilbage til " + original + " °C");
+                Notify.show(context, "Tving-tilstand slut",
+                        "Differens under er sat tilbage til " + original + " °C.");
+            } catch (Stoker.StokerException exc) {
+                TimerStore.setLastError(context, "Tilbagesætning mislykkedes: " + exc.getMessage());
+                TimerStore.addEvent(context, "Tilbagesætning mislykkedes (" + exc.getMessage()
+                        + ") - prøver igen om 15 s");
+                Notify.show(context, "Kunne ikke sætte differens tilbage",
+                        exc.getMessage() + " - prøver igen om 15 sekunder.");
+                AlarmScheduler.schedule(context, System.currentTimeMillis() + 15000L);
+            }
+            return;
+        }
         try {
             Stoker.stop(TimerStore.user(context), TimerStore.password(context));
             TimerStore.clearTimer(context);

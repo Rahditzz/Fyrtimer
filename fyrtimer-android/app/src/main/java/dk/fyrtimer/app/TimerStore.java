@@ -55,8 +55,35 @@ final class TimerStore {
                 .putLong("started_at", startedAt)
                 .putLong("stop_at", stopAt)
                 .putInt("minutes", minutes)
+                .putBoolean("force_mode", false)
                 .putString("last_error", "")
                 .apply();
+    }
+
+    /** Tving-tilstand: differens under er sat op og skal sættes tilbage bagefter. */
+    static void saveForce(Context context, long startedAt, long stopAt, int minutes,
+                          String original, String forced) {
+        prefs(context).edit()
+                .putLong("started_at", startedAt)
+                .putLong("stop_at", stopAt)
+                .putInt("minutes", minutes)
+                .putBoolean("force_mode", true)
+                .putString("force_original", original == null ? "" : original)
+                .putString("force_value", forced == null ? "" : forced)
+                .putString("last_error", "")
+                .apply();
+    }
+
+    static boolean forceMode(Context context) {
+        return prefs(context).getBoolean("force_mode", false);
+    }
+
+    static String forceOriginal(Context context) {
+        return prefs(context).getString("force_original", "");
+    }
+
+    static String forceValue(Context context) {
+        return prefs(context).getString("force_value", "");
     }
 
     static void clearTimer(Context context) {
@@ -64,6 +91,9 @@ final class TimerStore {
                 .putLong("started_at", 0L)
                 .putLong("stop_at", 0L)
                 .putInt("minutes", 0)
+                .putBoolean("force_mode", false)
+                .putString("force_original", "")
+                .putString("force_value", "")
                 .putString("last_error", "")
                 .apply();
     }
@@ -139,6 +169,9 @@ final class TimerStore {
                     ? Math.max(0L, (stopAt - System.currentTimeMillis()) / 1000L) : 0);
             out.put("minutes", prefs(context).getInt("minutes", 0));
             out.put("started_at", prefs(context).getLong("started_at", 0L) / 1000L);
+            out.put("mode", forceMode(context) ? "force" : "timer");
+            out.put("diff_value", forceValue(context));
+            out.put("diff_original", forceOriginal(context));
             String error = lastError(context);
             out.put("last_error", error == null ? JSONObject.NULL : error);
             out.put("events", events(context));

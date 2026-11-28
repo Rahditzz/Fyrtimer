@@ -236,6 +236,24 @@ final class Stoker {
         }
     }
 
+    /** Laeser en enkelt indstilling fra fyrets menu, fx "boiler.diff_under". */
+    static String settingValue(String menu, String name, String user, String password)
+            throws StokerException {
+        JSONObject out = new JSONObject();
+        parseInto(request("getmenudata.php", "menu=" + enc(menu), user, password), menu, out);
+        if (!out.has(name)) {
+            parseInto(request("getusermenu.php", "menu=" + enc(menu), user, password), menu, out);
+        }
+        String value = out.optString(name, "");
+        if (value.isEmpty()) {
+            int dot = name.lastIndexOf('.');
+            if (dot > 0 && dot < name.length() - 1) {
+                value = out.optString(name.substring(dot + 1), "");
+            }
+        }
+        return value;
+    }
+
     /**
      * Controllerdata indeholder ogsaa indstillinger, bl.a. i miscdata under
      * deres fulde navn (fx "hopper.distance_max"). De bruges som fallback,
