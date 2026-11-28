@@ -279,6 +279,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void widgetSize(int id) {
+            background(id, MainActivity.this::widgetSizes);
+        }
+
+        @JavascriptInterface
         public void checkUpdate(int id) {
             backgroundOn(updateWorker, id, MainActivity.this::checkUpdate);
         }
@@ -805,6 +810,33 @@ public class MainActivity extends Activity {
         } catch (Exception exc) {
             return failure(message(exc));
         }
+    }
+
+    /**
+     * Den stoerrelse skrivebordet har givet widgetten, i dp. Bruges til at se
+     * om launcheren gav de felter man forventede.
+     */
+    private JSONObject widgetSizes() {
+        AppWidgetManager manager = AppWidgetManager.getInstance(this);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(this, TempWidget.class));
+        JSONObject out = new JSONObject();
+        JSONArray sizes = new JSONArray();
+        try {
+            for (int id : ids) {
+                Bundle options = manager.getAppWidgetOptions(id);
+                int width = options == null ? 0
+                        : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+                int height = options == null ? 0
+                        : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
+                sizes.put(width + " × " + height + " dp");
+            }
+            out.put("ok", true);
+            out.put("count", ids.length);
+            out.put("sizes", sizes);
+        } catch (JSONException ignored) {
+            // Tomt svar er fint - der vises saa ingen stoerrelse.
+        }
+        return out;
     }
 
     private JSONObject saveConfig(String user, String password) {

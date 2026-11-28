@@ -148,29 +148,30 @@ public class TempWidget extends AppWidgetProvider {
         int height = size[1] > 0 ? size[1] : 110;
         boolean wide = width >= 150;
 
+        String stateText;
+        String timeText = "";
         if (!TimerStore.configured(context)) {
+            stateText = "Sæt login op";
             views.setTextViewText(R.id.widget_temp, "–");
-            views.setTextViewText(R.id.widget_state, "Sæt login op");
-            views.setTextViewText(R.id.widget_updated, "");
         } else if (temp.isEmpty()) {
+            stateText = loading ? "Henter …" : "Ingen måling";
+            timeText = shortError(error);
             views.setTextViewText(R.id.widget_temp, "–");
-            views.setTextViewText(R.id.widget_state,
-                    loading ? "Henter …" : "Ingen måling");
-            views.setTextViewText(R.id.widget_updated, shortError(error));
         } else {
+            stateText = loading ? "Opdaterer …"
+                    : (state.isEmpty() ? "Ingen tilstand" : shortState(state));
             views.setTextViewText(R.id.widget_temp, formatTemp(temp));
-            views.setTextViewText(R.id.widget_state,
-                    loading ? "Opdaterer …"
-                            : (state.isEmpty() ? "Ingen tilstand" : shortState(state)));
             String clock = clock(at);
             // Den korte form bruges naar der ikke er plads til hele saetningen.
-            views.setTextViewText(R.id.widget_updated, error.isEmpty()
+            timeText = error.isEmpty()
                     ? (wide ? "Opdateret " + clock : clock)
                     : (wide ? shortError(error) + " · " + clock
-                            : shortError(error) + " " + clock));
+                            : shortError(error) + " " + clock);
         }
+        views.setTextViewText(R.id.widget_state, stateText);
+        views.setTextViewText(R.id.widget_updated, timeText);
 
-        applySize(views, width, height);
+        applySize(views, width, height, stateText.length());
 
         views.setOnClickPendingIntent(R.id.widget_root, openApp(context));
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh(context));
@@ -183,14 +184,14 @@ public class TempWidget extends AppWidgetProvider {
      * fylder pladsen paent uden at blive klippet - lige fra en enkelt raekke
      * og op til en stor firkant.
      */
-    private static void applySize(RemoteViews views, int width, int height) {
+    private static void applySize(RemoteViews views, int width, int height, int stateChars) {
         int pad = clamp(Math.round(Math.min(width, height) * 0.10f), 6, 16);
         views.setViewPadding(R.id.widget_root, pad, pad, pad, pad);
 
         boolean showLabel = height >= 76;
         boolean showState = height >= 76;
         // Tidslinjen har opdater-knappen, saa den vises sammen med den.
-        boolean showBottom = height >= 108;
+        boolean showBottom = height >= 100;
         views.setViewVisibility(R.id.widget_label, showLabel ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_state, showState ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_updated, showBottom ? View.VISIBLE : View.GONE);
@@ -205,7 +206,10 @@ public class TempWidget extends AppWidgetProvider {
         float tempSp = clampF(Math.min(room / 1.22f, content / 3.9f), 20f, 60f);
         // "Kedeltemperatur" er 14 tegn og fylder cirka 7,7 x skriftstoerrelsen.
         float labelSp = clampF(Math.min(tempSp * 0.42f, content / 7.7f), 11f, 14f);
-        float stateSp = clampF(tempSp * 0.36f, 11f, 13f);
+        // Tilstanden maa ikke klippes: skriften skaleres efter teksten laengde,
+        // og kan derfor blive mindre end de andre linjer, men aldrig under 10 sp.
+        float stateFit = content / (Math.max(1, stateChars) * 0.55f);
+        float stateSp = clampF(Math.min(tempSp * 0.36f, stateFit), 10f, 13f);
         float updatedSp = clampF(tempSp * 0.32f, 10f, 12f);
 
         views.setTextViewTextSize(R.id.widget_temp, TypedValue.COMPLEX_UNIT_SP, tempSp);
