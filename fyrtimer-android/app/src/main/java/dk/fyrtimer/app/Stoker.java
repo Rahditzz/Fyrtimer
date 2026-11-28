@@ -236,6 +236,52 @@ final class Stoker {
         }
     }
 
+    /**
+     * Saetter differens under tilbage til den oprindelige vaerdi og bekraefter
+     * ved at laese den igen, saa tving-tilstanden ikke kan efterlade en forkert
+     * indstilling paa fyret.
+     */
+    static void restoreDiffUnder(String user, String password, String original)
+            throws StokerException {
+        if (original == null || original.isEmpty()) {
+            return;
+        }
+        String after = "";
+        for (int attempt = 0; attempt < 3; attempt++) {
+            setMenuValue("boiler.diff_under", original, user, password);
+            for (int read = 0; read < 3; read++) {
+                after = settingValue("boiler", "boiler.diff_under", user, password);
+                if (sameValue(after, original)) {
+                    return;
+                }
+                sleep(400);
+            }
+        }
+        throw new StokerException("differens under staar paa " + after
+                + " i stedet for " + original);
+    }
+
+    private static boolean sameValue(String left, String right) {
+        if (left == null || right == null) {
+            return false;
+        }
+        try {
+            double a = Double.parseDouble(left.trim().replace(',', '.'));
+            double b = Double.parseDouble(right.trim().replace(',', '.'));
+            return Math.abs(a - b) < 0.001;
+        } catch (NumberFormatException exc) {
+            return left.trim().equalsIgnoreCase(right.trim());
+        }
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException exc) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     /** Laeser en enkelt indstilling fra fyrets menu, fx "boiler.diff_under". */
     static String settingValue(String menu, String name, String user, String password)
             throws StokerException {

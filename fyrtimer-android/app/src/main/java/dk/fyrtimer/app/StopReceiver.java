@@ -35,10 +35,8 @@ public class StopReceiver extends BroadcastReceiver {
             // Tving-tilstand: differens under sættes tilbage, fyret må selv stoppe.
             String original = TimerStore.forceOriginal(context);
             try {
-                if (!original.isEmpty()) {
-                    Stoker.setMenuValue("boiler.diff_under", original,
-                            TimerStore.user(context), TimerStore.password(context));
-                }
+                Stoker.restoreDiffUnder(TimerStore.user(context),
+                        TimerStore.password(context), original);
                 TimerStore.clearTimer(context);
                 TimerStore.addEvent(context, "Tiden er gået - tving-tilstanden er slut");
                 Notify.show(context, "Tving-tilstand slut", "Fyret kører videre på normal drift.");

@@ -363,9 +363,7 @@ public class MainActivity extends Activity {
         String original = TimerStore.forceOriginal(this);
         String user = TimerStore.user(this);
         String password = TimerStore.password(this);
-        if (!original.isEmpty()) {
-            Stoker.setMenuValue("boiler.diff_under", original, user, password);
-        }
+        Stoker.restoreDiffUnder(user, password, original);
         if (alsoStop) {
             Stoker.stop(user, password);
         }
