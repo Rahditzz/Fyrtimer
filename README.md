@@ -1,76 +1,159 @@
 # Fyrtimer
 
-Lille lokal app til et **Blackstar pillefyr med Styring v7** på StokerCloud: bed fyret
-tænde i et valgt antal minutter — og appen slukker det igen, når tiden er gået.
+Android-app til et **Blackstar pillefyr med Styring v7** på StokerCloud. Appen viser
+fyrets status, tænder og slukker det — med eller uden tidsbegrænsning — og holder øje
+med det, også når telefonen ligger i lommen.
 
-## Kom i gang
+## Hent og installér
+
+Hent den nyeste APK:
+
+<https://github.com/Rahditzz/Fyrtimer/raw/main/releases/Fyrtimer.apk>
+
+Åbn filen på telefonen og godkend installationen. Første gang skal Android have lov til
+at installere fra Fyrtimer: **Indstillinger → Apps → Særlig adgang → Installer ukendte
+apps → Fyrtimer**. Derefter opdaterer appen sig selv (se nedenfor).
+
+Første gang i appen skal du under **StokerCloud-login** skrive dit brugernavn og din
+adgangskode. De gemmes kun på telefonen.
+
+## Funktioner
+
+**Status** — fyrets tilstand (drift, optænding, rensning, stoppet, fejl) med
+kedeltemperatur, ønsket temperatur, effekt og forbrug det seneste døgn. Status hentes
+hvert 25. sekund og straks, når appen kommer frem igen.
+
+**Manuel styring** — *Tænd fyret* og *Sluk fyret* uden nogen timer. Fyret kører, til du
+slukker det, og knapperne retter sig efter fyrets faktiske tilstand.
+
+**Timer** — tænd i et valgt antal minutter (1–1440). Appen slukker selv, når tiden er
+gået, også hvis appen er lukket. *Stop nu* slukker med det samme; *Lad den køre*
+annullerer kun timeren.
+
+**Tving fyr i gang** — til når fyret står stille og ikke selv vil starte: differensen
+under sættes midlertidigt til 0, fyret tændes, og den oprindelige værdi lægges tilbage
+automatisk bagefter (eller når du afslutter). Appen husker den sidste gyldige værdi, så
+en afbrudt tving-tilstand ikke ødelægger indstillingen.
+
+**Bekræftelse af tænd og sluk** — efter start tjekkes det efter 90 sekunder, at fyret
+faktisk kører; efter stop efter 120 sekunder, at det er slukket. Sker det ikke, kommer
+der en alarm med fyrets egen status.
+
+**Baggrundsovervågning** — hvert 5.–30. minut (standard 10) tjekkes fyret i baggrunden.
+Du advares ved fejl fra styringen (fx fejloptænding eller tomt magasin), hvis fyret går
+ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen.
+
+**Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
+Der advares én gang pr. dyk.
+
+**Historik** — kedeltemperaturen som graf for de sidste 24 timer eller 7 dage, med min,
+max, gennemsnit og hvor stor en del af tiden fyret kørte. Målinger gemmes lokalt i 14
+dage.
+
+**Fyrindstillinger** — appen henter fyrets egne værdier, så du ser hvad styringen står
+på. De kendte felter har danske navne og enheder; alt andet fyret melder om, vises under
+"Flere – …" og kan også rettes. *Vis rå indstillingsdata* hjælper med at finde et felt,
+hvis en værdi mangler.
+
+**Hændelseslog** — de seneste 20 hændelser: tændt, slukket, timere, alarmer og
+tilstandsskift.
+
+**Selvopdatering** — se nedenfor.
+
+## Opdatering
+
+Ved hvert start tjekker appen, om der ligger en nyere version i dette repo. Er der det,
+vises en bane øverst: *"Ny version x.y er klar"* — ét tryk henter og installerer.
+
+- APK'en hentes gennem GitHubs API, som altid giver den nyeste fil (det direkte
+  raw-link kan være et par minutter bagud efter en udgivelse). Falder API'et tilbage,
+  bruges det direkte link.
+- Før installation sammenlignes signaturen på den hentede APK med den installerede app.
+  Er de ikke ens, slettes filen, og du får besked.
+- Android viser altid sit eget installationsvindue med **Opdater**. Det tryk kan en
+  almindelig app ikke fjerne.
+- Repoet skal være offentligt, ellers kan appen ikke hente filen.
+
+## Byg selv
+
+Kræver JDK 17, Android SDK 34 og Gradle 8.7. `setup-android.sh` henter det hele i
+`.toolchain/` uden at installere noget systembredt.
 
 ```bash
-python app.py
+export JAVA_HOME="$PWD/.toolchain/jdk/jdk-17.0.21.1+2"
+export ANDROID_HOME="$PWD/.toolchain/sdk"
+export GRADLE_USER_HOME="$PWD/.toolchain/gradle-home"
+
+cd fyrtimer-android
+"$PWD/../../.toolchain/gradle-8.7/bin/gradle" --no-daemon assembleDebug
 ```
 
-Åbn derefter <http://127.0.0.1:8770/>.
+Gradle-tasken `copyApkToReleases` kopierer selv den byggede APK til
+`releases/Fyrtimer.apk`, så filen altid følger med i repoet. Husk at hæve `versionCode`
+og `versionName` i `fyrtimer-android/app/build.gradle` ved hver udgivelse — det er dem,
+appen sammenligner for at finde en nyere version.
 
-Første gang skal du under **Indstillinger** skrive dit StokerCloud-brugernavn (og
-adgangskode, hvis du bruger det). Det gemmes lokalt i `config.json`, som er undtaget i
-`.gitignore`. Klik **Gem og test forbindelse** — status for fyret skulle nu dukke op.
-
-Kræver kun Python 3.9+ (testet med 3.13). Ingen pip-pakker.
+APK'en er **debug-signeret**. Skiftes der til en release-nøgle, kan den ikke installeres
+oveni den gamle, uden at appen afinstalleres først.
 
 ## Sådan virker det
 
-1. Appen logger ind på StokerCloud og henter et token.
-2. Du vælger et antal minutter (fx 60) og trykker **Tænd**.
-3. Appen sender `misc.start` til styringen og gemmer sluttiden i `state.json`.
-4. En baggrundstråd tjekker hvert 5. sekund. Når tiden er gået, sendes `misc.stop`,
-   og fyret slukkes.
-5. Hvis et stop fejler (netværk/StokerCloud), prøves der igen hvert 15. sekund indtil
-   det lykkes — sluttiden ligger fast, så appen giver ikke op.
+UI'et er en WebView med HTML/JS i `app/src/main/assets/index.html`; alt netværk køres i
+Java, så StokerCloud kan kaldes uden CORS-bøvl. De to dele taler sammen gennem broen
+`window.Native` (JS → Java, callback via `window.onNative(id, svar)`).
 
-Appen skal køre, mens timeren løber. Genstartes den, mens timeren er aktiv, overtager
-den den gemte sluttid fra `state.json`.
+| Fil | Ansvar |
+| --- | --- |
+| `MainActivity.java` | WebView, JS-bro, status, tænd/sluk, timer, tving-tilstand, opdatering |
+| `Stoker.java` | Kald til StokerCloud: login, status, skrivning, menu-værdier |
+| `Controller.java` | Udtræk af felter fra `controllerdata2.php` og tilstandsnavne |
+| `TimerStore.java` | Al tilstand i SharedPreferences: timer, tving, indstillinger, hændelser |
+| `History.java` | Målepunkter i SQLite til grafen |
+| `AlarmScheduler.java` | Alle alarmer: slukning, temperatur, bekræftelse, overvågning |
+| `StopReceiver`, `TempCheckReceiver`, `VerifyReceiver`, `WatchReceiver` | Baggrundsarbejde uden appen åben |
+| `BootReceiver` | Sætter alarmerne op igen efter genstart eller opdatering |
+| `Notify.java` | Notifikationer og alarmer |
+| `ApkProvider`, `InstallReceiver` | Udlevering af den hentede APK til Androids installationsprogram |
 
-**Stop nu** slukker fyret med det samme. **Lad den køre** annullerer kun timeren, så
-fyret fortsætter indtil du stopper det selv.
+## StokerCloud-API'et
 
-## API'et der bruges
-
-StokerCloud har ikke et officielt dokumenteret API; appen bruger de samme kald som
+Der findes ikke et officielt dokumenteret API; appen bruger de samme kald som
 open source-integrationerne (fx `chaichuk/stokercloud_write` og
-`KristianOellegaard/stokercloud-client`):
+`KristianOellegaard/stokercloud-client`), alle under `https://stokercloud.dk/v2/dataout2/`:
 
 | Formål | Kald |
 | --- | --- |
-| Login | `GET /v2/dataout2/login.php?user=<bruger>&password=<kode>` → `{"token": ...}` |
-| Status | `GET /v2/dataout2/controllerdata2.php?token=<token>` |
-| Start | `POST /v2/dataout2/updatevalue.php?name=misc.start&token=<token>`, body `value=1` |
-| Stop | `POST /v2/dataout2/updatevalue.php?name=misc.stop&token=<token>`, body `value=1` |
+| Login | `GET login.php?user=<bruger>&password=<kode>` → `{"token": ...}` |
+| Status | `GET controllerdata2.php?token=<token>&screen=<felter>` |
+| Indstillinger | `GET getmenudata.php?menu=<menu>&token=<token>` (fallback: `getusermenu.php`) |
+| Skriv indstilling | `POST updatevalue.php?menu=<menu>&name=<navn>&token=<token>`, body `value=<værdi>` |
+| Start | `POST updatevalue.php?name=misc.start&token=<token>`, body `value=1` |
+| Stop | `POST updatevalue.php?name=misc.stop&token=<token>`, body `value=1` |
 
-Tokenet udløber efter et stykke tid; appen logger automatisk ind igen og prøver kaldet
-en gang mere. Der findes ingen "kør i X minutter"-funktion i API'et — derfor er
-timeren implementeret i appen.
+Tokenet genbruges i 20 minutter og fornyes automatisk, hvis StokerCloud afviser det.
+Der findes ingen "kør i X minutter"-funktion i API'et — derfor ligger timeren i appen.
 
-Felterne i `controllerdata2.php` kan variere lidt mellem styringer. Appen læser dem
-forsigtigt (`miscdata.running`, `miscdata.state`, `frontdata` med id'er som `boilertemp`
-og `-wantedboilertemp`) og falder tilbage til en dybdesøgning. **Vis rå controllerdata**
-i indstillingerne viser det fulde JSON-svar, hvis et felt mangler.
+Felterne i `controllerdata2.php` kan variere mellem styringer. Appen læser dem forsigtigt
+(`miscdata.running`, `miscdata.state`, `frontdata` med id'er som `boilertemp` og
+`-wantedboilertemp`) og falder tilbage til en dybdesøgning. **Vis rå data fra fyret**
+under login viser det fulde JSON-svar, hvis et felt mangler.
 
-## Endpoints i appen
-
-| Metode | Sti | Beskrivelse |
-| --- | --- | --- |
-| `GET` | `/api/status` | Fyrstatus, aktiv timer og konfiguration |
-| `GET` | `/api/raw` | Rå JSON fra styringen |
-| `POST` | `/api/run` | `{"minutes": 60}` — tænd og sæt sluttid |
-| `POST` | `/api/stop` | Sluk nu |
-| `POST` | `/api/cancel` | Annullér timer, lad fyret køre |
-| `POST` | `/api/config` | `{"user": "...", "password": "..."}` |
-
-Serveren lytter kun på `127.0.0.1`. Porten kan ændres med `--port` eller `PORT`.
+For at skåne den uofficielle API hentes status hvert 25. sekund, indstillingerne højst
+hvert halve time, og overvågningen med eget interval.
 
 ## Sikkerhed og forbehold
 
-- Login-oplysningerne ligger i klartekst i `config.json` på din maskine — del den ikke.
-- Appen er beregnet til at køre lokalt; eksponér den ikke på internettet.
+- StokerCloud-brugernavn og -adgangskode ligger i SharedPreferences på telefonen **uden
+  kryptering**. Del ikke telefonen, og undgå backup af appens data.
+- Appen tænder og slukker for rigtigt udstyr. Baggrundsjob kan dræbes af telefonens
+  batteristyring, og netværket kan svigte — brug øjnene og fyrets egne grænser som
+  sikkerhedsnet.
 - StokerCloud-API'et er uofficielt og kan ændre sig uden varsel.
-- Brug appen med omtanke: den tænder og slukker for rigtigt udstyr.
+- APK'en er debug-signeret til personligt brug, ikke til distribution.
+
+## Tidligere version
+
+`app.py` + `static/` er den oprindelige version: en lille Python-server, der kun kører på
+computerens egen maskine (`python app.py`, åbn <http://127.0.0.1:8770/>). Den har samme
+idé, men timeren kræver, at computeren kører hele tiden. Android-appen er den version,
+der vedligeholdes.
