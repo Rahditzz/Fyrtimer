@@ -436,7 +436,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.5 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.6 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1074,7 +1074,9 @@ function calPollCool() {
       setTimeout(() => calGoto(1), 1200);
       return;
     }
-    calSay("Kedlen er " + calNum(temp) + " °C – venter til under " + CAL_COOL_TEMP + " °C…");
+    const code = String((controller && controller.state_code) || "").replace("lng_state_", "state_");
+    calSay((code === "state_9" ? "Fyret er tændt, men ikke aktivt – temperaturen er opnået. " : "")
+      + "Kedlen er " + calNum(temp) + " °C – venter til under " + CAL_COOL_TEMP + " °C…");
   };
   check();
   calPoll = setInterval(check, 5000);

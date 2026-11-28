@@ -37,11 +37,14 @@ en afbrudt tving-tilstand ikke ødelægger indstillingen.
 
 **Bekræftelse af tænd og sluk** — efter start tjekkes det efter 90 sekunder, at fyret
 faktisk kører; efter stop efter 120 sekunder, at det er slukket. Sker det ikke, kommer
-der en alarm med fyrets egen status.
+der en alarm med fyrets egen status. Står fyret **tændt, men ikke aktivt**, fordi
+kedeltemperaturen allerede er opnået, tælles det som en vellykket start — det er ikke
+en fejl.
 
 **Baggrundsovervågning** — hvert 5.–30. minut (standard 10) tjekkes fyret i baggrunden.
 Du advares ved fejl fra styringen (fx fejloptænding eller tomt magasin), hvis fyret går
-ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen.
+ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen. At fyret står tændt
+uden at være aktivt, fordi temperaturen er opnået, er normal drift og giver ingen alarm.
 
 **Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
 Der advares én gang pr. dyk.

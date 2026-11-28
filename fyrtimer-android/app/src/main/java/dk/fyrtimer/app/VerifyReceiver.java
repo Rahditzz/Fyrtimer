@@ -68,14 +68,20 @@ public class VerifyReceiver extends BroadcastReceiver {
             // Staar fyret i en stoppet-tilstand, taeler det som slukket, ogsaa
             // hvis "running" lige er et oejeblik om at falde til ro.
             String code = controller.optString("state_code", "").replace("lng_state_", "state_");
-            boolean stoppedState = "state_9".equals(code) || "state_14".equals(code)
-                    || "state_23".equals(code) || "state_24".equals(code);
+            // state_9 betyder "taendt, men ikke aktiv - temperaturen er opnaaet".
+            // Fyret er altsaa taendt og venter paa at skulle varme igen, og det
+            // er ikke en fejl.
+            boolean idleState = "state_9".equals(code) || "state_23".equals(code)
+                    || "state_24".equals(code);
+            boolean stoppedState = idleState || "state_14".equals(code);
             boolean running = controller.optBoolean("running", false) && !stoppedState;
 
             cancel(context);
 
             if ("start".equals(kind)) {
-                if (running) {
+                // Ogsaa naar fyret staar taendt men ikke aktivt (temperaturen er
+                // opnaaet), virkede starten - der skal ikke lyde en alarm.
+                if (running || idleState) {
                     TimerStore.addEvent(context, "Start bekr\u00e6ftet: " + shown);
                 } else {
                     TimerStore.addEvent(context, "Start kunne ikke bekr\u00e6ftes: " + shown);

@@ -40,6 +40,9 @@ public class WatchReceiver extends BroadcastReceiver {
         String code = controller.optString("state_code", "").replace("lng_state_", "state_");
         String label = controller.optString("state", "");
         boolean fault = alarm || "state_13".equals(code) || "state_46".equals(code);
+        // Taendt, men ikke aktiv (temperaturen er opnaaet) og rensning er helt
+        // normale tilstande og maa ikke udloese "fyret er gaaet ud".
+        boolean idleOrService = "state_9".equals(code) || "state_43".equals(code);
 
         String previousCode = TimerStore.lastState(context);
         boolean known = TimerStore.lastRunningKnown(context);
@@ -60,7 +63,7 @@ public class WatchReceiver extends BroadcastReceiver {
             }
         } else {
             TimerStore.setAlertedState(context, "");
-            if (known && wasRunning && !running && TimerStore.manual(context)) {
+            if (known && wasRunning && !running && !idleOrService && TimerStore.manual(context)) {
                 Notify.showAlarm(context, "Fyret er g\u00e5et ud",
                         "Det stoppede af sig selv (" + label + "), selv om det k\u00f8rte manuelt.");
                 TimerStore.addEvent(context, "Fyret stoppede af sig selv: " + label);
