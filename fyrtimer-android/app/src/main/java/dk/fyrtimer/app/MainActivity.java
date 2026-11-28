@@ -212,6 +212,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void checkUpdate(int id) {
+            backgroundOn(updateWorker, id, MainActivity.this::checkUpdate);
+        }
+
+        @JavascriptInterface
         public void settingsDebug(int id) {
             background(id, () -> {
                 JSONObject out = new JSONObject();
@@ -593,7 +598,12 @@ public class MainActivity extends Activity {
      * installationsvindue. Android kraever altid, at brugeren bekraefter
      * installationen - det kan en almindelig app ikke omgaa.
      */
-    private JSONObject updateApp() {
+    /**
+     * Tjekker om der ligger en nyere version klar. APK'en hentes kun, hvis der
+     * ikke allerede ligger en gyldig fil i cachen, saa et nyt tryk ikke
+     * behoever at hente den igen.
+     */
+    private JSONObject checkUpdate() {
         try {
             long installed = installedVersionCode();
             File dir = new File(getCacheDir(), "updates");
@@ -601,27 +611,43 @@ public class MainActivity extends Activity {
                 return failure("Kunne ikke oprette plads til opdateringen");
             }
             File apk = ApkProvider.file(this);
-            String token = TimerStore.githubToken(this);
-            if (token.isEmpty()) {
-                download(APK_URL, apk, null);
-            } else {
-                // Privat repo: filen hentes gennem API'et med token.
-                download(APK_URL_PRIVATE, apk, token);
+
+            PackageInfo info = readArchive(apk);
+            boolean ready = info != null && versionCode(info) > installed;
+            if (!ready) {
+                downloadLatest(apk);
+                info = readArchive(apk);
+                ready = info != null && versionCode(info) > installed;
             }
 
-            PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
-            if (info == null) {
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            if (!ready) {
                 apk.delete();
-                return failure("Den hentede fil er ikke en gyldig APK");
-            }
-            long latest = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-                    ? info.getLongVersionCode() : info.versionCode;
-            if (latest <= installed) {
-                apk.delete();
-                JSONObject out = new JSONObject();
-                out.put("ok", true);
-                out.put("message", "Du har allerede den nyeste version (" + versionName(this) + ").");
+                out.put("available", false);
+                out.put("message", "Du har den nyeste version ("
+                        + versionName(this) + ").");
                 return out;
+            }
+            if (!signatureMatches(apk)) {
+                apk.delete();
+                return failure("Filen er ikke en aegte Fyrtimer-opdatering (forkert signatur)");
+            }
+            out.put("available", true);
+            out.put("version", info.versionName);
+            out.put("message", "Version " + info.versionName + " er klar til installation.");
+            return out;
+        } catch (Exception exc) {
+            return failure(message(exc));
+        }
+    }
+
+    /** Henter den nyeste version og aabner installationen i ét tryk. */
+    private JSONObject updateApp() {
+        try {
+            JSONObject check = checkUpdate();
+            if (check.has("error") || !check.optBoolean("available", false)) {
+                return check;
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     && !getPackageManager().canRequestPackageInstalls()) {
@@ -635,18 +661,62 @@ public class MainActivity extends Activity {
                 });
                 JSONObject out = new JSONObject();
                 out.put("ok", true);
+                out.put("available", true);
                 out.put("message", "Tillad \u201cInstaller ukendte apps\u201d for Fyrtimer, og tryk igen.");
                 return out;
             }
 
-            installApk(apk);
+            installApk(ApkProvider.file(this));
             JSONObject out = new JSONObject();
             out.put("ok", true);
-            out.put("message", "Version " + info.versionName
-                    + " er hentet. Androids installationsvindue aabnes nu - tryk Opdater.");
+            out.put("available", true);
+            out.put("message", "Version " + check.optString("version", "")
+                    + " er klar. Androids installationsvindue aabnes nu - tryk Opdater.");
             return out;
         } catch (Exception exc) {
             return failure(message(exc));
+        }
+    }
+
+    /** Henter APK'en fra GitHub - med token hvis repoet er privat. */
+    private void downloadLatest(File apk) throws IOException {
+        String token = TimerStore.githubToken(this);
+        if (token.isEmpty()) {
+            download(APK_URL, apk, null);
+        } else {
+            download(APK_URL_PRIVATE, apk, token);
+        }
+    }
+
+    private PackageInfo readArchive(File apk) {
+        if (apk == null || !apk.isFile()) {
+            return null;
+        }
+        return getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+    }
+
+    private static long versionCode(PackageInfo info) {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? info.getLongVersionCode() : info.versionCode;
+    }
+
+    /** En opdatering skal vaere signeret med samme noegle som den installerede app. */
+    @SuppressWarnings("deprecation")
+    private boolean signatureMatches(File apk) {
+        try {
+            PackageManager manager = getPackageManager();
+            PackageInfo archive = manager.getPackageArchiveInfo(
+                    apk.getAbsolutePath(), PackageManager.GET_SIGNATURES);
+            PackageInfo installed = manager.getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES);
+            if (archive == null || installed == null
+                    || archive.signatures == null || installed.signatures == null
+                    || archive.signatures.length == 0 || installed.signatures.length == 0) {
+                return false;
+            }
+            return java.util.Arrays.equals(
+                    archive.signatures[0].toByteArray(), installed.signatures[0].toByteArray());
+        } catch (Exception exc) {
+            return false;
         }
     }
 

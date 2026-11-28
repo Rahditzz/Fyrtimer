@@ -174,6 +174,11 @@
 
   <div class="err hidden" id="errorBox"></div>
 
+  <div class="warn hidden" id="updateBanner">
+    <span id="updateBannerText">Der ligger en ny version klar.</span>
+    <button class="btn primary" id="updateBannerBtn" style="margin-top:10px">Opdater nu</button>
+  </div>
+
   <div class="warn hidden" id="alarmWarn">
     Telefonen tillader ikke præcise alarmer, så fyret kan blive slukket op til 15 minutter for sent.
     <button class="btn ghost" id="alarmFix" style="margin-top:10px">Tillad præcise alarmer</button>
@@ -332,7 +337,7 @@
     <p class="card-title">App</p>
     <div class="hint" id="appVersion" style="margin-top:0">Version –</div>
     <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
-    <div class="hint" id="updateInfo">Henter den nyeste version direkte fra GitHub. Du skal kun bekræfte installationen i Android.</div>
+    <div class="hint" id="updateInfo">Der tjekkes automatisk for nye versioner, når appen starter. Du skal kun bekræfte installationen i Android.</div>
 
     <label for="githubToken" style="margin-top:14px">GitHub-token (kun hvis repoet er privat)</label>
     <input type="password" id="githubToken" placeholder="Tomt felt = offentligt link"
@@ -347,7 +352,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.0 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.1 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -984,6 +989,31 @@ $("settingsCard").addEventListener("toggle", (event) => {
   if (event.target.open) ensureSettings(false);
 });
 
+async function checkForUpdate() {
+  const banner = $("updateBanner");
+  const data = await call("checkUpdate");
+  if (data && data.available && data.version) {
+    $("updateBannerText").textContent = "Ny version " + data.version
+      + " er klar – tryk for at hente og installere den.";
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
+  }
+}
+
+$("updateBannerBtn").addEventListener("click", async () => {
+  const button = $("updateBannerBtn");
+  button.disabled = true;
+  const result = await call("updateApp");
+  button.disabled = false;
+  if (result && result.error) {
+    setError(result.error);
+  } else if (result && result.message) {
+    $("updateBannerText").textContent = result.message;
+    setError(null);
+  }
+});
+
 $("saveToken").addEventListener("click", async () => {
   const button = $("saveToken");
   const info = $("tokenInfo");
@@ -1039,6 +1069,7 @@ refresh();
 // Status holdes opdateret med et interval StokerCloud kan holde til, og der
 // hentes straks naar appen kommer frem igen.
 setInterval(refresh, 25000);
+setTimeout(checkForUpdate, 1500);
 loadHistory(historyHours);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
