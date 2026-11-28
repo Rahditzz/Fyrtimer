@@ -435,7 +435,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.9 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.10 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -1489,7 +1489,7 @@ async function loadCharts(hours) {
   chartAll = (data.series || []).map((item, index) => ({
     label: chartLabel(item.label) || "Kurve " + (index + 1),
     sort: Number(item.sort) || 0,
-    points: item.points || []
+    points: (item.points || []).slice().sort((a, b) => a[0] - b[0])
   })).filter((item) => item.points.length).sort((a, b) => a.sort - b.sort);
   // Kun ydelse, effekt og kedel kan vises; alt andet fyret logger, skjules.
   const allowed = chartAll.filter((item) => CHART_ALLOWED.some((key) => item.label.toLowerCase().indexOf(key) !== -1));
@@ -1523,6 +1523,26 @@ function chartNearestPoint(points, ts) {
   return best;
 }
 
+/* Vaerdien paa et vilkaarligt tidspunkt - lagt mellem de to naermeste punkter,
+   saa tallet i boksen svarer praecist til det, kurven viser paa skaermen. */
+function chartValueAt(points, ts) {
+  if (!points || !points.length) return null;
+  let before = null;
+  let after = null;
+  for (let i = 0; i < points.length; i++) {
+    const point = points[i];
+    if (point[0] <= ts) before = point;
+    if (point[0] >= ts) { after = point; break; }
+  }
+  if (before && after) {
+    if (after[0] === before[0]) return before[1];
+    const ratio = (ts - before[0]) / (after[0] - before[0]);
+    return before[1] + (after[1] - before[1]) * ratio;
+  }
+  const nearest = before || after;
+  return nearest ? nearest[1] : null;
+}
+
 /* Oversaetter et tryk paa grafen til det tidspunkt, der ligger under fingeren. */
 function chartTimeAt(clientX) {
   const canvas = $("chartCanvas");
@@ -1543,37 +1563,30 @@ function chartSelectedSeries() {
 /* Som StokerClouds egen graf: en lille boks ved fingeren med den naermeste
    kurve, tidspunktet og ALLE de valgte kurvers vaerdier paa det sted. */
 function chartShowMarker(clientX) {
-  const ts = chartTimeAt(clientX);
-  if (ts === null) return;
+  const tapped = chartTimeAt(clientX);
+  if (tapped === null) return;
+  const ts = Math.round(tapped);
   const series = chartSelectedSeries();
   if (!series.length) return;
 
-  // Markoeren saettes paa det naermeste datapunkt, saa alle tallene i boksen
-  // hoerer til samme tidspunkt.
-  let snap = null;
-  series.forEach((item) => {
-    const point = chartNearestPoint(item.points, ts);
-    if (!point) return;
-    if (snap === null || Math.abs(point[0] - ts) < Math.abs(snap - ts)) snap = point[0];
-  });
-  if (snap === null) return;
+  chartMarkerTs = ts;
+  drawCharts($("chartCanvas"), series, chartHours, ts);
 
-  chartMarkerTs = snap;
-  drawCharts($("chartCanvas"), series, chartHours, snap);
-
-  const date = new Date(snap * 1000);
+  const date = new Date(ts * 1000);
   const two = (value) => (value < 10 ? "0" : "") + value;
   // Samme format som StokerCloud selv viser: 2026-11-28 13:10:07
   const stamp = date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate())
     + " " + two(date.getHours()) + ":" + two(date.getMinutes()) + ":" + two(date.getSeconds());
 
+  // Vaerdien tages fra den samme linje, som er tegnet paa skaermen, saa tallet
+  // altid passer med kurvens hoejde - ogsaa mellem to datapunkter.
   const rows = series.map((item) => {
-    const point = chartNearestPoint(item.points, snap);
-    if (!point) return null;
+    const value = chartValueAt(item.points, ts);
+    if (value === null || !isFinite(value)) return null;
     return {
-      value: point[1],
+      value: value,
       html: '<div class="chart-tip-row"><span>' + chartEscape(item.label) + "</span><b>"
-        + Number(point[1]).toFixed(1).replace(".", ",") + "</b></div>"
+        + Number(value).toFixed(1).replace(".", ",") + "</b></div>"
     };
   }).filter(Boolean);
   if (!rows.length) return;
@@ -1591,7 +1604,7 @@ function chartShowMarker(clientX) {
 
   const geom = chartGeom;
   const right = geom.width - geom.padR;
-  const ratio = geom.to === geom.from ? 0 : (snap - geom.from) / (geom.to - geom.from);
+  const ratio = geom.to === geom.from ? 0 : (ts - geom.from) / (geom.to - geom.from);
   const pointX = geom.padL + ratio * (right - geom.padL);
   const highest = Math.max.apply(null, rows.map((row) => row.value));
   const pointY = geom.padT + (1 - (highest - geom.min) / (geom.max - geom.min))
@@ -1719,10 +1732,10 @@ function drawCharts(canvas, series, hours, marker) {
     ctx.lineTo(markerX, height - padB);
     ctx.stroke();
     series.forEach((item) => {
-      const point = chartNearestPoint(item.points, marker);
-      if (!point) return;
+      const value = chartValueAt(item.points, marker);
+      if (value === null || !isFinite(value)) return;
       ctx.beginPath();
-      ctx.arc(x(point[0]), y(point[1]), 3.2, 0, Math.PI * 2);
+      ctx.arc(markerX, y(value), 3.2, 0, Math.PI * 2);
       ctx.fillStyle = item.color;
       ctx.fill();
     });
