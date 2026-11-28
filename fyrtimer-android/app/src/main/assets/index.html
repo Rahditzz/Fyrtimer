@@ -289,13 +289,21 @@
     </details>
   </section>
 
+  <!-- App -->
+  <section class="card">
+    <p class="card-title">App</p>
+    <div class="hint" id="appVersion" style="margin-top:0">Version –</div>
+    <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
+    <div class="hint" id="updateInfo">Henter den nyeste version direkte fra GitHub. Du skal kun bekræfte installationen i Android.</div>
+  </section>
+
   <!-- Hændelser -->
   <section class="card">
     <p class="card-title">Hændelser</p>
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 2.0 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 2.1 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -522,6 +530,9 @@ function render(status) {
   renderTempAlarm(status.config);
 
   setError(status.error || timer.last_error || null);
+
+  $("appVersion").textContent = "Version "
+    + ((status.config && status.config.version) || "?");
 
   if (status.config && status.config.user && !userPrefilled) {
     $("user").value = status.config.user;
@@ -778,6 +789,21 @@ $("alarmFix").addEventListener("click", () => {
 
 $("settingsCard").addEventListener("toggle", (event) => {
   if (event.target.open) ensureSettings(false);
+});
+
+$("updateBtn").addEventListener("click", async () => {
+  const button = $("updateBtn");
+  const info = $("updateInfo");
+  button.disabled = true;
+  info.textContent = "Henter nyeste version fra GitHub…";
+  const result = await call("updateApp");
+  button.disabled = false;
+  if (result && result.error) {
+    info.textContent = result.error;
+    setError(result.error);
+  } else {
+    info.textContent = (result && result.message) || "Klar til installation.";
+  }
 });
 
 $("settingsRefresh").addEventListener("click", async () => {

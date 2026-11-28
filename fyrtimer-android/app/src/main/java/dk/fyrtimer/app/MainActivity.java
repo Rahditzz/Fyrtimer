@@ -2,7 +2,10 @@ package dk.fyrtimer.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -17,6 +20,14 @@ import android.webkit.WebViewClient;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,6 +42,12 @@ public class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     // Egne traade til indstillingerne, saa de ikke blokerer status-opdateringerne.
     private final ExecutorService settingsWorker = Executors.newSingleThreadExecutor();
+    // Opdatering af appen tager tid og skal ikke dele traad med de andre kald.
+    private final ExecutorService updateWorker = Executors.newSingleThreadExecutor();
+
+    /** Den udgivne APK ligger altid her. */
+    private static final String APK_URL =
+            "https://github.com/Rahditzz/Fyrtimer/raw/main/releases/Fyrtimer.apk";
     // Sidste raa controllerdata, saa indstillingerne kan laeses ud af dem.
     private volatile String lastControllerBody;
 
@@ -67,6 +84,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         worker.shutdownNow();
         settingsWorker.shutdownNow();
+        updateWorker.shutdownNow();
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -158,6 +176,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void settings(int id) {
             backgroundOn(settingsWorker, id, MainActivity.this::settingsValues);
+        }
+
+        @JavascriptInterface
+        public void updateApp(int id) {
+            backgroundOn(updateWorker, id, MainActivity.this::updateApp);
         }
 
         @JavascriptInterface
@@ -254,6 +277,7 @@ public class MainActivity extends Activity {
             config.put("temp_alarm", TimerStore.tempAlarm(this));
             config.put("temp_threshold", TimerStore.tempThreshold(this));
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
+            config.put("version", versionName(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -485,6 +509,126 @@ public class MainActivity extends Activity {
         out.put("values", values);
         out.put("debug", report.optJSONObject("debug"));
         return out;
+    }
+
+    static String versionName(Activity activity) {
+        try {
+            return activity.getPackageManager()
+                    .getPackageInfo(activity.getPackageName(), 0).versionName;
+        } catch (Exception exc) {
+            return "";
+        }
+    }
+
+    /**
+     * Henter den nyeste APK fra GitHub og sender den til systemets
+     * installationsvindue. Android kraever altid, at brugeren bekraefter
+     * installationen - det kan en almindelig app ikke omgaa.
+     */
+    private JSONObject updateApp() {
+        try {
+            long installed = installedVersionCode();
+            File dir = new File(getCacheDir(), "updates");
+            if (!dir.exists() && !dir.mkdirs()) {
+                return failure("Kunne ikke oprette plads til opdateringen");
+            }
+            File apk = new File(dir, "Fyrtimer.apk");
+            download(APK_URL, apk);
+
+            PackageInfo info = getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
+            if (info == null) {
+                apk.delete();
+                return failure("Den hentede fil er ikke en gyldig APK");
+            }
+            long latest = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? info.getLongVersionCode() : info.versionCode;
+            if (latest <= installed) {
+                apk.delete();
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("message", "Du har allerede den nyeste version (" + versionName(this) + ").");
+                return out;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    && !getPackageManager().canRequestPackageInstalls()) {
+                runOnUiThread(() -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Exception ignored) {
+                        // Indstillingen findes ikke paa alle enheder.
+                    }
+                });
+                JSONObject out = new JSONObject();
+                out.put("ok", true);
+                out.put("message", "Tillad \u201cInstaller ukendte apps\u201d for Fyrtimer, og tryk igen.");
+                return out;
+            }
+
+            installApk(apk);
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            out.put("message", "Version " + info.versionName + " er hentet - bekraeft installationen.");
+            return out;
+        } catch (Exception exc) {
+            return failure(message(exc));
+        }
+    }
+
+    private long installedVersionCode() throws Exception {
+        PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? info.getLongVersionCode() : info.versionCode;
+    }
+
+    private static void download(String address, File target) throws IOException {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(address).openConnection();
+            connection.setInstanceFollowRedirects(true);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(30000);
+            connection.setRequestProperty("User-Agent", "Fyrtimer/Android");
+            int code = connection.getResponseCode();
+            if (code >= 400) {
+                throw new IOException("GitHub svarede HTTP " + code);
+            }
+            try (InputStream in = connection.getInputStream();
+                 OutputStream out = new FileOutputStream(target)) {
+                byte[] buffer = new byte[16384];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+            }
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    /** Skriver APK'en ind i en installationssession, saa systemet kan installere den. */
+    private void installApk(File apk) throws IOException {
+        PackageInstaller installer = getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        int sessionId = installer.createSession(params);
+        try (PackageInstaller.Session session = installer.openSession(sessionId)) {
+            try (OutputStream out = session.openWrite("Fyrtimer.apk", 0, apk.length());
+                 InputStream in = new FileInputStream(apk)) {
+                byte[] buffer = new byte[16384];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+                session.fsync(out);
+            }
+            Intent result = new Intent(this, InstallReceiver.class);
+            PendingIntent pending = PendingIntent.getBroadcast(this, sessionId, result,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            session.commit(pending.getIntentSender());
+        }
     }
 
     private static boolean isZero(String value) {
