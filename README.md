@@ -49,20 +49,16 @@ uden at være aktivt, fordi temperaturen er opnået, er normal drift og giver in
 **Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
 Der advares én gang pr. dyk.
 
-**Widget på hjemmeskærmen** — en lille widget viser kedeltemperaturen lige nu, med
-fyrets tilstand og hvornår værdien blev hentet. Den bruger de samme loginoplysninger
-som appen og viser den sidst kendte værdi med det samme, så den aldrig står tom — også
-hvis telefonen er offline. Widgetten opdaterer sig selv hvert 30. minut og hver gang du
-åbner appen. Tryk på opdater-ikonet for at hente en frisk værdi med det samme, og på
-selve widgetten for at åbne appen. Knappen **Sæt widget på hjemmeskærmen** under *App*
-lægger den direkte på skrivebordet, så du ikke skal lede i widget-vælgeren; ellers kan
-den føjes som enhver anden widget (langt tryk på skrivebordet → Widgets → Fyrtimer).
+**Kedeltemperatur på låseskærmen** — appen viser fyrets aktuelle kedeltemperatur som en
+stille besked, så den kan læses direkte på låseskærmen uden at låse op. Beskeden viser
+temperaturen, fyrets tilstand og hvornår værdien blev hentet, og den opdateres hver gang
+appen henter status og ved hvert baggrundstjek — også når appen er lukket. Der er ingen
+lyd, ingen vibration og ingen badge, og beskeden kan altid skyves væk; den kommer igen
+ved næste opdatering. Et tryk åbner appen.
 
-Widgetten kan trækkes i størrelse som enhver anden widget (langt tryk og træk i kanten),
-lige fra en enkelt række og op til en stor firkant. Teksten følger med: temperaturen
-skaleres efter pladsen, linjerne med tilstand og opdateringstid vises kun når der er
-højde til dem, og luften omkring indholdet tilpasses også — så intet bliver klippet eller
-svømmer i tom plads.
+Beskeden vises kun på låseskærmen, hvis Android må vise beskeder der: *Indstillinger →
+Sikkerhed og låseskærm → Beskeder på låseskærmen* (teksten varierer lidt mellem
+producenter), og Fyrtimer skal have lov at sende beskeder.
 
 **Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge

@@ -426,9 +426,7 @@
     <div class="hint" id="appVersion" style="margin-top:0">Version –</div>
     <button class="btn ghost" id="updateBtn" style="margin-top:12px">Opdater til nyeste version</button>
     <div class="hint" id="updateInfo">Der tjekkes automatisk for nye versioner, når appen starter. Du skal kun bekræfte installationen i Android.</div>
-    <button class="btn ghost" id="widgetBtn" style="margin-top:12px">Sæt widget på hjemmeskærmen</button>
-    <div class="hint" id="widgetInfo">Viser fyrets temperatur direkte på skrivebordet. Android spørger selv, om widgetten må lægges der.</div>
-    <div class="hint" id="widgetSize"></div>
+    <div class="hint" id="lockInfo">Kedeltemperaturen vises som en stille besked, så den også kan læses på låseskærmen. Slå “Vis beskeder på låseskærmen” til i Androids låseskærmsindstillinger, hvis beskeden ikke dukker op der.</div>
 
   </section>
 
@@ -2035,34 +2033,6 @@ $("updateBannerBtn").addEventListener("click", async () => {
   }
 });
 
-$("widgetBtn").addEventListener("click", async () => {
-  const button = $("widgetBtn");
-  const info = $("widgetInfo");
-  button.disabled = true;
-  const result = await call("widget");
-  button.disabled = false;
-  if (!result || result.error) {
-    info.textContent = (result && result.error)
-      || "Kunne ikke sætte widgetten på skrivebordet.";
-    return;
-  }
-  info.textContent = result.message || "Widgetten er sat på skrivebordet.";
-  refreshWidgetSize();
-});
-
-/* Skrivebordet bestemmer selv hvor mange felter widgetten får; her vises den
-   størrelse det gav den, så det kan ses om den landede på 2x2. */
-async function refreshWidgetSize() {
-  const el = $("widgetSize");
-  if (!el) return;
-  const data = await call("widgetSize");
-  if (!data || !data.ok || !data.count) {
-    el.textContent = data && data.ok ? "Ingen widget på skrivebordet endnu." : "";
-    return;
-  }
-  el.textContent = "Skrivebordets størrelse: " + data.sizes.join(", ");
-}
-
 $("updateBtn").addEventListener("click", async () => {
   const button = $("updateBtn");
   const info = $("updateInfo");
@@ -2089,7 +2059,6 @@ $("settingsRefresh").addEventListener("click", async () => {
 
 buildSettings();
 refresh();
-refreshWidgetSize();
 // Status holdes opdateret med et interval StokerCloud kan holde til, og der
 // hentes straks naar appen kommer frem igen.
 setInterval(refresh, 25000);

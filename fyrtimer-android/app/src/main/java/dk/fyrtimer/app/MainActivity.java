@@ -3,8 +3,6 @@ package dk.fyrtimer.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
-import android.appwidget.AppWidgetManager;
-import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
@@ -272,18 +270,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void widget(int id) {
-            // Systemets bekræftelsesboks skal vises oven på appen, saa den
-            // startes fra UI-traaden og svarer med det samme.
-            runOnUiThread(() -> emit(id, pinWidget()));
-        }
-
-        @JavascriptInterface
-        public void widgetSize(int id) {
-            background(id, MainActivity.this::widgetSizes);
-        }
-
-        @JavascriptInterface
         public void checkUpdate(int id) {
             backgroundOn(updateWorker, id, MainActivity.this::checkUpdate);
         }
@@ -362,8 +348,8 @@ public class MainActivity extends Activity {
                 controller = Controller.parse(body);
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
-                // Widgetten paa hjemmeskaermen faar samme friske vaerdi.
-                TempWidget.publish(this, controller);
+                // Beskeden paa laaseskaermen faar samme friske vaerdi.
+                LockScreen.publish(this, controller);
             } catch (Exception exc) {
                 error = message(exc);
             }
@@ -545,6 +531,7 @@ public class MainActivity extends Activity {
         }
         TimerStore.clearCredentials(this);
         Stoker.forgetToken();
+        LockScreen.clear(this);
         TimerStore.addEvent(this, "Logget ud - loginoplysningerne er slettet");
         return status();
     }
@@ -777,70 +764,6 @@ public class MainActivity extends Activity {
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("value", value);
-        return out;
-    }
-
-    /**
-     * Beder Android om at sætte temperatur-widgetten på hjemmeskærmen. Systemet
-     * viser selv en bekræftelse, hvor widgetten kan flyttes på plads, så man
-     * ikke skal finde den i skrivebordets widget-vælger.
-     */
-    private JSONObject pinWidget() {
-        String manual = "Langt tryk på skrivebordet → Widgets → Fyrtimer.";
-        JSONObject out = new JSONObject();
-        try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                out.put("ok", true);
-                out.put("message", "Denne Android-version kan ikke sætte widgetten direkte. " + manual);
-                return out;
-            }
-            AppWidgetManager manager = AppWidgetManager.getInstance(this);
-            if (!manager.isRequestPinAppWidgetSupported()) {
-                out.put("ok", true);
-                out.put("message", "Skrivebordet kan ikke sætte widgetten direkte. " + manual);
-                return out;
-            }
-            boolean asked = manager.requestPinAppWidget(
-                    new ComponentName(this, TempWidget.class), null, null);
-            out.put("ok", true);
-            out.put("message", asked
-                    ? "Bekræft med “Tilføj” i boksen på skrivebordet."
-                    : "Skrivebordet afviste widgetten. " + manual);
-            return out;
-        } catch (Exception exc) {
-            return failure(message(exc));
-        }
-    }
-
-    private static int widthOf(Bundle options, String key) {
-        return options == null ? 0 : options.getInt(key);
-    }
-
-    /**
-     * Den stoerrelse skrivebordet har givet widgetten, i dp. Bruges til at se
-     * om launcheren gav de felter man forventede.
-     */
-    private JSONObject widgetSizes() {
-        AppWidgetManager manager = AppWidgetManager.getInstance(this);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(this, TempWidget.class));
-        JSONObject out = new JSONObject();
-        JSONArray sizes = new JSONArray();
-        try {
-            for (int id : ids) {
-                Bundle options = manager.getAppWidgetOptions(id);
-                int minWidth = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-                int minHeight = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-                int maxWidth = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH);
-                int maxHeight = widthOf(options, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-                sizes.put(minWidth + " × " + minHeight + " dp (portræt) · "
-                        + maxWidth + " × " + maxHeight + " dp (landskab)");
-            }
-            out.put("ok", true);
-            out.put("count", ids.length);
-            out.put("sizes", sizes);
-        } catch (JSONException ignored) {
-            // Tomt svar er fint - der vises saa ingen stoerrelse.
-        }
         return out;
     }
 
