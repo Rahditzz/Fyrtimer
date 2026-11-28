@@ -348,6 +348,8 @@ public class MainActivity extends Activity {
                 controller = Controller.parse(body);
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
+                // Widgetten paa hjemmeskaermen faar samme friske vaerdi.
+                TempWidget.publish(this, controller);
             } catch (Exception exc) {
                 error = message(exc);
             }

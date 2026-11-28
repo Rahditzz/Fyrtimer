@@ -48,6 +48,20 @@
             android:name=".WatchReceiver"
             android:exported="false" />
 
+        <!-- Widget med fyrets aktuelle temperatur. Systemet kan stadig sende
+             APPWIDGET_UPDATE til den, selv om den ikke er eksporteret. -->
+        <receiver
+            android:name=".TempWidget"
+            android:exported="false"
+            android:label="Kedeltemperatur">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_temp_info" />
+        </receiver>
+
         <provider
             android:name=".ApkProvider"
             android:authorities="dk.fyrtimer.app.apk"

@@ -49,6 +49,14 @@ uden at være aktivt, fordi temperaturen er opnået, er normal drift og giver in
 **Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
 Der advares én gang pr. dyk.
 
+**Widget på hjemmeskærmen** — en lille widget viser kedeltemperaturen lige nu, med
+fyrets tilstand og hvornår værdien blev hentet. Den bruger de samme loginoplysninger
+som appen og viser den sidst kendte værdi med det samme, så den aldrig står tom — også
+hvis telefonen er offline. Widgetten opdaterer sig selv hvert 30. minut og hver gang du
+åbner appen. Tryk på opdater-ikonet for at hente en frisk værdi med det samme, og på
+selve widgetten for at åbne appen. Den føjes til hjemmeskærmen som enhver anden widget
+(langt tryk på skrivebordet → Widgets → Fyrtimer).
+
 **Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge
 imellem — **ydelse, effekt og kedel** — og man kan vise én, to eller alle tre ad gangen.
