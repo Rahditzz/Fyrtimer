@@ -403,13 +403,20 @@
   <section class="card">
     <details>
       <summary>Kalibrering af piller</summary>
-      <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen: den venter på at fyret er stoppet og kølet af, starter og stopper sneglen og gemmer til sidst vægten. Fyret stopper du selv med knappen i trin 1. Fremgangsmåden er NBE's for Styring 7.</div>
-      <div class="cal-dots" id="calDots"></div>
-      <p class="set-group" id="calTitle">Trin 1</p>
-      <div class="cal-body" id="calBody"></div>
-      <div id="calNav" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
-        <button class="btn ghost" id="calPrev">Tilbage</button>
-        <button class="btn primary" id="calNext">Næste</button>
+      <div id="calIntro">
+        <div class="hint" style="margin-top:10px">Guiden fører dig gennem afvejningen trin for trin: den venter på at fyret er stoppet og kølet af, starter og stopper sneglen og gemmer til sidst vægten. <b>Fyret stopper du selv</b> med knappen i trin 1 — guiden slukker ikke af sig selv. Fremgangsmåden er NBE's for Styring 7.</div>
+        <div class="cal-status hidden" id="calIntroStatus"></div>
+        <button class="btn primary" id="calStart" style="margin-top:12px">Start kalibrering</button>
+      </div>
+      <div id="calRun" class="hidden">
+        <div class="cal-dots" id="calDots"></div>
+        <p class="set-group" id="calTitle">Trin 1</p>
+        <div class="cal-body" id="calBody"></div>
+        <div id="calNav" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+          <button class="btn ghost" id="calPrev">Tilbage</button>
+          <button class="btn primary" id="calNext">Næste</button>
+        </div>
+        <button class="btn danger" id="calAbort" style="margin-top:10px">Afbryd kalibrering</button>
       </div>
     </details>
   </section>
@@ -429,7 +436,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 4.4 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 4.5 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -855,6 +862,8 @@ const CAL_STEPS = [
 const CAL_COOL_TEMP = 45;
 
 let calStep = 0;
+let calActive = false;
+let calAugerForced = false;
 let calGrams = 0;
 let calPoll = null;
 let calRunHandle = null;
@@ -919,7 +928,52 @@ async function calRunAuger(seconds) {
     calSay((result && result.error) || "Kunne ikke styre sneglen.", true);
     return false;
   }
+  calAugerForced = seconds > 0;
   return true;
+}
+
+function calIntroSay(text) {
+  const box = $("calIntroStatus");
+  if (!box) return;
+  box.textContent = text || "";
+  box.classList.toggle("hidden", !text);
+}
+
+/* Guiden starter først, når man trykker på Start kalibrering. */
+function calStart() {
+  calGrams = 0;
+  calAugerForced = false;
+  calActive = true;
+  calIntroSay("");
+  $("calIntro").classList.add("hidden");
+  $("calRun").classList.remove("hidden");
+  calGoto(0);
+}
+
+/* Afbryd: stop alt guiden har sat i gang, og gå tilbage til start. */
+async function calAbort() {
+  calStopPolling();
+  calStopRunTimer();
+  let augerStopped = true;
+  if (calAugerForced) {
+    const result = await call("augerRun", 0);
+    augerStopped = !!(result && result.ok);
+  }
+  calAugerForced = false;
+  calActive = false;
+  $("calRun").classList.add("hidden");
+  $("calIntro").classList.remove("hidden");
+  calIntroSay(augerStopped
+    ? "Kalibrering afbrudt. Sneglen er stoppet, og fyret er urørt."
+    : "Kalibrering afbrudt, men sneglen kunne ikke stoppes – stop den i fyret.");
+}
+
+function calShowIntro() {
+  calStopPolling();
+  calStopRunTimer();
+  calActive = false;
+  $("calRun").classList.add("hidden");
+  $("calIntro").classList.remove("hidden");
 }
 
 function calGoto(step) {
@@ -1090,7 +1144,7 @@ function calStepWeigh() {
       $("calWeighStart").disabled = false;
       await call("augerRun", 0);
       calSay("Tiden er gået, og sneglen er stoppet. Vej pillerne…");
-      setTimeout(() => calGoto(3), 900);
+      setTimeout(() => { if (calActive) calGoto(3); }, 900);
     });
   });
 
@@ -1190,8 +1244,7 @@ function calStepDone() {
     + '<div class="cal-log" id="calLog"></div>'
     + '<button class="btn ghost" id="calAgain" style="margin-top:12px">Kør guiden igen</button>';
   $("calAgain").addEventListener("click", () => {
-    calGrams = 0;
-    calGoto(0);
+    calStart();
   });
   calPaintLog();
 }
@@ -1245,6 +1298,9 @@ function renderCalibration() {
   else if (calStep === 4) calStepSave();
   else calStepDone();
 }
+
+$("calStart").addEventListener("click", calStart);
+$("calAbort").addEventListener("click", calAbort);
 
 $("calPrev").addEventListener("click", () => {
   if (calStep > 3) calGoto(calStep - 1);
@@ -1938,7 +1994,7 @@ refresh();
 setInterval(refresh, 25000);
 setTimeout(checkForUpdate, 1500);
 loadCharts(chartHours);
-renderCalibration();
+calShowIntro();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refresh();
 });

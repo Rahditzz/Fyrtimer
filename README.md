@@ -63,7 +63,9 @@ kan forklare, vises ikke i listen. *Vis rå indstillingsdata* viser alt hvad fyr
 hvis du savner et felt.
 
 **Kalibrering af piller** — en interaktiv guide til afvejning af sneglen, efter NBE's
-egen fremgangsmåde for Styring 7. Guiden styrer selv forløbet gennem seks trin:
+egen fremgangsmåde for Styring 7. Guiden starter først, når du trykker **Start
+kalibrering**, og en **Afbryd kalibrering**-knap stopper forløbet igen — herunder sneglen,
+hvis guiden har startet den. Den slukker aldrig fyret af sig selv. Forløbet er seks trin:
 
 1. **Tjek og sluk fyret.** Guiden stopper ikke fyret af sig selv. Kører det, viser den en
    **Stop fyr**-knap, som du selv trykker på. Derefter venter guiden — mens den viser
