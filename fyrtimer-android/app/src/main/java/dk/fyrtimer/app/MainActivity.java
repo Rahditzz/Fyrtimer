@@ -18,9 +18,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -29,6 +31,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -193,6 +198,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void logout(int id) {
             background(id, MainActivity.this::logout);
+        }
+
+        @JavascriptInterface
+        public void backup(int id) {
+            // Filvælgeren skal aabnes fra UI-traaden.
+            runOnUiThread(() -> startBackup(id));
+        }
+
+        @JavascriptInterface
+        public void restore(int id) {
+            runOnUiThread(() -> startRestore(id));
+        }
+
+        @JavascriptInterface
+        public void applyBackup(int id, String json) {
+            backgroundOn(settingsWorker, id, () -> applyBackupValues(json));
         }
 
         @JavascriptInterface
@@ -495,6 +516,191 @@ public class MainActivity extends Activity {
         Stoker.forgetToken();
         TimerStore.addEvent(this, "Logget ud - loginoplysningerne er slettet");
         return status();
+    }
+
+    // -- backup af indstillingerne ------------------------------------------ //
+
+    private static final int REQ_BACKUP = 7101;
+    private static final int REQ_RESTORE = 7102;
+    private int backupRequestId = -1;
+    private int restoreRequestId = -1;
+
+    /** Aabner telefonens filvaelger, saa backup-filen kan laegges hvor man vil. */
+    private void startBackup(int id) {
+        if (!TimerStore.configured(this)) {
+            emit(id, failure("Sæt StokerCloud-brugernavn op først"));
+            return;
+        }
+        backupRequestId = id;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE,
+                "fyrtimer-indstillinger-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json");
+        try {
+            startActivityForResult(intent, REQ_BACKUP);
+        } catch (Exception exc) {
+            backupRequestId = -1;
+            emit(id, failure("Telefonen har ingen filvælger"));
+        }
+    }
+
+    private void startRestore(int id) {
+        if (!TimerStore.configured(this)) {
+            emit(id, failure("Sæt StokerCloud-brugernavn op først"));
+            return;
+        }
+        restoreRequestId = id;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, REQ_RESTORE);
+        } catch (Exception exc) {
+            restoreRequestId = -1;
+            emit(id, failure("Telefonen har ingen filvælger"));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        Uri uri = data == null || resultCode != RESULT_OK ? null : data.getData();
+        if (requestCode == REQ_BACKUP) {
+            int id = backupRequestId;
+            backupRequestId = -1;
+            if (id < 0) {
+                return;
+            }
+            if (uri == null) {
+                emit(id, failure("Backup blev ikke gemt"));
+            } else {
+                backgroundOn(settingsWorker, id, () -> saveBackup(uri));
+            }
+        } else if (requestCode == REQ_RESTORE) {
+            int id = restoreRequestId;
+            restoreRequestId = -1;
+            if (id < 0) {
+                return;
+            }
+            if (uri == null) {
+                emit(id, failure("Der blev ikke valgt en fil"));
+            } else {
+                backgroundOn(settingsWorker, id, () -> readBackup(uri));
+            }
+        }
+    }
+
+    /** Skriver fyrets nuværende indstillinger til den fil, brugeren valgte. */
+    private JSONObject saveBackup(Uri uri) throws Exception {
+        JSONObject report = settingsValues();
+        if (!report.optBoolean("ok", false)) {
+            return report;
+        }
+        JSONObject values = report.optJSONObject("values");
+        if (values == null) {
+            values = new JSONObject();
+        }
+        JSONObject backup = new JSONObject();
+        backup.put("app", "Fyrtimer");
+        backup.put("format", 1);
+        backup.put("created", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()));
+        // Brugernavnet gemmes ikke i filen, saa den kan deles uden at afsloere kontoen.
+        backup.put("values", values);
+        OutputStream stream = getContentResolver().openOutputStream(uri);
+        if (stream == null) {
+            return failure("Kunne ikke skrive filen");
+        }
+        try {
+            stream.write(backup.toString(2).getBytes("UTF-8"));
+        } finally {
+            stream.close();
+        }
+        TimerStore.addEvent(this, "Backup gemt med " + values.length() + " indstillinger");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("count", values.length());
+        return out;
+    }
+
+    /** Laeser en backup-fil og giver indholdet til UI'et, som viser forskellene. */
+    private JSONObject readBackup(Uri uri) throws Exception {
+        InputStream stream = getContentResolver().openInputStream(uri);
+        if (stream == null) {
+            return failure("Kunne ikke åbne filen");
+        }
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try {
+            byte[] chunk = new byte[8192];
+            int read = stream.read(chunk);
+            while (read > 0) {
+                buffer.write(chunk, 0, read);
+                if (buffer.size() > 512 * 1024) {
+                    return failure("Filen er for stor til at være en backup");
+                }
+                read = stream.read(chunk);
+            }
+        } finally {
+            stream.close();
+        }
+        JSONObject backup;
+        try {
+            backup = new JSONObject(new String(buffer.toByteArray(), "UTF-8"));
+        } catch (JSONException exc) {
+            return failure("Filen er ikke en Fyrtimer-backup");
+        }
+        if (backup.optJSONObject("values") == null) {
+            return failure("Filen indeholder ingen indstillinger");
+        }
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("backup", backup);
+        return out;
+    }
+
+    /** Skriver de værdier fra backup-filen, som fyret stadig har, tilbage. */
+    private JSONObject applyBackupValues(String json) throws Exception {
+        JSONObject backup = new JSONObject(json == null ? "{}" : json);
+        JSONObject wanted = backup.optJSONObject("values");
+        if (wanted == null) {
+            return failure("Backup indeholder ingen indstillinger");
+        }
+        JSONObject report = settingsValues();
+        JSONObject now = report.optJSONObject("values");
+        if (!report.optBoolean("ok", false) || now == null) {
+            return failure("Kunne ikke hente fyrets nuværende indstillinger");
+        }
+        String user = TimerStore.user(this);
+        String password = TimerStore.password(this);
+        int changed = 0;
+        JSONArray failed = new JSONArray();
+        java.util.Iterator<String> keys = wanted.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            // Felter, som dette fyr ikke har, springes over.
+            if (!now.has(key)) {
+                continue;
+            }
+            String value = String.valueOf(wanted.opt(key));
+            if (value.equals(String.valueOf(now.opt(key)))) {
+                continue;
+            }
+            int dot = key.indexOf('.');
+            String menu = dot > 0 ? key.substring(0, dot) : key;
+            String name = dot > 0 ? key.substring(dot + 1) : key;
+            try {
+                Stoker.setMenuValue(menu, name, value, user, password);
+                changed++;
+            } catch (Exception exc) {
+                failed.put(key + ": " + message(exc));
+            }
+        }
+        TimerStore.addEvent(this, "Backup indlæst - " + changed + " indstillinger skrevet");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("changed", changed);
+        out.put("failed", failed);
+        return out;
     }
 
     private JSONObject saveConfig(String user, String password) {

@@ -55,9 +55,15 @@ perioder hvor appen ikke var åben. Der samles intet lokalt; *Vis rå grafdata* 
 svaret, hvis en kurve mangler.
 
 **Fyrindstillinger** — appen henter fyrets egne værdier, så du ser hvad styringen står
-på. De kendte felter har danske navne og enheder; alt andet fyret melder om, vises under
-"Flere – …" og kan også rettes. *Vis rå indstillingsdata* hjælper med at finde et felt,
-hvis en værdi mangler.
+på. Hver indstilling har en kort dansk forklaring på hvad den gør, og felter appen ikke
+kan forklare, vises ikke i listen. *Vis rå indstillingsdata* viser alt hvad fyret melder,
+hvis du savner et felt.
+
+**Backup af indstillingerne** — *Gem backup* skriver alle fyrets indstillinger til en
+JSON-fil, du selv bestemmer hvor skal ligge (telefonens filvælger, ingen tilladelser
+nødvendige). *Indlæs backup* læser filen, viser forskellene mod fyrets nuværende værdier,
+og skriver dem tilbage når du bekræfter. Felter fyret ikke har, springes over, og hvert
+skriv bekræftes af StokerCloud. Brugernavnet gemmes ikke i filen, så den kan deles.
 
 **Hændelseslog** — de seneste 20 hændelser: tændt, slukket, timere, alarmer og
 tilstandsskift.

@@ -149,6 +149,7 @@
   .set-row:last-child { border-bottom: 0; padding-bottom: 0; }
   .set-label { font-size: 14px; font-weight: 600; color: #dde7f1; margin-bottom: 6px; overflow-wrap: anywhere; }
   .set-unit { color: var(--muted); font-size: 12.5px; font-weight: 500; margin-left: 5px; }
+  .set-desc { color: var(--muted); font-size: 12.5px; line-height: 1.35; margin: -2px 0 8px; }
 
   .hint { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
   .warn {
@@ -331,6 +332,13 @@
       <button class="btn ghost small" id="settingsRefresh" style="margin-top:12px">Opdater værdier</button>
       <button class="btn ghost small" id="settingsRawBtn" style="margin-top:12px">Vis rå indstillingsdata</button>
       <pre class="hidden" id="settingsRawOut"></pre>
+
+      <div class="set-group">Backup</div>
+      <div class="hint" style="margin-top:0">Gem fyrets indstillinger som en fil, så de kan lægges tilbage senere.</div>
+      <button class="btn ghost small" id="backupBtn" style="margin-top:12px">Gem backup</button>
+      <button class="btn ghost small" id="restoreBtn" style="margin-top:12px">Indlæs backup</button>
+      <div class="hint" id="backupStatus"></div>
+      <div class="hidden" id="restoreBox"></div>
     </details>
   </section>
 
@@ -366,7 +374,7 @@
     <ul id="events"><li>Ingen endnu.</li></ul>
   </section>
 
-  <footer>Fyrtimer 3.7 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
+  <footer>Fyrtimer 3.8 &middot; StokerClouds API er uofficielt. Appen taler kun med StokerCloud fra din telefon.</footer>
 </div>
 
 <script>
@@ -382,44 +390,41 @@ let chartHours = 24;
 /* Fyrets indstillinger. Kun danske navne i UI'et; noeglen er StokerClouds menu-navn. */
 const SETTING_GROUPS = [
   ["Kedel", [
-    ["boiler.temp", "Ønsket kedeltemperatur", "°C"],
-    ["boiler.diff_under", "Differens under setpunkt", "°C"],
-    ["boiler.diff_over", "Differens over setpunkt", "°C"],
-    ["boiler.reduction", "Natsænkning", "°C"],
-    ["boiler.min_return", "Mindste returtemperatur", "°C"],
-    ["boiler.ext_stop_temp", "Ekstern stop-temperatur", "°C"],
-    ["boiler.ext_stop_diff", "Ekstern stop-differens", "°C"]
+    ["boiler.temp", "Ønsket kedeltemperatur", "°C", "Temperaturen fyret varmer kedlen op til."],
+    ["boiler.diff_under", "Differens under setpunkt", "°C", "Hvor mange grader under setpunktet fyret starter igen."],
+    ["boiler.diff_over", "Differens over setpunkt", "°C", "Hvor mange grader over setpunktet fyret stopper."],
+    ["boiler.reduction", "Natsænkning", "°C", "Grader setpunktet sænkes med om natten."],
+    ["boiler.min_return", "Mindste returtemperatur", "°C", "Returvandet holdes over denne temperatur mod kondens."],
+    ["boiler.ext_stop_temp", "Ekstern stop-temperatur", "°C", "Temperatur hvor ekstern styring stopper fyret."],
+    ["boiler.ext_stop_diff", "Ekstern stop-differens", "°C", "Differens under stop-temperaturen før fyret starter."]
   ]],
   ["Varmt vand", [
-    ["hot_water.temp", "Ønsket varmtvandstemperatur", "°C"],
-    ["hot_water.diff_under", "Differens under setpunkt", "°C"]
+    ["hot_water.temp", "Ønsket varmtvandstemperatur", "°C", "Ønsket temperatur i varmtvandsbeholderen."],
+    ["hot_water.diff_under", "Differens under setpunkt", "°C", "Hvor meget vandet må køle af, før der varmes op."]
   ]],
   ["Magasin", [
-    ["hopper.content", "Beholdning", "kg"],
-    ["hopper.distance_max", "Maksimal afstand", ""],
-    ["hopper.auger_consumption", "Snegleforbrug", ""]
+    ["hopper.content", "Beholdning", "kg", "Hvor meget der lige nu er tilbage i magasinet."],
+    ["hopper.distance_max", "Maksimal afstand", "", "Afstand fra føleren til bunden, brugt til niveauet."],
+    ["hopper.auger_consumption", "Snegleforbrug", "", "Hvor meget sneglen doserer pr. kørsel, til forbrugsberegningen."]
   ]],
   ["Pumpe", [
-    ["pump.start_temp_idle", "Start ved stoppet fyr", "°C"],
-    ["pump.start_temp_run", "Start i drift", "°C"]
+    ["pump.start_temp_idle", "Start ved stoppet fyr", "°C", "Kedeltemperatur hvor pumpen starter, når fyret står stille."],
+    ["pump.start_temp_run", "Start i drift", "°C", "Kedeltemperatur hvor pumpen starter, når fyret kører."]
   ]],
   ["Alarmgrænser", [
-    ["alarm.min_boiler_temp", "Mindste kedeltemperatur", "°C"],
-    ["alarm.max_shaft_temp", "Maksimal skakttemperatur", "°C"]
+    ["alarm.min_boiler_temp", "Mindste kedeltemperatur", "°C", "Alarm hvis kedeltemperaturen falder under dette."],
+    ["alarm.max_shaft_temp", "Maksimal skakttemperatur", "°C", "Alarm hvis skakttemperaturen stiger over dette."]
   ]],
   ["Sol", [
-    ["sun.collector_temp", "Solfangertemperatur", "°C"],
-    ["sun.dhw_max_temp", "Maksimal varmtvandstemperatur", "°C"],
-    ["sun.pump_start_diff", "Solpumpe start-differens", "°C"],
-    ["sun.pump_stop_diff", "Solpumpe stop-differens", "°C"]
+    ["sun.collector_temp", "Solfangertemperatur", "°C", "Temperaturgrænse for solfangeren."],
+    ["sun.dhw_max_temp", "Maksimal varmtvandstemperatur", "°C", "Højeste temperatur solvarmen må give varmtvandet."],
+    ["sun.pump_start_diff", "Solpumpe start-differens", "°C", "Forskel mellem solfanger og beholder før solpumpen starter."],
+    ["sun.pump_stop_diff", "Solpumpe stop-differens", "°C", "Forskel hvor solpumpen stopper igen."]
   ]]
 ];
 
 /* Danske navne til de menuer fyrets svar kommer fra. */
-const MENU_TITLES = {
-  boiler: "Kedel", hot_water: "Varmt vand", hopper: "Magasin", pump: "Pumpe",
-  sun: "Sol", setup: "Opsætning", advanced: "Avanceret", regulation: "Regulering"
-};
+
 
 let settingsRows = [];
 let settingsSignature = "";
@@ -644,49 +649,17 @@ function renderTempAlarm(config) {
 }
 
 /* --- fyrindstillinger ------------------------------------------------- */
-function humanizeSetting(name) {
-  const text = String(name).replace(/[._]+/g, " ").trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
-function guessUnit(key) {
-  if (/(temp|diff|setpoint)/.test(key)) return "°C";
-  if (/(content|consumption|weight)/.test(key)) return "kg";
-  if (/(minute|interval)/.test(key)) return "min";
-  if (/(percent|pct|speed)/.test(key)) return "%";
-  return "";
-}
-
-/* Kendte felter foerst med danske navne, derefter alt hvad fyret selv melder. */
-function buildSettingRows(fields) {
+/* Kun de indstillinger, der har en forklaring, vises. Felter appen ikke kan
+   forklare, holdes ude af listen. */
+function buildSettingRows() {
   const rows = [];
-  const seen = new Set();
   SETTING_GROUPS.forEach(([group, items]) => {
-    items.forEach(([key, label, unit]) => {
-      rows.push({ key: key, label: label, unit: unit, group: group });
-      seen.add(key);
-      seen.add(key.slice(key.indexOf(".") + 1));
+    items.forEach(([key, label, unit, desc]) => {
+      if (!desc) return;
+      rows.push({ key: key, label: label, unit: unit, desc: desc, group: group });
     });
   });
-  const extra = {};
-  const order = [];
-  (fields || []).forEach((entry) => {
-    const key = entry && entry.key ? String(entry.key) : "";
-    const dot = key.indexOf(".");
-    if (!key || dot < 0 || seen.has(key)) return;
-    const bare = key.slice(dot + 1);
-    if (seen.has(bare)) return;
-    seen.add(key);
-    seen.add(bare);
-    const menu = entry.menu || key.slice(0, dot);
-    const title = "Flere – " + (MENU_TITLES[menu] || humanizeSetting(menu));
-    if (!extra[title]) {
-      extra[title] = [];
-      order.push(title);
-    }
-    extra[title].push({ key: key, label: humanizeSetting(bare), unit: guessUnit(bare), group: title });
-  });
-  order.forEach((title) => extra[title].forEach((row) => rows.push(row)));
   return rows;
 }
 
@@ -704,6 +677,7 @@ function buildSettings() {
     html += '<div class="set-row">'
       + '<div><div class="set-label">' + row.label
       + (row.unit ? '<span class="set-unit">' + row.unit + "</span>" : "") + "</div>"
+      + '<div class="set-desc">' + row.desc + "</div>"
       + '<input type="text" inputmode="decimal" id="set-' + index + '" placeholder="–" />'
       + "</div>"
       + '<button class="btn ghost small" data-index="' + index + '">Gem</button>'
@@ -752,8 +726,8 @@ async function loadSettings(force) {
       settingsValues = data.values || {};
       settingsLoaded = true;
       settingsFetchedAt = Date.now();
-      // Listen bygges af fyrets egne felter, saa nye indstillinger ogsaa kommer med.
-      settingsRows = buildSettingRows(data.fields);
+      // Listen er de indstillinger, appen kan forklare.
+      settingsRows = buildSettingRows();
       buildSettings();
       fillSettings();
       const found = settingsRows.filter((row) => {
@@ -808,6 +782,80 @@ async function saveSetting(index) {
 async function refresh() {
   render(await call("status"));
   ensureSettings(false);
+}
+
+/* --- backup af fyrindstillingerne -------------------------------------- */
+let pendingBackup = null;
+
+function backupLabel(key) {
+  const bare = key.slice(key.indexOf(".") + 1);
+  for (let g = 0; g < SETTING_GROUPS.length; g++) {
+    const items = SETTING_GROUPS[g][1];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i][0] === key || items[i][0].slice(items[i][0].indexOf(".") + 1) === bare) return items[i][1];
+    }
+  }
+  return key;
+}
+
+$("backupBtn").addEventListener("click", async () => {
+  $("backupStatus").textContent = "Åbner filvælgeren…";
+  const result = await call("backup");
+  $("backupStatus").textContent = result && result.ok
+    ? "Backup gemt med " + result.count + " indstillinger."
+    : ((result && result.error) || "Backup blev ikke gemt.");
+});
+
+$("restoreBtn").addEventListener("click", async () => {
+  $("backupStatus").textContent = "Åbner filvælgeren…";
+  const result = await call("restore");
+  const box = $("restoreBox");
+  if (!result || !result.ok) {
+    box.classList.add("hidden");
+    $("backupStatus").textContent = (result && result.error) || "Backup blev ikke indlæst.";
+    return;
+  }
+  pendingBackup = result.backup || {};
+  const values = pendingBackup.values || {};
+  const rows = Object.keys(values).map((key) => {
+    const now = currentValue(key);
+    return {
+      label: backupLabel(key),
+      from: now === null || now === undefined ? "–" : String(now),
+      to: String(values[key])
+    };
+  }).sort((a, b) => a.label.localeCompare(b.label, "da"));
+  box.innerHTML = '<div class="set-group">Backup fra ' + chartEscape(pendingBackup.created || "ukendt tidspunkt") + "</div>"
+    + '<div class="hint">' + rows.length + " indstillinger i filen"
+    + (pendingBackup.user ? " (login " + chartEscape(pendingBackup.user) + ")" : "") + ".</div>"
+    + rows.map((row) => '<div class="set-row"><div><div class="set-label">' + chartEscape(row.label)
+      + '</div><div class="set-desc">' + chartEscape(row.from) + " → " + chartEscape(row.to)
+      + (row.from === row.to ? " (uændret)" : "") + "</div></div></div>").join("")
+    + '<button class="btn primary" id="applyBackupBtn" style="margin-top:12px">Skriv værdierne tilbage</button>';
+  box.classList.remove("hidden");
+  $("backupStatus").textContent = "";
+  $("applyBackupBtn").addEventListener("click", applyPendingBackup);
+});
+
+async function applyPendingBackup() {
+  if (!pendingBackup) return;
+  const count = Object.keys(pendingBackup.values || {}).length;
+  if (!confirm("Skrive " + count + " indstillinger tilbage til fyret?")) return;
+  const button = $("applyBackupBtn");
+  button.disabled = true;
+  button.textContent = "Skriver…";
+  const result = await call("applyBackup", JSON.stringify(pendingBackup));
+  button.disabled = false;
+  button.textContent = "Skriv værdierne tilbage";
+  if (!result || !result.ok) {
+    $("backupStatus").textContent = (result && result.error) || "Kunne ikke skrive indstillingerne.";
+    return;
+  }
+  const failed = result.failed || [];
+  $("backupStatus").textContent = result.changed + " indstillinger skrevet tilbage"
+    + (failed.length ? " · " + failed.length + " kunne ikke: " + failed.join(", ") : "") + ".";
+  await loadSettings(true);
+  await refresh();
 }
 
 /* --- grafer fra StokerCloud ------------------------------------------- */
