@@ -56,7 +56,12 @@ public class TempWidget extends AppWidgetProvider {
                                           int appWidgetId, Bundle newOptions) {
         int width = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         int height = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
-        manager.updateAppWidget(appWidgetId, views(context, false, new int[]{width, height}));
+        try {
+            manager.updateAppWidget(appWidgetId, views(context, false, new int[]{width, height}));
+        } catch (RuntimeException ignored) {
+            // En fejl her maa ikke efterlade widgetten uden indhold - naeste
+            // opdatering tegner den igen.
+        }
     }
 
     @Override
