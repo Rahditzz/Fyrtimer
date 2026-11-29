@@ -23,6 +23,10 @@ adgangskode. De gemmes kun på telefonen.
 kedeltemperatur, ønsket temperatur, effekt og forbrug det seneste døgn. Status hentes
 hvert 25. sekund og straks, når appen kommer frem igen.
 
+**Tjek af telefonen** — holder batterioptimeringen appen tilbage, eller har Android
+afvist præcise alarmer, vises en bjælke øverst med en knap, der åbner den rigtige
+indstilling. Under Status står desuden den sidste fejl, hvis appen er gået ned.
+
 **Manuel styring** — *Tænd fyret* og *Sluk fyret* uden nogen timer. Fyret kører, til du
 slukker det, og knapperne retter sig efter fyrets faktiske tilstand.
 
@@ -246,9 +250,10 @@ cd fyrtimer-android
 ```
 
 Gradle-tasken `copyApkToReleases` kopierer selv den byggede APK til
-`releases/Fyrtimer.apk`, så filen altid følger med i repoet. Husk at hæve `versionCode`
-og `versionName` i `fyrtimer-android/app/build.gradle` ved hver udgivelse — det er dem,
-appen sammenligner for at finde en nyere version.
+`releases/Fyrtimer.apk`, så filen altid følger med i repoet. Husk at hæve
+`appVersionCode` og `appVersionName` i `fyrtimer-android/app/build.gradle` ved hver
+udgivelse — det er dem, appen sammenligner for at finde en nyere version. `versionName`
+bliver også lagt i User-Agent'en mod DMI, så versionsnummeret står kun ét sted.
 
 APK'en er **debug-signeret**. Skiftes der til en release-nøgle, kan den ikke installeres
 oveni den gamle, uden at appen afinstalleres først.
@@ -318,6 +323,9 @@ StokerCloud-oplysninger, og de bliver på den telefon.
   siden afvises. Broen til Java kan derfor ikke nås af fremmed indhold.
 - **Ingen eksporterede modtagere.** Alarmer, opdateringsstatus og baggrundstjek kan kun
   udløses af appen selv og af Android — ikke af andre apps på telefonen.
+- **Sidste fejl gemmes på telefonen.** Går appen ned, skrives tid, tråd og stak i appens
+  egne data og vises i Status næste gang. Der sendes intet til en server, og fejlen kan
+  ryddes med ét tryk.
 - **APK-udleveringen er låst.** Den hentede opdatering gives kun til Androids
   installationsprogram gennem en midlertidig tilladelse, og signaturen kontrolleres, før
   den installeres.
@@ -334,7 +342,8 @@ Forbehold, som appen ikke kan løse:
   Vil du have det, er en kort PIN ved start den næste naturlige sikring.
 - Appen tænder og slukker for rigtigt udstyr. Baggrundsjob kan dræbes af telefonens
   batteristyring, og netværket kan svigte — brug øjnene og fyrets egne grænser som
-  sikkerhedsnet.
+  sikkerhedsnet. Står batterioptimeringen til, siger appen det øverst med en knap til
+  indstillingen.
 - **Vejret hentes fra DMI's åbne data** (uden nøgle og konto). Det eneste, der sendes, er
   telefonens omtrentlige position — den bruges kun til at finde den nærmeste station og
   gemmes på telefonen sammen med brændefyr-indstillingerne.

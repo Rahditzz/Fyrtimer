@@ -249,6 +249,11 @@
     <button class="btn ghost" id="alarmFix" style="margin-top:10px">Tillad præcise alarmer</button>
   </div>
 
+  <div class="warn hidden" id="batteryWarn">
+    Batterioptimeringen er slået til, så Android kan holde Fyrtimer tilbage i baggrunden — og så kan en alarm komme for sent.
+    <button class="btn ghost" id="batteryFix" style="margin-top:10px">Undtag batterioptimering</button>
+  </div>
+
   <!-- Status -->
   <details class="card" data-card="status">
     <summary>Status</summary>
@@ -265,6 +270,10 @@
     </div>
     <div class="hint hidden" id="woodLine"></div>
     <div class="hint hidden" id="pelletLine"></div>
+    <div class="err hidden" id="crashBox" style="margin-top:12px;font-size:13px">
+      <div id="crashText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+      <button class="btn ghost" id="crashClear" style="margin-top:10px">Ryd fejlen</button>
+    </div>
   </details>
 
   <!-- Brændefyr -->
@@ -774,6 +783,11 @@ function render(status) {
   $("startHint").textContent = hint;
 
   $("alarmWarn").classList.toggle("hidden", status.exact_alarm !== false);
+  $("batteryWarn").classList.toggle("hidden", status.battery_ok !== false);
+
+  const lastError = status.last_error || "";
+  $("crashBox").classList.toggle("hidden", !lastError);
+  $("crashText").textContent = lastError ? "Sidste fejl " + lastError : "";
   renderTempAlarm(status.config);
   renderWood(status.config);
   renderPellet(status.config);
@@ -2467,6 +2481,16 @@ $("alarmFix").addEventListener("click", () => {
   if (window.Native && window.Native.openExactAlarmSettings) {
     window.Native.openExactAlarmSettings();
   }
+});
+
+$("batteryFix").addEventListener("click", () => {
+  if (window.Native && window.Native.openBatterySettings) {
+    window.Native.openBatterySettings();
+  }
+});
+
+$("crashClear").addEventListener("click", async () => {
+  render(await call("clearLastError"));
 });
 
 $("settingsCard").addEventListener("toggle", (event) => {

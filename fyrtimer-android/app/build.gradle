@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
 }
 
+// Versionen staar kun her: den bruges til pakken og i User-Agent mod DMI.
+def appVersionCode = 88
+def appVersionName = '4.61'
+
 android {
     namespace 'dk.fyrtimer.app'
     compileSdk 34
@@ -10,8 +14,13 @@ android {
         applicationId 'dk.fyrtimer.app'
         minSdk 24
         targetSdk 34
-        versionCode 87
-        versionName '4.60'
+        versionCode appVersionCode
+        versionName appVersionName
+        buildConfigField 'String', 'APP_VERSION', "\"${appVersionName}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

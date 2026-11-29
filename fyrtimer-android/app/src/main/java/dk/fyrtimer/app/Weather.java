@@ -230,7 +230,8 @@ final class Weather {
             connection = (HttpURLConnection) new URL(address).openConnection();
             connection.setConnectTimeout(7000);
             connection.setReadTimeout(10000);
-            connection.setRequestProperty("User-Agent", "Fyrtimer/4.60 (Android)");
+            connection.setRequestProperty("User-Agent",
+                    "Fyrtimer/" + BuildConfig.APP_VERSION + " (Android)");
             InputStream stream = connection.getResponseCode() >= 400
                     ? connection.getErrorStream() : connection.getInputStream();
             if (stream == null) {

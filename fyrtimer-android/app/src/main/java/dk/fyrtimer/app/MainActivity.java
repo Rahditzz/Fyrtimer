@@ -18,6 +18,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -74,6 +75,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Foerst af alt: en fejl skal kunne læses i Status, efter appen er crashet.
+        CrashLog.install(this);
 
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
@@ -388,6 +391,32 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void openBatterySettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) {
+                    // Dialogen findes ikke på alle enheder - saa aabnes appens indstillinger.
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (Exception alsoIgnored) {
+                        // Der er intet at aabne.
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void clearLastError(int id) {
+            background(id, () -> {
+                CrashLog.clear(MainActivity.this);
+                return MainActivity.this.status();
+            });
+        }
     }
 
     private void background(int id, Job job) {
@@ -508,6 +537,11 @@ public class MainActivity extends Activity {
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
+            // Uden undtagelse kan Android holde appen tilbage, saa alarmer kommer for sent.
+            PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            out.put("battery_ok", power != null
+                    && power.isIgnoringBatteryOptimizations(getPackageName()));
+            out.put("last_error", CrashLog.last(this));
         } catch (JSONException ignored) {
             // Kan ikke ske med disse typer.
         }
