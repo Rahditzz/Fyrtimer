@@ -274,8 +274,15 @@
       <div id="crashText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <button class="btn ghost" id="crashClear" style="margin-top:10px">Ryd fejlen</button>
     </div>
-    <div class="hint" id="logInfo" style="margin-top:14px;font-size:13px">Log: –</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+  </details>
+
+  <!-- Log -->
+  <details class="card" data-card="log">
+    <summary>Log</summary>
+    <div class="hint" id="logInfo">Log: –</div>
+    <div class="hint">Appen skriver, hvad den beslutter: statuskald, brændefyr-estimatets tilstande,
+hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden står aldrig i den.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="btn" id="logCopy">Kopiér log</button>
       <button class="btn ghost" id="logShare">Del</button>
       <button class="btn ghost" id="logClear">Ryd</button>
