@@ -31,7 +31,7 @@ final class PelletEstimate {
     private static final long KEEP_SECONDS = 6L * 3600L;
     private static final int MAX_MINUTES = 24 * 60;
     /** Mindste tidsrum mellem første og sidste måling i fittet. */
-    private static final long MIN_SPAN_SECONDS = 15 * 60L;
+    private static final long MIN_SPAN_SECONDS = 10 * 60L;
 
     private PelletEstimate() {
     }
@@ -46,6 +46,11 @@ final class PelletEstimate {
         double kw = number(controller, "output_kw");
 
         Samples samples = Samples.load(context);
+        if (samples.at.isEmpty()) {
+            // Brændefyr-tjekket har måske allerede målt temperaturen i timer, så
+            // nedkølingen kan bruges med det samme i stedet for at vente.
+            samples.seed(TimerStore.woodSamples(context), now - 2 * 3600L);
+        }
         samples.add(now, temp);
         samples.prune(now - KEEP_SECONDS);
         samples.save(context);
@@ -79,12 +84,15 @@ final class PelletEstimate {
             List<Long> times = new ArrayList<>();
             List<Double> values = new ArrayList<>();
             samples.copySince(now - FIT_MINUTES * 60L, times, values);
-            if (times.size() < 3
-                    || times.get(times.size() - 1) - times.get(0) < MIN_SPAN_SECONDS) {
+            boolean enough = times.size() >= 3
+                    && times.get(times.size() - 1) - times.get(0) >= MIN_SPAN_SECONDS;
+            // Uden egne målinger bruges det fald, brændefyr-estimatet allerede
+            // har regnet ud, så tiden kan vises med det samme.
+            double slope = enough ? slopePerMinute(times, values) : woodCoolingPerMinute(context);
+            if (Double.isNaN(slope)) {
                 return store(context, reason(out, "nodata"));
             }
-            double slope = slopePerMinute(times, values);
-            if (Double.isNaN(slope) || slope >= -MIN_COOLING / 60.0) {
+            if (slope >= -MIN_COOLING / 60.0) {
                 // Temperaturen står stille eller stiger - så kommer der ingen
                 // start af sig selv lige nu.
                 return store(context, reason(out, "slow"));
@@ -127,6 +135,19 @@ final class PelletEstimate {
         }
         // Dataene indeholder ikke altid indstillingen, så den sidst læste bruges.
         return number(TimerStore.knownDiff(context));
+    }
+
+    /** Faldet pr. minut, som brændefyr-estimatet har regnet ud, hvis det er frisk. */
+    private static double woodCoolingPerMinute(Context context) {
+        JSONObject wood = TimerStore.woodEstimateJson(context);
+        long updated = wood.optLong("updated", 0L);
+        long now = System.currentTimeMillis() / 1000L;
+        if (updated <= 0 || now - updated > 30 * 60L) {
+            return Double.NaN;
+        }
+        // Brændefyr-estimatet regner sin hældning i grader pr. time.
+        double trend = wood.optDouble("trend", Double.NaN);
+        return Double.isNaN(trend) ? Double.NaN : trend / 60.0;
     }
 
     /** Hældning i grader pr. minut, fittet over målingerne. */
@@ -232,6 +253,29 @@ final class PelletEstimate {
                 text.append(at.get(i)).append(':').append(Math.round(temp.get(i) * 10.0));
             }
             TimerStore.setPelletSamples(context, text.toString());
+        }
+
+        /** Tager imod brændefyr-tjekkets målinger: samme format, tid:tiendedele. */
+        void seed(String raw, long since) {
+            if (raw == null || raw.isEmpty()) {
+                return;
+            }
+            for (String part : raw.split(";")) {
+                int colon = part.indexOf(':');
+                if (colon <= 0) {
+                    continue;
+                }
+                try {
+                    long sec = Long.parseLong(part.substring(0, colon).trim());
+                    if (sec < since) {
+                        continue;
+                    }
+                    at.add(sec);
+                    temp.add(Integer.parseInt(part.substring(colon + 1).trim()) / 10.0);
+                } catch (NumberFormatException ignored) {
+                    // Et ødelagt punkt må ikke blokere resten.
+                }
+            }
         }
 
         void copySince(long since, List<Long> times, List<Double> values) {

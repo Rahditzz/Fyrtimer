@@ -80,7 +80,7 @@ final class WoodFire {
             // Uden vejr regnes der på den målte hældning alene.
         }
 
-        JSONObject estimate = estimate(context, samples, weather, effectKw);
+        JSONObject estimate = estimate(context, samples, weather, effectKw, boilerTemp);
         try {
             estimate.put("updated", now);
         } catch (JSONException ignored) {
@@ -94,7 +94,7 @@ final class WoodFire {
     }
 
     private static JSONObject estimate(Context context, Samples samples, JSONObject weather,
-            double effectKw) {
+            double effectKw, double boilerTemp) {
         JSONObject out = new JSONObject();
         int threshold = TimerStore.woodEmptyTemp(context);
         long now = System.currentTimeMillis() / 1000L;
@@ -105,6 +105,12 @@ final class WoodFire {
             samples.copySince(now - FIT_MINUTES * 60L, times, values);
             if (times.size() < 4
                     || times.get(times.size() - 1) - times.get(0) < 10 * 60L) {
+                // Er temperaturen allerede under tom-graensen, kan det siges uden
+                // historik: braendet er brændt ud, og der skal fyldes paa.
+                if (boilerTemp <= threshold) {
+                    out.put("now", round(boilerTemp, 1));
+                    return reason(out, "below");
+                }
                 return reason(out, "nodata");
             }
 
