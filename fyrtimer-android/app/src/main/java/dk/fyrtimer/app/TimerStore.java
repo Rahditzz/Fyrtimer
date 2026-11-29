@@ -523,14 +523,6 @@ final class TimerStore {
         prefs(context).edit().putLong("wood_seeded", at).apply();
     }
 
-    /** Den optænding hvis varighed sidst blev gemt, så den ikke tælles to gange. */
-    static long woodLastBurn(Context context) {
-        return prefs(context).getLong("wood_last_burn", 0L);
-    }
-
-    static void setWoodLastBurn(Context context, long at) {
-        prefs(context).edit().putLong("wood_last_burn", at).apply();
-    }
     /**
      * Temperaturen hvor brændefyret regnes for tomt. Den sætter du selv i
      * appen; 60 grader er udgangspunktet.
@@ -555,7 +547,6 @@ final class TimerStore {
                 .remove("wood_weather")
                 .remove("wood_notified")
                 .remove("wood_burns")
-                .remove("wood_last_burn")
                 .remove("wood_dhw")
                 .remove("wood_dhw_last")
                 .remove("wood_bias")

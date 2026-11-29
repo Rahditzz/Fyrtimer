@@ -2495,13 +2495,6 @@ let blowFields = {};
 let blowChanges = [];
 const blowTest = { on: false, pct: 100, temp: 68 };
 
-function blowSay(text, error) {
-  const box = $("blowStatus");
-  if (!box) return;
-  box.textContent = text;
-  box.style.color = error ? "var(--err)" : "";
-}
-
 function blowTestNote(text) {
   const bar = $("blowTestBar");
   if (!bar) return;

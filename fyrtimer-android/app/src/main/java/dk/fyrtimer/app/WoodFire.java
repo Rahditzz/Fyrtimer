@@ -36,14 +36,6 @@ final class WoodFire {
     private static final long KEEP_SECONDS = 24L * 3600L;
     private static final int MAX_MINUTES = 24 * 60;
     /**
-     * Et brændefyr svinger typisk flere grader frem og tilbage, mens et
-     * pillefyr holder temperaturen jævnt. Grænsen er det gennemsnitlige
-     * udsving omkring en ret linje gennem den sidste time; under den regnes
-     * der slet ikke på fyrets tid. Linjen er vigtig, fordi et koldt pillefyr
-     * kan stige mange grader i timen uden at svinge synderligt.
-     */
-    private static final double SWING_LIMIT = 1.0;
-    /**
      * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
      * nul, så en lille resting i målingen ikke får brændefyret til at ligne et
      * kørende pillefyr.
@@ -60,21 +52,10 @@ final class WoodFire {
     private WoodFire() {
     }
 
-    /** Gemmer en måling og regner et nyt estimat. */
-    static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork) {
-        return sample(context, boilerTemp, allowNetwork, Double.NaN);
-    }
-
     /**
      * Gemmer en måling og regner et nyt estimat. Pillefyrets effekt i kW
      * afgør, hvem der varmer: 0 kW betyder, at det er brændet.
      */
-    static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
-            double effectKw) {
-        return sample(context, boilerTemp, allowNetwork, effectKw, Double.NaN);
-    }
-
-    /** Som ovenfor, men med varmtvandstemperaturen, så et forbrug kan ses. */
     static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
             double effectKw, double dhwTemp) {
         long now = System.currentTimeMillis() / 1000L;
@@ -137,6 +118,16 @@ final class WoodFire {
             double amplitude = swing(times, values);
             double recentRise = trendPerMinute(times, smooth, now - 25 * 60L);
 
+            List<Long> historyTimes = new ArrayList<>();
+            List<Double> historyValues = new ArrayList<>();
+            samples.copySince(now - KEEP_SECONDS, historyTimes, historyValues);
+            long lastUp = lastUpCross(historyTimes, historyValues, threshold);
+            // Er ilden ved at gå ud, falder temperaturen, og udsvingene bliver
+            // små. Det må ikke ligne et pillefyr, der har overtaget, så længe
+            // der er en optænding, der er ved at ebbe ud.
+            boolean burningOut = lastUp > 0 && now - lastUp < 12 * 3600L
+                    && trend * 60.0 < -0.5;
+
             out.put("now", round(current, 1));
             out.put("trend", round(trend * 60.0, 1));
             out.put("amp", round(Math.max(0, amplitude), 1));
@@ -164,7 +155,8 @@ final class WoodFire {
             }
             // Grænsen må ikke vokse sig så høj, at et rigtigt brændefyr bliver
             // kaldt pillefyr.
-            if (amplitude >= 0 && amplitude < Math.min(swingLimit, 1.2) && !woodRise) {
+            if (!burningOut && amplitude >= 0 && amplitude < Math.min(swingLimit, 1.2)
+                    && !woodRise) {
                 // Et pillefyr eller et køligt fyr svinger kun lidt - så er der
                 // ikke noget brændefyr at regne tiden på.
                 return reason(out, "pellet");
@@ -195,12 +187,9 @@ final class WoodFire {
             // gang, temperaturen krydsede op over tom-temperaturen, og det er
             // det bedste holdepunkt: et brændefyr holder temperaturen oppe,
             // mens det brænder, og falder først, når brændet slipper op.
-            List<Long> historyTimes = new ArrayList<>();
-            List<Double> historyValues = new ArrayList<>();
-            samples.copySince(now - KEEP_SECONDS, historyTimes, historyValues);
             learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind);
             List<WoodModel.Burn> burns = WoodModel.load(context);
-            long burnStart = Math.max(lastUpCross(historyTimes, historyValues, threshold),
+            long burnStart = Math.max(lastUp,
                     lastFill(historyTimes, historyValues, WoodModel.fillRate(burns)));
             double peakNow = 0;
             double beforeFill = Double.NaN;
