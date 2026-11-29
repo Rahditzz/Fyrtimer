@@ -612,6 +612,9 @@ final class WoodFire {
         if (points == null) {
             return false;
         }
+        // Formatet paa grafens punkter skrives med, saa det kan ses, hvis de bliver laest forkert.
+        Diag.log(context, "froe;raa=" + points.optJSONArray(0) + ";"
+                + points.optJSONArray(points.length() - 1) + ";antal=" + points.length());
         long now = System.currentTimeMillis() / 1000L;
         Samples existing = Samples.load(context);
         List<Long> at = new ArrayList<>(existing.at);
@@ -662,6 +665,11 @@ final class WoodFire {
             }
         }
         merged.prune(now - KEEP_SECONDS);
+        if (merged.at.size() <= existing.at.size()) {
+            // Grafen gav intet brugbart: saa maa den ikke smide vaek, hvad appen selv har maalt.
+            Diag.log(context, "froe;beholdt=" + existing.at.size() + ";ville=" + merged.at.size());
+            return false;
+        }
         merged.save(context);
         // Skriver og læser med det samme, så det kan ses, om skrivningen holder.
         Diag.log(context, "froe;gemt=" + merged.at.size() + ";laest="
