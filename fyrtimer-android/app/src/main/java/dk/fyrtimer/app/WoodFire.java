@@ -36,11 +36,13 @@ final class WoodFire {
     private static final long KEEP_SECONDS = 24L * 3600L;
     private static final int MAX_MINUTES = 24 * 60;
     /**
-     * Et brændefyr svinger typisk flere grader, mens et pillefyr kun svinger
-     * lidt. Grænsen er det gennemsnitlige udsving omkring det glidende
-     * gennemsnit; under den regnes der slet ikke på fyrets tid.
+     * Et brændefyr svinger typisk flere grader frem og tilbage, mens et
+     * pillefyr holder temperaturen jævnt. Grænsen er det gennemsnitlige
+     * udsving omkring en ret linje gennem den sidste time; under den regnes
+     * der slet ikke på fyrets tid. Linjen er vigtig, fordi et koldt pillefyr
+     * kan stige mange grader i timen uden at svinge synderligt.
      */
-    private static final double SWING_LIMIT = 1.5;
+    private static final double SWING_LIMIT = 1.0;
 
     private WoodFire() {
     }
@@ -90,14 +92,14 @@ final class WoodFire {
             double[] smooth = smooth(times, values, SMOOTH_MINUTES);
             double current = smooth[smooth.length - 1];
             double trend = trendPerMinute(times, smooth, now - TREND_MINUTES * 60L);
-            double amplitude = amplitude(times, values, smooth, now - 90 * 60L);
+            double amplitude = swing(times, values);
 
             out.put("now", round(current, 1));
             out.put("trend", round(trend * 60.0, 1));
-            out.put("amp", round(amplitude, 1));
+            out.put("amp", round(Math.max(0, amplitude), 1));
             out.put("samples", times.size());
 
-            if (amplitude < SWING_LIMIT) {
+            if (amplitude >= 0 && amplitude < SWING_LIMIT) {
                 // Et pillefyr eller et køligt fyr svinger kun lidt - så er der
                 // ikke noget brændefyr at regne tiden på.
                 return reason(out, "pellet");
@@ -244,19 +246,44 @@ final class WoodFire {
         return sxx > 0 ? sxy / sxx : 0;
     }
 
-    /** Hvor meget temperaturen svinger omkring det glidende gennemsnit. */
-    private static double amplitude(List<Long> times, List<Double> values,
-                                    double[] smooth, long since) {
-        double sum = 0;
-        int count = 0;
-        for (int i = 0; i < values.size(); i++) {
-            if (times.get(i) < since) {
-                continue;
-            }
-            sum += Math.abs(values.get(i) - smooth[i]);
-            count++;
+    /**
+     * Hvor meget temperaturen svinger frem og tilbage omkring en ret linje
+     * gennem den sidste time - altså uden at en jævn opvarmning tæller med.
+     * Det er forskellen på et brændefyr og et pillefyr, der varmer jævnt op.
+     * Returnerer -1, hvis der ikke er målinger nok.
+     */
+    private static double swing(List<Long> times, List<Double> values) {
+        long since = times.get(times.size() - 1) - 60 * 60L;
+        int first = 0;
+        while (first < times.size() - 6 && times.get(first) < since) {
+            first++;
         }
-        return count == 0 ? 0 : sum / count;
+        int count = times.size() - first;
+        if (count < 6) {
+            return -1;
+        }
+        double meanX = 0;
+        double meanY = 0;
+        for (int i = first; i < values.size(); i++) {
+            meanX += (times.get(i) - times.get(first)) / 60.0;
+            meanY += values.get(i);
+        }
+        meanX /= count;
+        meanY /= count;
+        double sxy = 0;
+        double sxx = 0;
+        for (int i = first; i < values.size(); i++) {
+            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
+            sxy += x * (values.get(i) - meanY);
+            sxx += x * x;
+        }
+        double slope = sxx > 0 ? sxy / sxx : 0;
+        double sum = 0;
+        for (int i = first; i < values.size(); i++) {
+            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
+            sum += Math.abs(values.get(i) - (meanY + slope * x));
+        }
+        return sum / count;
     }
 
     /**

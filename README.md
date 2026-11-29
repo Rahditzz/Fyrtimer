@@ -59,7 +59,9 @@ er kommet 2 grader over grænsen.
 Grænsen er den samme som temperaturalarmens. Appen gemmer en usynlig historik med
 kedeltemperaturen — hvert 5. minut mens temperaturen falder, ellers hvert 10. — og regner
 ud, hvornår den udjævnede temperatur rammer grænsen. Der regnes **kun**, når temperaturen
-svinger som på et brændefyr — et pillefyr svinger for lidt og får intet estimat.
+svinger som på et brændefyr — et pillefyr svinger for lidt og får intet estimat. Svingningerne
+måles omkring en ret linje gennem den sidste time, så et koldt pillefyr, der varmer jævnt op,
+heller ikke tæller som brændefyr.
 Temperaturen på et brændefyr svinger meget, så beregningen bygger på et 30-minutters
 glidende gennemsnit og en hældning fittet fra den nyeste top og frem; udsvingene bliver
 mindre, efterhånden som der bliver tomt. Varmetabskoefficienten huskes fra optænding til
