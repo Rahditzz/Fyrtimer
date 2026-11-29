@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Urbuen: aaben nederst, saa flammen staar i et "U". -->
+    <path
+        android:pathData="M38.5,80.85A31,31 0 1,1 69.5,80.85"
+        android:strokeColor="#FFB066"
+        android:strokeWidth="3.844"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- Flammen, varmest ved bunden. -->
+    <path
+        android:pathData="M47.254,30.44C49.784,35.499 54.843,39.715 55.686,47.304C56.53,43.088 59.059,38.45 64.118,39.715C61.589,44.774 66.648,48.147 69.178,54.893C71.707,64.168 65.805,72.6 54,72.6C42.195,72.6 35.45,65.854 37.136,55.736C38.401,48.147 43.882,42.245 47.254,30.44Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="30.44"
+                android:endX="54"
+                android:endY="72.6">
+                <item android:offset="0" android:color="#FFFF6E1E" />
+                <item android:offset="0.55" android:color="#FFFFA14F" />
+                <item android:offset="1" android:color="#FFFFE6BE" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
