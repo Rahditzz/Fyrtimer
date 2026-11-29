@@ -167,6 +167,21 @@ final class WoodFire {
             learnLastBurn(context, historyTimes, historyValues, threshold);
             long burnStart = Math.max(lastUpCross(historyTimes, historyValues, threshold),
                     lastFill(historyTimes, historyValues));
+            double peakNow = 0;
+            if (burnStart > 0) {
+                for (int i = 0; i < historyTimes.size(); i++) {
+                    if (historyTimes.get(i) >= burnStart) {
+                        peakNow = Math.max(peakNow, historyValues.get(i));
+                    }
+                }
+            }
+            // Et halvt fyld når ikke så højt op som et fuldt og brænder
+            // kortere, så tiden rettes efter, hvor højt toppen nåede.
+            double avgPeak = TimerStore.woodDurationPeak(context);
+            double load = 1.0;
+            if (peakNow > 0 && !Double.isNaN(avgPeak)) {
+                load = Math.max(0.85, Math.min(1.15, 1 + 0.02 * (peakNow - avgPeak)));
+            }
             double burnMinutes = TimerStore.woodDuration(context);
             if (burnStart > 0 && !Double.isNaN(burnMinutes)
                     && (now - burnStart) / 60.0 > burnMinutes + 120) {
@@ -175,7 +190,7 @@ final class WoodFire {
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
             double byDuration = !Double.isNaN(burnMinutes) && !Double.isNaN(elapsed)
-                    ? Math.max(1, burnMinutes - elapsed) : Double.NaN;
+                    ? Math.max(1, burnMinutes * load - elapsed) : Double.NaN;
             if (!Double.isNaN(byDuration)) {
                 out.put("burn", Math.round(elapsed));
                 out.put("burn_avg", Math.round(burnMinutes));
@@ -185,6 +200,16 @@ final class WoodFire {
             // glidende gennemsnit bagefter. Derfor bruges den nyeste måling, sa
             // estimatet tæller fra den temperatur, fyret faktisk står på.
             boolean rising = recentRise > 0;
+            // Bliver udsvingene markant mindre end tidligere i optændingen, er
+            // ilden ved at gå ud, og så kan der ikke være lang tid tilbage.
+            double cap = Double.NaN;
+            if (!rising && burnStart > 0) {
+                double early = amplitudeBetween(historyTimes, historyValues, burnStart,
+                        burnStart + 3600L);
+                if (early > 1.0 && amplitude > 0 && amplitude < 0.5 * early) {
+                    cap = 30;
+                }
+            }
             double measured = Double.NaN;
             if (raw != null) {
                 double coefficient = hasWeather
@@ -232,6 +257,9 @@ final class WoodFire {
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
+            }
+            if (!Double.isNaN(cap)) {
+                minutes = Math.min(minutes, cap);
             }
             if (provisional) {
                 out.put("prov", true);
@@ -310,8 +338,14 @@ final class WoodFire {
             return;
         }
         int minutes = (int) Math.round((times.get(down) - start) / 60.0);
+        int peak = 0;
+        for (int i = 0; i < down; i++) {
+            if (times.get(i) >= start) {
+                peak = (int) Math.round(Math.max(peak, values.get(i)));
+            }
+        }
         if (minutes >= 30 && minutes <= 12 * 60) {
-            TimerStore.addWoodDuration(context, minutes);
+            TimerStore.addWoodDuration(context, minutes, peak);
             TimerStore.setWoodLastBurn(context, start);
         }
     }
@@ -522,11 +556,53 @@ final class WoodFire {
         return sum / count;
     }
 
+    /** Udsving omkring en ret linje i et tidsrum, så det kan sammenlignes med nu. */
+    private static double amplitudeBetween(List<Long> times, List<Double> values,
+            long from, long to) {
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < times.size(); i++) {
+            if (times.get(i) >= from && times.get(i) <= to) {
+                if (first < 0) {
+                    first = i;
+                }
+                last = i;
+            }
+        }
+        int count = last - first + 1;
+        if (first < 0 || count < 4) {
+            return -1;
+        }
+        double meanX = 0;
+        double meanY = 0;
+        for (int i = first; i <= last; i++) {
+            meanX += (times.get(i) - times.get(first)) / 60.0;
+            meanY += values.get(i);
+        }
+        meanX /= count;
+        meanY /= count;
+        double sxy = 0;
+        double sxx = 0;
+        for (int i = first; i <= last; i++) {
+            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
+            double y = values.get(i) - meanY;
+            sxy += x * y;
+            sxx += x * x;
+        }
+        double slope = sxx > 0 ? sxy / sxx : 0;
+        double sum = 0;
+        for (int i = first; i <= last; i++) {
+            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
+            sum += Math.abs(values.get(i) - (meanY + slope * x));
+        }
+        return sum / count;
+    }
+
     /**
      * Hældning (°C pr. minut) og middeltemperatur ud fra de rå målinger, fra
      * den nyeste top og frem. Så tæller en optænding midt i historikken ikke
      * med i faldet, og svingningerne udligner hinanden over hele forløbet.
-     * Returnerer null, hvis der ikke er mindst en halv time efter toppen.
+     * Returnerer null, hvis der ikke er mindst et kvarter efter toppen.
      */
     private static double[] rawTrend(List<Long> times, List<Double> values) {
         int peak = 0;
@@ -536,7 +612,7 @@ final class WoodFire {
             }
         }
         int count = values.size() - peak;
-        if (count < 4 || times.get(times.size() - 1) - times.get(peak) < 30 * 60L) {
+        if (count < 4 || times.get(times.size() - 1) - times.get(peak) < 12 * 60L) {
             return null;
         }
         double meanX = 0;

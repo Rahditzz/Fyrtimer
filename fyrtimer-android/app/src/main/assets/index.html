@@ -51,6 +51,13 @@
   .status-head { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; min-width: 0; }
   .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #6b7784; flex: none; }
   .status-text { font-size: 16.5px; font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+  #woodLine {
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 650;
+    color: var(--text);
+  }
+
   .chart-row {
     display: flex; align-items: center; gap: 10px;
     padding: 9px 0; font-size: 14px;
@@ -275,7 +282,7 @@
     </label>
     <button class="btn ghost" id="saveWood" style="margin-top:14px">Gem</button>
     <div class="hint" id="woodState">–</div>
-    <div class="hint">Appen regner kun på brændefyr — et pillefyr svinger for lidt i temperatur til at blive regnet med. Mens brændefyret brænder, vises estimatet hele tiden: også lige når der er fyldt på, hvor temperaturen igen er på vej mod de 80 grader. Beregningen bruger en usynlig historik med kedeltemperaturen: hvor længe de seneste optændinger varede, og hvor hurtigt temperaturen falder, så der også er et estimat, lige når der er fyldt på.</div>
+    <div class="hint">Appen regner kun, når det er brændefyret, der varmer — pillefyret kører med effekt på over 0 kW. Tiden tælles ned fra de seneste optændingers varighed og rettes hele tiden efter temperaturen, så den følger, hvor meget der er fyldt på, og hvor hurtigt det brænder.</div>
   </details>
 
   <!-- Kørende timer -->
@@ -848,32 +855,14 @@ function fmtHourMinute(epoch) {
   return new Date(epoch * 1000).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 }
 
+function minutesLeft(minutes) {
+  return "ca. " + Math.max(1, Math.round(minutes || 0)) + " min";
+}
+
 function woodText(est) {
   if (!est) return "Ingen beregning endnu.";
   if (est.ok) {
-    let text = "Brændet er brugt om ca. " + fmtSpan(est.min);
-    if (est.clock) text += " — kl. " + fmtHourMinute(est.clock);
-    text += ".";
-    const bits = [];
-    if (est.trend !== undefined && est.trend !== null) {
-      bits.push("fald " + Math.abs(est.trend).toFixed(1).replace(".", ",") + " °C/time");
-    }
-    if (est.out !== undefined && est.out !== null) {
-      bits.push("ude " + Math.round(est.out) + " °C");
-    }
-    if (est.wind !== undefined && est.wind !== null) {
-      bits.push("vind " + Math.round(est.wind) + " m/s");
-    }
-    if (est.amp) bits.push("udsving ±" + est.amp.toFixed(1).replace(".", ",") + " °C");
-    if (est.burn) bits.push("fyldt op for " + fmtSpan(est.burn) + " siden");
-    if (est.kw !== undefined && est.kw !== null) {
-      bits.push("pillefyr " + est.kw.toFixed(0) + " kW");
-    }
-    if (est.threshold) bits.push("tomt ved " + est.threshold + " °C");
-    if (est.prov) bits.push("foreløbigt, til den første optænding er målt");
-    else if (est.conf) bits.push(est.conf);
-    if (est.updated) bits.push("opdateret kl. " + fmtHourMinute(est.updated));
-    return bits.length ? text + " " + bits.join(" · ") + "." : text;
+    return est.updated ? "Opdateret kl. " + fmtHourMinute(est.updated) + "." : "";
   }
   const reason = est.reason;
   if (reason === "pellet") {
@@ -899,8 +888,8 @@ function renderWood(config) {
   const est = config.wood_estimate || null;
   const line = $("woodLine");
   if (config.wood_on && est && est.ok) {
-    line.textContent = "Brændet er brugt om ca. " + fmtSpan(est.min)
-      + (est.clock ? " (kl. " + fmtHourMinute(est.clock) + ")" : "");
+    line.textContent = "Brændet er brugt om " + minutesLeft(est.min)
+      + (est.clock ? " — kl. " + fmtHourMinute(est.clock) : "");
     line.classList.remove("hidden");
   } else {
     line.classList.add("hidden");

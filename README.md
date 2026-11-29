@@ -73,9 +73,13 @@ holder det temperaturen oppe, så der tælles også ned fra, hvor længe de sene
 varede: fra temperaturen krydsede op over tom-grænsen, til den var under den igen. Er
 temperaturen begyndt at falde, bruges den fremskrevne tid i stedet, hvis den er kortere.
 Varigheden gemmes for de fem seneste optændinger, så der også er et estimat, lige når der er
-fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. Er
-der endnu ikke målt en hel optænding, vises et foreløbigt bud på tre timer, som rettes, når
-den første er brændt ud. Der regnes frem til den temperatur, hvor **du** regner
+fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. De
+nyeste optændinger vejer tungest, og et halvt fyld rettes ned efter, hvor højt toppen nåede.
+Fremskrivningen starter allerede et kvarter efter toppen, og bliver udsvingene markant
+mindre, end de var tidligere i optændingen, sættes tiden ned til højst en halv time. Er der
+endnu ikke målt en hel optænding, vises et foreløbigt bud på tre timer, som rettes, når den
+første er brændt ud. Under *Status* vises tiden i minutter, klokkeslættet og hvornår den
+sidst blev opdateret. Der regnes frem til den temperatur, hvor **du** regner
 brændefyret for tomt; den sætter du selv under *Brændefyr* (standard 60 °C).
 Vejr og vind kommer fra DMI's åbne data: den nærmeste stations aktuelle ude-temperatur og
 vind samt timeprognosen, som der regnes frem med — blæser det op, falder temperaturen

@@ -7,6 +7,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Al appens tilstand gemmes i SharedPreferences, så den overlever genstart. */
 final class TimerStore {
 
@@ -404,48 +407,86 @@ final class TimerStore {
      * temperaturen krydser op over tom-temperaturen, til den er under den igen.
      */
     static double woodDuration(Context context) {
-        String raw = prefs(context).getString("wood_burns", "");
-        if (raw == null || raw.isEmpty()) {
+        List<double[]> burns = burns(context);
+        if (burns.isEmpty()) {
             return Double.NaN;
         }
-        int sum = 0;
-        int count = 0;
+        double sum = 0;
+        double weight = 0;
+        for (int i = 0; i < burns.size(); i++) {
+            // De nyeste optændinger vejer tungest.
+            double w = burns.size() - i;
+            sum += burns.get(i)[0] * w;
+            weight += w;
+        }
+        return sum / weight;
+    }
+
+    /** Gennemsnittet af de toppe, optændingerne nåede, så et halvt fyld kan ses. */
+    static double woodDurationPeak(Context context) {
+        List<double[]> burns = burns(context);
+        double sum = 0;
+        double weight = 0;
+        for (int i = 0; i < burns.size(); i++) {
+            double peak = burns.get(i)[1];
+            if (peak < 30 || peak > 110) {
+                continue;
+            }
+            double w = burns.size() - i;
+            sum += peak * w;
+            weight += w;
+        }
+        return weight == 0 ? Double.NaN : sum / weight;
+    }
+
+    /** Varighed og top for de seneste optændinger, nyeste først. */
+    private static List<double[]> burns(Context context) {
+        List<double[]> out = new ArrayList<>();
+        String raw = prefs(context).getString("wood_burns", "");
+        if (raw == null || raw.isEmpty()) {
+            return out;
+        }
         for (String part : raw.split(",")) {
+            if (out.size() >= 5) {
+                break;
+            }
+            String text = part.trim();
+            if (text.isEmpty()) {
+                continue;
+            }
+            int colon = text.indexOf(':');
             try {
-                int value = Integer.parseInt(part.trim());
-                if (value >= 20 && value <= 24 * 60) {
-                    sum += value;
-                    count++;
+                int minutes = Integer.parseInt(colon > 0
+                        ? text.substring(0, colon) : text);
+                if (minutes < 20 || minutes > 24 * 60) {
+                    continue;
                 }
+                int peak = colon > 0 ? Integer.parseInt(text.substring(colon + 1)) : 0;
+                out.add(new double[]{minutes, peak});
             } catch (NumberFormatException ignored) {
                 // Et ødelagt tal må ikke blokere resten.
             }
         }
-        return count == 0 ? Double.NaN : (double) sum / count;
+        return out;
     }
 
     /** Gemmer varigheden af en optænding og beholder de fem seneste. */
-    static void addWoodDuration(Context context, int minutes) {
+    static void addWoodDuration(Context context, int minutes, int peak) {
         StringBuilder text = new StringBuilder();
         text.append(Math.max(20, Math.min(24 * 60, minutes)));
+        if (peak >= 30 && peak <= 110) {
+            text.append(':').append(peak);
+        }
         int kept = 1;
-        String raw = prefs(context).getString("wood_burns", "");
-        if (raw != null && !raw.isEmpty()) {
-            for (String part : raw.split(",")) {
-                if (kept >= 5) {
-                    break;
-                }
-                try {
-                    int value = Integer.parseInt(part.trim());
-                    if (value < 20 || value > 24 * 60) {
-                        continue;
-                    }
-                    text.append(',').append(value);
-                    kept++;
-                } catch (NumberFormatException ignored) {
-                    // Spring et ødelagt tal over.
-                }
+        for (double[] burn : burns(context)) {
+            if (kept >= 5) {
+                break;
             }
+            text.append(',').append((int) burn[0]);
+            if (burn[1] >= 30) {
+                text.append(':').append((int) burn[1]);
+            }
+            kept++;
         }
         prefs(context).edit().putString("wood_burns", text.toString()).apply();
     }
