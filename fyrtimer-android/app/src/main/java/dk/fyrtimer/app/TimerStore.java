@@ -3,6 +3,11 @@ package dk.fyrtimer.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -415,14 +420,64 @@ final class TimerStore {
         }
     }
 
-    /** Den usynlige historik bag estimatet, som "tid:temperatur" i tiendedele. */
+    /**
+     * Den usynlige historik bag estimatet, som "tid:temperatur" i tiendedele.
+     *
+     * Den ligger i sin egen fil og ikke i indstillingerne: historikken skrives
+     * fra både appen og baggrundstjekket, og i indstillingerne kunne en skrivning
+     * blive overskrevet af en ældre kopi, så målingerne forsvandt igen.
+     */
     static String woodSamples(Context context) {
+        File file = woodSamplesFile(context);
+        if (file.exists()) {
+            return readText(file);
+        }
+        // Historik fra en ældre version ligger stadig i indstillingerne.
         String value = prefs(context).getString("wood_samples", "");
         return value == null ? "" : value;
     }
 
     static void setWoodSamples(Context context, String samples) {
-        saveNow(prefs(context).edit().putString("wood_samples", samples == null ? "" : samples));
+        writeText(woodSamplesFile(context), samples == null ? "" : samples);
+    }
+
+    private static File woodSamplesFile(Context context) {
+        return new File(context.getFilesDir(), "wood-samples.txt");
+    }
+
+    private static final Object WOOD_FILE_LOCK = new Object();
+
+    private static String readText(File file) {
+        synchronized (WOOD_FILE_LOCK) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, read);
+                }
+                return new String(out.toByteArray(), "UTF-8");
+            } catch (Exception ignored) {
+                return "";
+            }
+        }
+    }
+
+    /** Skrives til en midlertidig fil og flyttes på plads, så en halv fil ikke kan læses. */
+    private static void writeText(File file, String text) {
+        synchronized (WOOD_FILE_LOCK) {
+            File temporary = new File(file.getParentFile(), file.getName() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(temporary)) {
+                out.write(text.getBytes("UTF-8"));
+                out.getFD().sync();
+            } catch (Exception ignored) {
+                return;
+            }
+            if (!temporary.renameTo(file)) {
+                //noinspection ResultOfMethodCallIgnored
+                temporary.delete();
+            }
+        }
     }
 
     static String woodWeather(Context context) {
@@ -606,6 +661,9 @@ final class TimerStore {
 
     /** Slår funktionen fra og smider historikken væk, men beholder positionen. */
     static void clearWood(Context context) {
+        // Historikken har sin egen fil nu.
+        //noinspection ResultOfMethodCallIgnored
+        woodSamplesFile(context).delete();
         prefs(context).edit()
                 .putBoolean("wood_on", false)
                 .remove("wood_samples")
