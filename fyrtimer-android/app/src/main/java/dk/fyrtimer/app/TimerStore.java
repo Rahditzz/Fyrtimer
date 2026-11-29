@@ -266,6 +266,34 @@ final class TimerStore {
                 .apply();
     }
 
+    // -- pillefyr: tid til naeste start ------------------------------------- //
+
+    static String pelletSamples(Context context) {
+        String value = prefs(context).getString("pellet_samples", "");
+        return value == null ? "" : value;
+    }
+
+    static void setPelletSamples(Context context, String samples) {
+        prefs(context).edit().putString("pellet_samples", samples == null ? "" : samples).apply();
+    }
+
+    static String pelletEstimate(Context context) {
+        String value = prefs(context).getString("pellet_estimate", "");
+        return value == null ? "" : value;
+    }
+
+    static void setPelletEstimate(Context context, String estimate) {
+        prefs(context).edit().putString("pellet_estimate", estimate == null ? "" : estimate).apply();
+    }
+
+    static JSONObject pelletEstimateJson(Context context) {
+        try {
+            return new JSONObject(pelletEstimate(context));
+        } catch (JSONException exc) {
+            return new JSONObject();
+        }
+    }
+
     /** Effekten ved det forrige statuskald; -1 betyder at der ikke er målt endnu. */
     static double lastOutputKw(Context context) {
         return prefs(context).getFloat("last_output_kw", -1f);

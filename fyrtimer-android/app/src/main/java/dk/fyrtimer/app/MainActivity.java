@@ -441,6 +441,8 @@ public class MainActivity extends Activity {
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
                 PelletWatch.check(this, controller);
+                // Samme friske tal giver tiden til pillefyret starter.
+                PelletEstimate.sample(this, controller);
                 // Braendefyr-estimatet bruger den samme friske temperatur.
                 if (TimerStore.woodOn(this)) {
                     Double boilerTemp = number(controller, "boiler_temp");
@@ -503,6 +505,7 @@ public class MainActivity extends Activity {
             config.put("wood_notify", TimerStore.woodNotifyOn(this));
             config.put("wood_empty", TimerStore.woodEmptyTemp(this));
             config.put("wood_estimate", TimerStore.woodEstimateJson(this));
+            config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {

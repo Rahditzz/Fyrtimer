@@ -1,0 +1,246 @@
+package dk.fyrtimer.app;
+
+import android.content.Context;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Estimat for, hvornår pillefyret starter med at brænde piller.
+ *
+ * Styringen starter, når kedeltemperaturen er faldet til setpunktet minus
+ * "differens under". Appen kender begge tal fra fyrets egne data, følger
+ * nedkølingen og regner ud, hvornår grænsen nås. Brænder pillefyret allerede,
+ * er der ingen ventetid at vise.
+ *
+ * Målingerne gemmes usynligt som "tid:temperatur" i tiendedele, op til seks
+ * timer tilbage - længere tid er nedkølingen ikke sammenlignelig over.
+ */
+final class PelletEstimate {
+
+    /** Effekt over denne værdi betyder, at pillefyret allerede brænder. */
+    private static final double RUNNING_KW = 0.1;
+    /** Så langt tilbage fittes nedkølingen. */
+    private static final int FIT_MINUTES = 60;
+    /** Mindste fald før der regnes på det, i grader pr. time. */
+    private static final double MIN_COOLING = 0.05;
+    /** Så langt tilbage målingerne gemmes. */
+    private static final long KEEP_SECONDS = 6L * 3600L;
+    private static final int MAX_MINUTES = 24 * 60;
+    /** Mindste tidsrum mellem første og sidste måling i fittet. */
+    private static final long MIN_SPAN_SECONDS = 15 * 60L;
+
+    private PelletEstimate() {
+    }
+
+    /** Gemmer en måling og regner et nyt estimat. */
+    static JSONObject sample(Context context, JSONObject controller) {
+        long now = System.currentTimeMillis() / 1000L;
+        double temp = number(controller, "boiler_temp");
+        if (Double.isNaN(temp)) {
+            return TimerStore.pelletEstimateJson(context);
+        }
+        double kw = number(controller, "output_kw");
+
+        Samples samples = Samples.load(context);
+        samples.add(now, temp);
+        samples.prune(now - KEEP_SECONDS);
+        samples.save(context);
+
+        JSONObject out = new JSONObject();
+        try {
+            out.put("time", now);
+            out.put("now", round(temp, 1));
+            if (!Double.isNaN(kw)) {
+                out.put("kw", round(kw, 1));
+            }
+            double setpoint = number(controller, "boiler_temp_wanted");
+            double diff = diffUnder(context, controller);
+            if (Double.isNaN(setpoint) || Double.isNaN(diff)) {
+                return store(context, reason(out, "threshold"));
+            }
+            double threshold = setpoint - diff;
+            out.put("setpoint", round(setpoint, 1));
+            out.put("diff", round(diff, 1));
+            out.put("threshold", round(threshold, 1));
+            // Brænder pillefyret allerede, er der ingen ventetid at vise.
+            if (!Double.isNaN(kw) && kw > RUNNING_KW) {
+                return store(context, reason(out, "burning"));
+            }
+            if (temp <= threshold) {
+                out.put("ok", true);
+                out.put("min", 0);
+                out.put("clock", now);
+                return store(context, out);
+            }
+            List<Long> times = new ArrayList<>();
+            List<Double> values = new ArrayList<>();
+            samples.copySince(now - FIT_MINUTES * 60L, times, values);
+            if (times.size() < 3
+                    || times.get(times.size() - 1) - times.get(0) < MIN_SPAN_SECONDS) {
+                return store(context, reason(out, "nodata"));
+            }
+            double slope = slopePerMinute(times, values);
+            if (Double.isNaN(slope) || slope >= -MIN_COOLING / 60.0) {
+                // Temperaturen står stille eller stiger - så kommer der ingen
+                // start af sig selv lige nu.
+                return store(context, reason(out, "slow"));
+            }
+            double minutes = (temp - threshold) / -slope;
+            if (minutes > MAX_MINUTES) {
+                return store(context, reason(out, "far"));
+            }
+            out.put("ok", true);
+            out.put("min", Math.round(minutes));
+            out.put("clock", now + Math.round(minutes) * 60L);
+            out.put("cooling", round(-slope * 60.0, 2));
+            return store(context, out);
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+            return out;
+        }
+    }
+
+    private static JSONObject store(Context context, JSONObject estimate) {
+        TimerStore.setPelletEstimate(context, estimate.toString());
+        return estimate;
+    }
+
+    private static JSONObject reason(JSONObject out, String reason) {
+        try {
+            out.put("ok", false);
+            out.put("reason", reason);
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+        return out;
+    }
+
+    /** Styringens "differens under", som den står lige nu. */
+    private static double diffUnder(Context context, JSONObject controller) {
+        double diff = number(controller, "diff_under");
+        if (!Double.isNaN(diff) && diff > 0) {
+            return diff;
+        }
+        // Dataene indeholder ikke altid indstillingen, så den sidst læste bruges.
+        return number(TimerStore.knownDiff(context));
+    }
+
+    /** Hældning i grader pr. minut, fittet over målingerne. */
+    private static double slopePerMinute(List<Long> times, List<Double> values) {
+        int count = times.size();
+        if (count < 3) {
+            return Double.NaN;
+        }
+        double meanTime = 0;
+        double meanValue = 0;
+        for (int i = 0; i < count; i++) {
+            meanTime += times.get(i);
+            meanValue += values.get(i);
+        }
+        meanTime /= count;
+        meanValue /= count;
+        double numerator = 0;
+        double denominator = 0;
+        for (int i = 0; i < count; i++) {
+            double delta = times.get(i) - meanTime;
+            numerator += delta * (values.get(i) - meanValue);
+            denominator += delta * delta;
+        }
+        return denominator == 0 ? Double.NaN : numerator / denominator * 60.0;
+    }
+
+    private static double number(JSONObject json, String key) {
+        if (json == null || !json.has(key) || json.isNull(key)) {
+            return Double.NaN;
+        }
+        return json.optDouble(key, Double.NaN);
+    }
+
+    private static double number(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return Double.NaN;
+        }
+        try {
+            return Double.parseDouble(text.trim().replace(",", "."));
+        } catch (NumberFormatException ignored) {
+            return Double.NaN;
+        }
+    }
+
+    private static double round(double value, int digits) {
+        double factor = Math.pow(10, digits);
+        return Math.round(value * factor) / factor;
+    }
+
+    /** Den skjulte historik: tid i sekunder og temperatur i tiendedele. */
+    private static final class Samples {
+        final List<Long> at = new ArrayList<>();
+        final List<Double> temp = new ArrayList<>();
+
+        static Samples load(Context context) {
+            Samples samples = new Samples();
+            String raw = TimerStore.pelletSamples(context);
+            if (raw == null || raw.isEmpty()) {
+                return samples;
+            }
+            for (String part : raw.split(";")) {
+                int colon = part.indexOf(':');
+                if (colon <= 0) {
+                    continue;
+                }
+                try {
+                    long sec = Long.parseLong(part.substring(0, colon).trim());
+                    double value = Integer.parseInt(part.substring(colon + 1).trim()) / 10.0;
+                    samples.at.add(sec);
+                    samples.temp.add(value);
+                } catch (NumberFormatException ignored) {
+                    // Et ødelagt punkt må ikke blokere resten.
+                }
+            }
+            return samples;
+        }
+
+        void add(long sec, double value) {
+            int last = at.size() - 1;
+            if (last >= 0 && sec - at.get(last) < 120) {
+                // Samme tjek to gange: flyt punktet i stedet for at lave dubletter.
+                at.set(last, sec);
+                temp.set(last, value);
+                return;
+            }
+            at.add(sec);
+            temp.add(value);
+        }
+
+        void prune(long minSec) {
+            while (!at.isEmpty() && at.get(0) < minSec) {
+                at.remove(0);
+                temp.remove(0);
+            }
+        }
+
+        void save(Context context) {
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < at.size(); i++) {
+                if (text.length() > 0) {
+                    text.append(';');
+                }
+                text.append(at.get(i)).append(':').append(Math.round(temp.get(i) * 10.0));
+            }
+            TimerStore.setPelletSamples(context, text.toString());
+        }
+
+        void copySince(long since, List<Long> times, List<Double> values) {
+            for (int i = 0; i < at.size(); i++) {
+                if (at.get(i) >= since) {
+                    times.add(at.get(i));
+                    values.add(temp.get(i));
+                }
+            }
+        }
+    }
+}

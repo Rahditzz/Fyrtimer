@@ -65,6 +65,12 @@ final class Controller {
             putNumber(out, "output_kw", number(misc == null ? null : misc.opt("output")));
             putNumber(out, "output_pct", number(misc == null ? null : misc.opt("outputpct")));
             putNumber(out, "hopper_consumption_24h", number(hopper.get("3")));
+            // "Differens under" bruges til at regne ud, hvornaar pillefyret starter.
+            Double diff = numberOrValue(deepFind(root, "boiler.diff_under"));
+            if (diff == null) {
+                diff = numberOrValue(deepFind(root, "diff_under"));
+            }
+            putNumber(out, "diff_under", diff);
             out.put("pump", pump(root));
         } catch (JSONException ignored) {
             // Delvist resultat er stadig brugbart i UI'et.
@@ -211,6 +217,14 @@ final class Controller {
             }
         }
         return JSONObject.NULL;
+    }
+
+    /** Et felt kan baade vaere tallet selv og et objekt med "val". */
+    private static Double numberOrValue(Object value) {
+        if (value instanceof JSONObject) {
+            return number(((JSONObject) value).opt("val"));
+        }
+        return number(value);
     }
 
     private static Double number(Object value) {

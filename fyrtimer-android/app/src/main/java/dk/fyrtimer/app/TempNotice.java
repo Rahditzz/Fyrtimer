@@ -81,12 +81,16 @@ final class TempNotice {
         // Brændefyr-estimatet får sin egen linje, når det findes, så det kan ses
         // sammen med temperaturen uden at åbne appen.
         String wood = test ? null : woodText(context);
+        String pellet = test ? null : pelletText(context);
         String full = (temp == null ? "Kedeltemperatur" : "Kedeltemperatur " + temp + " \u00b0C")
                 + (state.isEmpty() ? "" : " \u00b7 " + state)
                 + (wood == null ? "" : "\n" + wood)
+                + (pellet == null ? "" : "\n" + pellet)
                 + "\n" + stamp;
         if (wood != null) {
             line = wood;
+        } else if (pellet != null) {
+            line = pellet;
         }
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -128,6 +132,30 @@ final class TempNotice {
                 : "";
         return "Br\u00e6ndet er brugt om ca. " + span
                 + (at.isEmpty() ? "" : " (kl. " + at + ")");
+    }
+
+    /** "Pillefyret starter om ca. 35 min (kl. 14.22)", hvis estimatet findes. */
+    private static String pelletText(Context context) {
+        JSONObject estimate = TimerStore.pelletEstimateJson(context);
+        if (!estimate.optBoolean("ok", false)) {
+            return null;
+        }
+        long made = estimate.optLong("time", 0L);
+        long now = System.currentTimeMillis() / 1000L;
+        if (made <= 0 || now - made > 45 * 60L) {
+            // For gamle tal giver et klokkeslaet i fortiden.
+            return null;
+        }
+        long minutes = Math.max(0, Math.round(estimate.optDouble("min", 0)));
+        long clock = estimate.optLong("clock", 0L);
+        String at = clock > 0
+                ? new SimpleDateFormat("HH:mm", Locale.getDefault())
+                        .format(new Date(clock * 1000L))
+                : "";
+        String when = at.isEmpty() ? "" : " (kl. " + at + ")";
+        return minutes < 1
+                ? "Pillefyret starter nu" + when
+                : "Pillefyret starter om ca. " + span(minutes) + when;
     }
 
     private static String span(long minutes) {

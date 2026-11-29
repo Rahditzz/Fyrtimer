@@ -57,6 +57,13 @@
     font-weight: 650;
     color: var(--text);
   }
+  #pelletLine {
+    margin-top: 6px;
+    font-size: 15.5px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--muted);
+  }
 
   .chart-row {
     display: flex; align-items: center; gap: 10px;
@@ -257,6 +264,7 @@
       <div class="stat"><span class="k">Forbrug 24 t</span><span class="v" id="hopper24">–</span></div>
     </div>
     <div class="hint hidden" id="woodLine"></div>
+    <div class="hint hidden" id="pelletLine"></div>
   </details>
 
   <!-- Brændefyr -->
@@ -768,6 +776,7 @@ function render(status) {
   $("alarmWarn").classList.toggle("hidden", status.exact_alarm !== false);
   renderTempAlarm(status.config);
   renderWood(status.config);
+  renderPellet(status.config);
   renderWatch(status.config);
   renderNotice(status.config);
   renderController(status.config);
@@ -933,6 +942,44 @@ function renderWood(config) {
     woodPrefilled = true;
   }
   if (config.wood_on) startWoodRefresh();
+}
+
+function pelletText(est) {
+  if (!est) return "";
+  if (est.ok) {
+    const at = est.threshold === undefined ? ""
+      : " (ved " + String(Number(est.threshold)).replace(".", ",") + " °C)";
+    if (!est.min) return "Pillefyret starter nu" + at + ".";
+    return "Pillefyret starter om " + minutesLeft(est.min)
+      + (est.clock ? " — kl. " + fmtHourMinute(est.clock) : "") + at;
+  }
+  if (est.reason === "burning") {
+    const kw = est.kw === undefined ? ""
+      : " (" + String(Number(est.kw)).replace(".", ",") + " kW)";
+    return "Pillefyret brænder nu" + kw + ".";
+  }
+  if (est.reason === "threshold") {
+    return "Pillefyret starter ved setpunktet minus differens under — tallene er ikke hentet endnu.";
+  }
+  if (est.reason === "slow") {
+    return "Temperaturen falder ikke, så pillefyret starter ikke af sig selv lige nu.";
+  }
+  if (est.reason === "far") {
+    return "Der er over et døgn til pillefyret starter.";
+  }
+  return "Kan ikke beregnes endnu — der skal mindst 15 minutters målinger til.";
+}
+
+function renderPellet(config) {
+  const line = $("pelletLine");
+  if (!config || !config.configured || !config.pellet_estimate) {
+    line.classList.add("hidden");
+    line.textContent = "";
+    return;
+  }
+  const text = pelletText(config.pellet_estimate);
+  line.textContent = text;
+  line.classList.toggle("hidden", !text);
 }
 
 /* --- fyrindstillinger ------------------------------------------------- */

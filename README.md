@@ -117,10 +117,18 @@ hurtigere. Estimatet vises som en nedtælling og et klokkeslæt under *Status*, 
 komme en besked 30 minutter før (kan slås fra). Historikken gemmes op til et døgn på
 telefonen, vises ikke i appen og slettes ved logout.
 
+**Pillefyr — tid til næste start** — under *Status* står også, hvor lang tid der er,
+til pillefyret begynder at brænde igen. Styringen starter, når kedeltemperaturen er
+faldet til setpunktet minus *differens under* (fx 60 − 35 = 25 °C), og begge tal læses
+fra fyrets egne data og vises sammen med buddet. Appen følger nedkølingen over den
+sidste time og regner ud, hvornår grænsen nås; brænder pillefyret allerede, står det i
+stedet, og estimatet vises også i kedeltemperaturbeskeden.
+
 **Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
 almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets
 tilstand og hvornår værdien blev hentet under. Er brændefyr-estimatet slået til, står der
-også, hvornår brændet er brugt (fx "om ca. 2 t 45 min (kl. 17.06)"), og beskeden opdateres
+også, hvornår brændet er brugt (fx "om ca. 2 t 45 min (kl. 17.06)") og hvornår pillefyret
+starter, og beskeden opdateres
 af de samme baggrundstjek. Beskeden opdateres hver gang appen henter
 status og ved hvert baggrundstjek — også når appen er lukket. Der er ingen lyd, ingen
 vibration og ingen badge, og beskeden kan skyves væk som enhver anden besked; den kommer

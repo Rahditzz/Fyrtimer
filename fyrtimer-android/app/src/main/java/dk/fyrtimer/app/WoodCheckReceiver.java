@@ -49,6 +49,7 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         TempNotice.publish(appContext, controller);
                         // Samme friske tal afgør, om pillefyret er begyndt at brænde.
                         PelletWatch.check(appContext, controller);
+                        PelletEstimate.sample(appContext, controller);
                     }
                 }
             } catch (Exception ignored) {

@@ -39,6 +39,7 @@ public class WatchReceiver extends BroadcastReceiver {
         TempNotice.publish(context, controller);
         // Pillefyret taelles som startet, naar effekten ikke laengere er 0.
         PelletWatch.check(context, controller);
+        PelletEstimate.sample(context, controller);
         boolean running = controller.optBoolean("running", false);
         boolean alarm = controller.optBoolean("alarm", false);
         String code = controller.optString("state_code", "").replace("lng_state_", "state_");
