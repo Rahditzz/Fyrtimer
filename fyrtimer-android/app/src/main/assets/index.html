@@ -856,7 +856,7 @@ function fmtHourMinute(epoch) {
 }
 
 function minutesLeft(minutes) {
-  return "ca. " + Math.max(1, Math.round(minutes || 0)) + " min";
+  return "ca. " + fmtSpan(Math.max(1, Math.round(minutes || 0)));
 }
 
 function woodText(est) {
