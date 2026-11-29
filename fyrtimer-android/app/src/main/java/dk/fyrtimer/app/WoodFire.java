@@ -69,9 +69,14 @@ final class WoodFire {
             TimerStore.setWoodDhwLast(context, dhwTemp);
         }
         Samples samples = Samples.load(context);
+        int loaded = samples.at.size();
         samples.add(now, boilerTemp);
         samples.prune(now - KEEP_SECONDS);
         samples.save(context);
+        // Skulle der nogen sinde blive faerre punkter, skal det kunne ses i loggen.
+        if (samples.at.size() < loaded) {
+            Diag.log(context, "braende;historik;foer=" + loaded + ";efter=" + samples.at.size());
+        }
 
         JSONObject weather = null;
         try {
@@ -1068,6 +1073,11 @@ final class WoodFire {
                 } catch (NumberFormatException ignored) {
                     // Et ødelagt punkt må ikke blokere resten.
                 }
+            }
+            if (samples.at.isEmpty()) {
+                // Der stod noget, men intet kunne læses - det skal ses i loggen.
+                Diag.log(context, "braende;historik;ulaesbar;tegn=" + raw.length()
+                        + ";start=" + raw.substring(0, Math.min(40, raw.length())));
             }
             return samples;
         }
