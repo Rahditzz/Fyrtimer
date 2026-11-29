@@ -58,9 +58,13 @@ er kommet 2 grader over grænsen.
 *Brændefyr*, tryk **Brug telefonens position**, så appen ved hvor vejret skal hentes, og gem.
 Grænsen er den samme som temperaturalarmens. Appen gemmer en usynlig historik med
 kedeltemperaturen — hvert 5. minut mens temperaturen falder, ellers hvert 10. — og regner
-ud, hvornår den udjævnede temperatur rammer grænsen. Temperaturen på et brændefyr svinger
-meget, så beregningen bygger på et 30-minutters glidende gennemsnit og en hældning fittet
-fra den nyeste top og frem; udsvingene bliver mindre, efterhånden som der bliver tomt.
+ud, hvornår den udjævnede temperatur rammer grænsen. Der regnes **kun**, når temperaturen
+svinger som på et brændefyr — et pillefyr svinger for lidt og får intet estimat.
+Temperaturen på et brændefyr svinger meget, så beregningen bygger på et 30-minutters
+glidende gennemsnit og en hældning fittet fra den nyeste top og frem; udsvingene bliver
+mindre, efterhånden som der bliver tomt. Varmetabskoefficienten huskes fra optænding til
+optænding, så der også er et estimat, lige når der er fyldt på og temperaturen igen er på
+vej mod de 80 grader — også før faldet er begyndt.
 Vejr og vind kommer fra DMI's åbne data: den nærmeste stations aktuelle ude-temperatur og
 vind samt timeprognosen, som der regnes frem med — blæser det op, falder temperaturen
 hurtigere. Estimatet vises som en nedtælling og et klokkeslæt under *Status*, og der kan

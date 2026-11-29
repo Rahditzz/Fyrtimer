@@ -399,6 +399,28 @@ final class TimerStore {
                 .apply();
     }
 
+    /**
+     * Den indlærte varmetabskoefficient fra en tidligere optænding. Den gør,
+     * at der også kan regnes et estimat, lige når der er fyldt på.
+     */
+    static double woodCoefficient(Context context) {
+        float value = prefs(context).getFloat("wood_k", 0f);
+        return value > 0 ? value : Double.NaN;
+    }
+
+    /** Den målte hældning (°C pr. minut) fra samme optænding, som reserve uden vejr. */
+    static double woodSlope(Context context) {
+        float value = prefs(context).getFloat("wood_slope", 0f);
+        return value < 0 ? value : Double.NaN;
+    }
+
+    static void setWoodLearning(Context context, double coefficient, double slope) {
+        prefs(context).edit()
+                .putFloat("wood_k", (float) coefficient)
+                .putFloat("wood_slope", (float) slope)
+                .apply();
+    }
+
     /** Slår funktionen fra og smider historikken væk, men beholder positionen. */
     static void clearWood(Context context) {
         prefs(context).edit()

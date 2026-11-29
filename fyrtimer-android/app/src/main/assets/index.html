@@ -273,7 +273,7 @@
     </label>
     <button class="btn ghost" id="saveWood" style="margin-top:14px">Gem</button>
     <div class="hint" id="woodState">–</div>
-    <div class="hint">Appen gemmer en usynlig historik med kedeltemperaturen og regner ud, hvornår den udjævnede temperatur rammer grænsen. Imens brændet brænder godt, vises intet estimat.</div>
+    <div class="hint">Appen regner kun på brændefyr — et pillefyr svinger for lidt i temperatur til at blive regnet med. Mens brændefyret brænder, vises estimatet hele tiden: også lige når der er fyldt på, hvor temperaturen igen er på vej mod de 80 grader. Beregningen bruger en usynlig historik med kedeltemperaturen og den varmetabskoefficient, appen lærte ved den foregående optænding.</div>
   </details>
 
   <!-- Kørende timer -->
@@ -868,8 +868,11 @@ function woodText(est) {
     return bits.length ? text + " " + bits.join(" · ") + "." : text;
   }
   const reason = est.reason;
-  if (reason === "rising") {
-    return "Brændet brænder — temperaturen falder ikke lige nu, så der er intet at forudsige.";
+  if (reason === "pellet") {
+    return "Der regnes kun på brændefyr — temperaturen svinger for lidt til, at det kan være et brændefyr.";
+  }
+  if (reason === "learning") {
+    return "Beregner — der skal en optænding med faldende temperatur til, før tiden kan regnes. Derefter bruges den til de næste optændinger.";
   }
   if (reason === "below") {
     return "Temperaturen er allerede under grænsen på " + (est.threshold || "–") + " °C.";
