@@ -259,7 +259,9 @@
       <input type="checkbox" id="woodOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Vis estimat for, hvornår brændet er brugt
     </label>
-    <div class="hint">Estimatet regner frem til den temperatur, hvor pillefyret overtager — fyrets setpunkt minus differens under. Kan tallene ikke læses, bruges temperaturalarmens grænse (<span id="woodThreshold">55</span> °C) i stedet. Vejr og vind kommer fra DMI.</div>
+    <label for="woodEmpty" style="margin-top:12px">Brændefyret er tomt ved</label>
+    <input type="number" id="woodEmpty" min="20" max="95" step="1" inputmode="numeric" />
+    <div class="hint">Estimatet regner frem til den temperatur, du regner brændefyret for tomt ved. Vejr og vind kommer fra DMI.</div>
     <label for="woodLat" style="margin-top:12px">Position</label>
     <div class="grid2">
       <input type="number" id="woodLat" step="any" inputmode="decimal" placeholder="Breddegrad" />
@@ -863,11 +865,7 @@ function woodText(est) {
       bits.push("vind " + Math.round(est.wind) + " m/s");
     }
     if (est.amp) bits.push("udsving ±" + est.amp.toFixed(1).replace(".", ",") + " °C");
-    if (est.threshold) {
-      bits.push(est.pellet
-        ? "til " + est.threshold + " °C, hvor pillefyret overtager"
-        : "til grænsen " + est.threshold + " °C");
-    }
+    if (est.threshold) bits.push("tomt ved " + est.threshold + " °C");
     if (est.conf) bits.push(est.conf);
     if (est.updated) bits.push("opdateret kl. " + fmtHourMinute(est.updated));
     return bits.length ? text + " " + bits.join(" · ") + "." : text;
@@ -890,7 +888,6 @@ function woodText(est) {
 
 function renderWood(config) {
   if (!config) return;
-  $("woodThreshold").textContent = config.temp_threshold || 55;
   const est = config.wood_estimate || null;
   const line = $("woodLine");
   if (config.wood_on && est && est.ok) {
@@ -904,6 +901,7 @@ function renderWood(config) {
   $("woodState").textContent = config.wood_on ? woodText(est) : "Estimatet er slået fra.";
   if (!woodPrefilled) {
     $("woodOn").checked = !!config.wood_on;
+    $("woodEmpty").value = config.wood_empty || 60;
     $("woodLat").value = config.wood_lat || "";
     $("woodLon").value = config.wood_lon || "";
     $("woodNotify").checked = config.wood_notify !== false;
@@ -2339,7 +2337,8 @@ async function saveWoodSettings() {
     $("woodOn").checked,
     $("woodLat").value.trim(),
     $("woodLon").value.trim(),
-    $("woodNotify").checked);
+    $("woodNotify").checked,
+    Number($("woodEmpty").value) || 60);
   if (result && result.error) { setError(result.error); return; }
   setError(null);
   woodPrefilled = false;

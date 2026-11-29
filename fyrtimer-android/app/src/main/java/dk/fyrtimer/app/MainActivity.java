@@ -279,8 +279,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveWood(int id, boolean enabled, String lat, String lon, boolean notify) {
-            background(id, () -> saveWoodSettings(enabled, lat, lon, notify));
+        public void saveWood(int id, boolean enabled, String lat, String lon, boolean notify,
+                            int empty) {
+            background(id, () -> saveWoodSettings(enabled, lat, lon, notify, empty));
         }
 
         @JavascriptInterface
@@ -420,10 +421,8 @@ public class MainActivity extends Activity {
                 // Braendefyr-estimatet bruger den samme friske temperatur.
                 if (TimerStore.woodOn(this)) {
                     Double boilerTemp = number(controller, "boiler_temp");
-                    Double wanted = number(controller, "boiler_temp_wanted");
                     if (boilerTemp != null) {
-                        WoodFire.sample(this, boilerTemp,
-                                wanted == null ? Double.NaN : wanted, false);
+                        WoodFire.sample(this, boilerTemp, false);
                     }
                 }
                 // Beskeden med kedeltemperaturen faar samme friske vaerdi.
@@ -455,6 +454,7 @@ public class MainActivity extends Activity {
             config.put("wood_lat", TimerStore.woodLatitudeText(this));
             config.put("wood_lon", TimerStore.woodLongitudeText(this));
             config.put("wood_notify", TimerStore.woodNotifyOn(this));
+            config.put("wood_empty", TimerStore.woodEmptyTemp(this));
             config.put("wood_estimate", TimerStore.woodEstimateJson(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
@@ -943,7 +943,8 @@ public class MainActivity extends Activity {
         return status();
     }
 
-    private JSONObject saveWoodSettings(boolean enabled, String lat, String lon, boolean notify) {
+    private JSONObject saveWoodSettings(boolean enabled, String lat, String lon, boolean notify,
+                                        int empty) {
         double latitude = coordinate(lat);
         double longitude = coordinate(lon);
         boolean valid = !Double.isNaN(latitude) && !Double.isNaN(longitude)
@@ -954,6 +955,7 @@ public class MainActivity extends Activity {
         }
         TimerStore.setWoodOn(this, enabled);
         TimerStore.setWoodNotifyOn(this, notify);
+        TimerStore.setWoodEmptyTemp(this, empty);
         if (valid) {
             TimerStore.setWoodPosition(this,
                     String.format(Locale.US, "%.5f", latitude),

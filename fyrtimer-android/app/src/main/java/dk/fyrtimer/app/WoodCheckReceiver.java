@@ -20,16 +20,11 @@ public class WoodCheckReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 if (TimerStore.woodOn(appContext) && TimerStore.configured(appContext)) {
-                    String user = TimerStore.user(appContext);
-                    String password = TimerStore.password(appContext);
-                    String raw = Stoker.controllerData(user, password);
-                    JSONObject controller = Controller.parse(raw);
-                    refreshDiffUnder(appContext, user, password);
-                    Double temp = number(controller, "boiler_temp");
-                    Double wanted = number(controller, "boiler_temp_wanted");
+                    String raw = Stoker.controllerData(
+                            TimerStore.user(appContext), TimerStore.password(appContext));
+                    Double temp = number(Controller.parse(raw), "boiler_temp");
                     if (temp != null) {
-                        WoodFire.sample(appContext, temp,
-                                wanted == null ? Double.NaN : wanted, true);
+                        WoodFire.sample(appContext, temp, true);
                     }
                 }
             } catch (Exception ignored) {
@@ -39,25 +34,6 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                 pending.finish();
             }
         }, "fyrtimer-wood").start();
-    }
-
-    /**
-     * Pillefyret starter ved setpunkt minus differens under. Den læses én gang
-     * i døgnet, så estimatet kan regne frem til det punkt, hvor det overtager.
-     */
-    private static void refreshDiffUnder(Context context, String user, String password) {
-        if (System.currentTimeMillis() - TimerStore.woodDiffAt(context) < 24 * 3600 * 1000L) {
-            return;
-        }
-        try {
-            String value = Stoker.settingValue("boiler", "boiler.diff_under", user, password);
-            int diff = (int) Math.round(Double.parseDouble(value.trim().replace(",", ".")));
-            if (diff > 0 && diff < 60) {
-                TimerStore.setWoodDiffUnder(context, diff);
-            }
-        } catch (Exception ignored) {
-            // Uden svar prøves der igen ved næste tjek.
-        }
     }
 
     private static Double number(JSONObject json, String key) {

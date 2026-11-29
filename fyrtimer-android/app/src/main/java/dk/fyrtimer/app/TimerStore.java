@@ -414,29 +414,18 @@ final class TimerStore {
         return value < 0 ? value : Double.NaN;
     }
 
-    /** Fyrets ønskede kedeltemperatur, som den står lige nu. */
-    static double woodWanted(Context context) {
-        float value = prefs(context).getFloat("wood_wanted", -1f);
-        return value > 0 ? value : Double.NaN;
+    /**
+     * Temperaturen hvor brændefyret regnes for tomt. Den sætter du selv i
+     * appen; 60 grader er udgangspunktet.
+     */
+    static int woodEmptyTemp(Context context) {
+        int value = prefs(context).getInt("wood_empty", 0);
+        return value >= 20 && value <= 95 ? value : 60;
     }
 
-    static void setWoodWanted(Context context, double wanted) {
-        prefs(context).edit().putFloat("wood_wanted", (float) wanted).apply();
-    }
-
-    /** Differens under for pillefyret; ved setpunkt minus den starter det. */
-    static int woodDiffUnder(Context context) {
-        return prefs(context).getInt("wood_diff", 0);
-    }
-
-    static long woodDiffAt(Context context) {
-        return prefs(context).getLong("wood_diff_at", 0L);
-    }
-
-    static void setWoodDiffUnder(Context context, int diff) {
+    static void setWoodEmptyTemp(Context context, int value) {
         prefs(context).edit()
-                .putInt("wood_diff", diff)
-                .putLong("wood_diff_at", System.currentTimeMillis())
+                .putInt("wood_empty", Math.max(20, Math.min(95, value)))
                 .apply();
     }
 
