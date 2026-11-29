@@ -59,7 +59,9 @@ du ikke har appen åben. I beskeden kan du afvise den eller snooze den 15, 30 el
 minutter; ved snooze stopper lyden, og alarmen ringer igen på det aftalte tidspunkt,
 hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at telefonen
 bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
-er kommet 2 grader over grænsen.
+er kommet 2 grader over grænsen. Alarmen tænder skærmen og vises over låseskærmen —
+på Android 14 og nyere skal Android have givet tilladelse til fuldskærmsnotifikationer,
+ellers vises den "kun" som en højt prioriteret alarm.
 
 Alarmtonen vælges under *Temperaturalarm* med **Vælg alarmtone**, som åbner Androids
 egen tonevælger, så alle telefonens alarmer og egne lydfiler kan bruges; **Afspil**
@@ -261,7 +263,9 @@ oveni den gamle, uden at appen afinstalleres først.
 ## Sådan virker det
 
 UI'et er en WebView med HTML/JS i `app/src/main/assets/index.html`; alt netværk køres i
-Java, så StokerCloud kan kaldes uden CORS-bøvl. De to dele taler sammen gennem broen
+Java, så StokerCloud kan kaldes uden CORS-bøvl. WebView'en sættes på pause, når appen går
+i baggrunden, så status ikke hentes unødigt, og skriftstørrelsen følger telefonens
+indstilling. De to dele taler sammen gennem broen
 `window.Native` (JS → Java, callback via `window.onNative(id, svar)`).
 
 | Fil | Ansvar |

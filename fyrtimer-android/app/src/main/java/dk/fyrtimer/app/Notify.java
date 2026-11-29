@@ -113,7 +113,6 @@ final class Notify {
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
@@ -122,10 +121,31 @@ final class Notify {
                 .addAction(action(context, 1, "Snooze 15 min", AlarmActionReceiver.ACTION_SNOOZE, 15))
                 .addAction(action(context, 2, "Snooze 30 min", AlarmActionReceiver.ACTION_SNOOZE, 30))
                 .addAction(action(context, 3, "Snooze 60 min", AlarmActionReceiver.ACTION_SNOOZE, 60));
+        wakeScreen(context, builder);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             builder.setPriority(Notification.PRIORITY_HIGH);
         }
         return builder.build();
+    }
+
+    /**
+     * Alarmbeskeder maa gerne taende skaermen og vise sig over laaseskaermen, saa
+     * de ikke overses om natten. Fra Android 14 skal brugeren have tilladt det;
+     * ellers vises beskeden som en almindelig alarm i stedet.
+     */
+    private static void wakeScreen(Context context, Notification.Builder builder) {
+        builder.setVisibility(Notification.VISIBILITY_PUBLIC);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            NotificationManager manager = manager(context);
+            if (manager == null || !manager.canUseFullScreenIntent()) {
+                return;
+            }
+        }
+        Intent intent = new Intent(context, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pending = PendingIntent.getActivity(context, RING_ID + 10, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        builder.setFullScreenIntent(pending, true);
     }
 
     /** Viser alarmbeskeden uden lyd - bruges hvis servicen ikke må starte. */
@@ -192,6 +212,7 @@ final class Notify {
                 .setStyle(new Notification.BigTextStyle().bigText(text));
         if (ALARM_CHANNEL.equals(channel)) {
             builder.setCategory(Notification.CATEGORY_ALARM);
+            wakeScreen(context, builder);
         }
         manager.notify(id, builder.build());
     }

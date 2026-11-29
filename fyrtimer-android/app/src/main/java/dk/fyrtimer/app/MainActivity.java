@@ -83,6 +83,9 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDefaultTextEncodingName("utf-8");
+        // WebView'en ignorerer telefonens skriftstoerrelse, saa den overfoeres her.
+        float fontScale = getResources().getConfiguration().fontScale;
+        settings.setTextZoom(Math.round(Math.max(0.85f, Math.min(1.6f, fontScale)) * 100f));
         // Siden ligger i appens egne assets og maa hverken hente eller aabne noget udefra,
         // saa broen til Java ikke kan naas af fremmed indhold.
         settings.setAllowFileAccessFromFileURLs(false);
@@ -122,8 +125,20 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) {
+            // Timere og JavaScript genoptages, naar appen kommer frem igen.
+            webView.onResume();
             webView.evaluateJavascript("window.onResume && window.onResume()", null);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        // Uden dette bliver WebView'ens 25-sekunders-interval ved med at hente
+        // status fra StokerCloud, mens appen ligger i baggrunden.
+        if (webView != null) {
+            webView.onPause();
+        }
+        super.onPause();
     }
 
     @Override

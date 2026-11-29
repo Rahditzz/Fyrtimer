@@ -3055,7 +3055,10 @@ buildSettings();
 refresh();
 // Status holdes opdateret med et interval StokerCloud kan holde til, og der
 // hentes straks naar appen kommer frem igen.
-setInterval(refresh, 25000);
+setInterval(() => {
+  // Ligger appen i baggrunden, ventes der til den kommer frem igen.
+  if (!document.hidden) refresh();
+}, 25000);
 setTimeout(checkForUpdate, 1500);
 loadCharts(chartHours);
 calShowIntro();
