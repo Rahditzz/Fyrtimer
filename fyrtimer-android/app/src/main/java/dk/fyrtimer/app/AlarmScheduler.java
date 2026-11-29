@@ -16,12 +16,16 @@ final class AlarmScheduler {
     private static final int TEMP_REQUEST_CODE = 4712;
     private static final int VERIFY_REQUEST_CODE = 4714;
     private static final int WATCH_REQUEST_CODE = 4715;
+    private static final int SNOOZE_REQUEST_CODE = 4716;
 
     private AlarmScheduler() {
     }
 
     private static PendingIntent intent(Context context, Class<?> target, int requestCode) {
-        Intent intent = new Intent(context, target);
+        return pending(context, new Intent(context, target), requestCode);
+    }
+
+    private static PendingIntent pending(Context context, Intent intent, int requestCode) {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             flags |= PendingIntent.FLAG_IMMUTABLE;
@@ -79,6 +83,24 @@ final class AlarmScheduler {
         if (manager != null) {
             manager.cancel(intent(context, TempCheckReceiver.class, TEMP_REQUEST_CODE));
         }
+    }
+
+    /** Snoozen skal ramme præcist, så alarmen ringer igen på det aftalte tidspunkt. */
+    static void scheduleTempSnooze(Context context, long atMillis) {
+        scheduleIntent(context, atMillis, snoozeIntent(context), true);
+    }
+
+    static void cancelTempSnooze(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(snoozeIntent(context));
+        }
+    }
+
+    private static PendingIntent snoozeIntent(Context context) {
+        Intent intent = new Intent(context, TempCheckReceiver.class)
+                .setAction(TempCheckReceiver.ACTION_SNOOZE);
+        return pending(context, intent, SNOOZE_REQUEST_CODE);
     }
 
     /**

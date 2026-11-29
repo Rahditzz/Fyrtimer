@@ -323,8 +323,15 @@
       <input type="checkbox" id="tempAlarmOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Slå alarmen til
     </label>
+    <div class="hint" id="tempAlarmState" style="margin-top:12px"></div>
+    <div id="tempAlarmActions" style="display:none;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn primary" id="tempDismiss">Afvis alarmen</button>
+      <button class="btn ghost" data-snooze="15">Snooze 15 min</button>
+      <button class="btn ghost" data-snooze="30">Snooze 30 min</button>
+      <button class="btn ghost" data-snooze="60">Snooze 60 min</button>
+    </div>
     <button class="btn ghost" id="saveTemp" style="margin-top:14px">Gem alarm</button>
-    <div class="hint">Tjekket kører i baggrunden. Der advares én gang pr. dyk under grænsen.</div>
+    <div class="hint">Tjekket kører i baggrunden. Alarmen ringer, indtil du afviser den eller snoozer den 15, 30 eller 60 minutter — også hvis appen er lukket.</div>
   </details>
 
   <!-- Overvågning -->
@@ -759,11 +766,32 @@ function renderNotice(config) {
 }
 
 function renderTempAlarm(config) {
-  if (!config || tempPrefilled) return;
+  if (!config) return;
+  renderTempAlarmState(config);
+  if (tempPrefilled) return;
   $("tempAlarmOn").checked = !!config.temp_alarm;
   $("tempThreshold").value = config.temp_threshold || 55;
   $("tempCheck").value = String(config.temp_check_minutes || 15);
   tempPrefilled = true;
+}
+
+/* Fortæller om alarmen ringer lige nu, eller hvornår snoozen løber ud. */
+function renderTempAlarmState(config) {
+  const ringing = !!config.temp_ringing;
+  const until = Number(config.temp_snooze_until || 0) * 1000;
+  $("tempAlarmActions").style.display = ringing ? "flex" : "none";
+  if (!config.temp_alarm) {
+    $("tempAlarmState").textContent = "Alarmen er slået fra.";
+  } else if (ringing) {
+    $("tempAlarmState").textContent =
+      "Alarmen ringer nu. Den bliver ved, til du afviser den eller snoozer den.";
+  } else if (until > Date.now()) {
+    $("tempAlarmState").textContent =
+      "Snoozet — alarmen ringer igen kl. " + fmtClock(until / 1000) + ", hvis temperaturen stadig er for lav.";
+  } else {
+    $("tempAlarmState").textContent =
+      "Alarmen ringer med lyd og vibration, indtil du afviser den eller snoozer den.";
+  }
 }
 
 /* --- fyrindstillinger ------------------------------------------------- */
@@ -2171,6 +2199,18 @@ $("saveTemp").addEventListener("click", async () => {
   const result = await call("saveTempAlarm", enabled, threshold, minutes);
   tempPrefilled = false;
   render(result);
+});
+
+$("tempDismiss").addEventListener("click", async () => {
+  const result = await call("dismissTempAlarm");
+  render(result);
+});
+
+document.querySelectorAll("#tempAlarmActions [data-snooze]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const result = await call("snoozeTempAlarm", Number(button.dataset.snooze) || 15);
+    render(result);
+  });
 });
 
 $("alarmFix").addEventListener("click", () => {

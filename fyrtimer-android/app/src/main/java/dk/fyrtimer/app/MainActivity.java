@@ -251,6 +251,22 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void dismissTempAlarm(int id) {
+            background(id, () -> {
+                TempAlarm.dismiss(MainActivity.this);
+                return MainActivity.this.status();
+            });
+        }
+
+        @JavascriptInterface
+        public void snoozeTempAlarm(int id, int minutes) {
+            background(id, () -> {
+                TempAlarm.snooze(MainActivity.this, minutes);
+                return MainActivity.this.status();
+            });
+        }
+
+        @JavascriptInterface
         public void setMenu(int id, String menu, String name, String value) {
             background(id, () -> writeMenuValue(menu, name, value));
         }
@@ -396,6 +412,8 @@ public class MainActivity extends Activity {
             config.put("temp_alarm", TimerStore.tempAlarm(this));
             config.put("temp_threshold", TimerStore.tempThreshold(this));
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
+            config.put("temp_ringing", TimerStore.tempRinging(this));
+            config.put("temp_snooze_until", TimerStore.snoozeUntil(this) / 1000L);
             config.put("version", versionName(this));
             config.put("watch_on", TimerStore.watchEnabled(this));
             config.put("watch_minutes", TimerStore.watchMinutes(this));
@@ -566,6 +584,7 @@ public class MainActivity extends Activity {
         TimerStore.clearCredentials(this);
         Stoker.forgetToken();
         TempNotice.clear(this);
+        TempAlarm.clearAll(this);
         TimerStore.addEvent(this, "Logget ud - loginoplysningerne er slettet");
         return status();
     }
@@ -876,6 +895,10 @@ public class MainActivity extends Activity {
         int limit = Math.max(20, Math.min(95, threshold));
         int interval = Math.max(5, Math.min(120, minutes));
         TimerStore.setTempAlarmSettings(this, enabled, limit, interval);
+        if (!enabled) {
+            // Slås alarmen fra, skal en alarm der ringer lige nu, stoppe med det samme.
+            TempAlarm.clearAll(this);
+        }
         TempAlarm.reschedule(this);
         TimerStore.addEvent(this, enabled
                 ? "Temp-alarm sat til " + limit + " \u00b0C (tjek hver " + interval + ". min)"

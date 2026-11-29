@@ -46,8 +46,13 @@ Du advares ved fejl fra styringen (fx fejloptænding eller tomt magasin), hvis f
 ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen. At fyret står tændt
 uden at være aktivt, fordi temperaturen er opnået, er normal drift og giver ingen alarm.
 
-**Temperaturalarm** — besked når kedeltemperaturen falder under en grænse du vælger.
-Der advares én gang pr. dyk.
+**Temperaturalarm** — alarm når kedeltemperaturen falder under en grænse du vælger.
+Alarmen ringer med lyd og vibration, indtil du afviser den — og den bliver ved, selv om
+du ikke har appen åben. I beskeden kan du afvise den eller snooze den 15, 30 eller 60
+minutter; ved snooze stopper lyden, og alarmen ringer igen på det aftalte tidspunkt,
+hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at telefonen
+bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
+er kommet 2 grader over grænsen.
 
 **Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
 almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets

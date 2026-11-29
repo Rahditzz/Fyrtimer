@@ -10,6 +10,11 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         TempAlarm.reschedule(context);
+        // Var alarmen aldrig afvist, skal den ringe videre efter en genstart.
+        if (TimerStore.tempAlarm(context) && TimerStore.tempRinging(context)) {
+            TempAlarm.ring(context, "Lav fyr-temperature",
+                    "Alarmen ringer stadig - temperaturen var for lav, da telefonen blev genstartet.");
+        }
         WatchReceiver.reschedule(context);
 
         long stopAt = TimerStore.stopAt(context);

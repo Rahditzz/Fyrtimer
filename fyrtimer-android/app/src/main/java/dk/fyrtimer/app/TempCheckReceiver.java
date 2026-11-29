@@ -9,16 +9,24 @@ import org.json.JSONObject;
 /**
  * Henter temperaturen i baggrunden og advarer, hvis den er under grænsen.
  * Kaldes af alarmen med den valgte interval og virker også når appen er lukket.
+ * Samme modtager bruges til at vække den snoozede alarm igen.
  */
 public class TempCheckReceiver extends BroadcastReceiver {
+
+    /** Snoozen er udløbet - alarmen skal til at ringe igen. */
+    static final String ACTION_SNOOZE = "dk.fyrtimer.app.TEMP_SNOOZE";
 
     @Override
     public void onReceive(Context context, Intent intent) {
         final PendingResult pending = goAsync();
         final Context appContext = context.getApplicationContext();
+        final boolean snoozeExpired = intent != null && ACTION_SNOOZE.equals(intent.getAction());
         new Thread(() -> {
             try {
-                if (TimerStore.tempAlarm(appContext) && TimerStore.configured(appContext)) {
+                if (snoozeExpired) {
+                    // Snoozen henter selv temperaturen og ringer, hvis den er for lav.
+                    TempAlarm.snoozeExpired(appContext);
+                } else if (TimerStore.tempAlarm(appContext) && TimerStore.configured(appContext)) {
                     String raw = Stoker.controllerData(
                             TimerStore.user(appContext), TimerStore.password(appContext));
                     TempAlarm.check(appContext, number(Controller.parse(raw), "boiler_temp"));

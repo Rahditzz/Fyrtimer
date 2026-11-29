@@ -260,6 +260,8 @@ final class TimerStore {
                 .putInt("temp_threshold", threshold)
                 .putInt("temp_check_minutes", minutes)
                 .putBoolean("temp_alarm_armed", true)
+                .remove("temp_ringing")
+                .remove("temp_snooze_until")
                 .apply();
     }
 
@@ -269,6 +271,28 @@ final class TimerStore {
 
     static void setTempAlarmArmed(Context context, boolean armed) {
         prefs(context).edit().putBoolean("temp_alarm_armed", armed).apply();
+    }
+
+    /** Sand mens alarmen ringer - den bliver ved, til den afvises eller snoozes. */
+    static boolean tempRinging(Context context) {
+        return prefs(context).getBoolean("temp_ringing", false);
+    }
+
+    static void setTempRinging(Context context, boolean ringing) {
+        prefs(context).edit().putBoolean("temp_ringing", ringing).apply();
+    }
+
+    /** Tidspunkt (ms) hvor en snoozet alarm ringer igen, eller 0. */
+    static long snoozeUntil(Context context) {
+        return prefs(context).getLong("temp_snooze_until", 0L);
+    }
+
+    static void setSnoozeUntil(Context context, long atMillis) {
+        prefs(context).edit().putLong("temp_snooze_until", atMillis).apply();
+    }
+
+    static void clearSnooze(Context context) {
+        prefs(context).edit().remove("temp_snooze_until").apply();
     }
 
     static void addEvent(Context context, String message) {
