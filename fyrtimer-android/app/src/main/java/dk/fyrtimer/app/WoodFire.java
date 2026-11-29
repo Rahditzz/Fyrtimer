@@ -663,6 +663,9 @@ final class WoodFire {
         }
         merged.prune(now - KEEP_SECONDS);
         merged.save(context);
+        // Skriver og læser med det samme, så det kan ses, om skrivningen holder.
+        Diag.log(context, "froe;gemt=" + merged.at.size() + ";laest="
+                + Diag.count(TimerStore.woodSamples(context)));
         // Lær af alle de optændinger, grafen rummer - ikke kun den seneste.
         learnHistory(context, merged.at, merged.temp, TimerStore.woodEmptyTemp(context),
                 Double.NaN, Double.NaN);
@@ -1087,8 +1090,10 @@ final class WoodFire {
         void add(long sec, double value) {
             int last = at.size() - 1;
             if (last >= 0 && sec - at.get(last) < 120) {
-                // Samme tjek to gange: flyt punktet i stedet for at lave dubletter.
-                at.set(last, sec);
+                // Samme tjek to gange: værdien opdateres, men tidspunktet bliver
+                // stående. Flyttede man også tidspunktet, blev hvert nyt tjek fra
+                // appen (hvert 25. sekund) til en erstatning af det ene punkt, og
+                // så blev historikken aldrig længere end ét punkt.
                 temp.set(last, value);
                 return;
             }
