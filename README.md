@@ -122,7 +122,10 @@ til pillefyret begynder at brænde igen. Styringen starter, når kedeltemperatur
 faldet til setpunktet minus *differens under* (fx 60 − 35 = 25 °C), og begge tal læses
 fra fyrets egne data og vises sammen med buddet. Appen følger nedkølingen over den
 sidste time og regner ud, hvornår grænsen nås; brænder pillefyret allerede, står det i
-stedet, og estimatet vises også i kedeltemperaturbeskeden.
+stedet, og estimatet vises også i kedeltemperaturbeskeden. Er der endnu ikke målinger
+nok, fremskrives tiden med fyrets eget varmetab (lært ved hver brændefyr-optænding) og
+udeluften, og buddet markeres som **foreløbigt**, så der altid står en tid — også lige
+når brændet er brændt ud.
 
 **Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
 almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets

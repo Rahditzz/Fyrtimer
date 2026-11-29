@@ -153,9 +153,11 @@ final class TempNotice {
                         .format(new Date(clock * 1000L))
                 : "";
         String when = at.isEmpty() ? "" : " (kl. " + at + ")";
+        String provisional = estimate.optBoolean("provisional", false)
+                ? " - forel\u00f8bigt bud" : "";
         return minutes < 1
                 ? "Pillefyret starter nu" + when
-                : "Pillefyret starter om ca. " + span(minutes) + when;
+                : "Pillefyret starter om ca. " + span(minutes) + when + provisional;
     }
 
     private static String span(long minutes) {

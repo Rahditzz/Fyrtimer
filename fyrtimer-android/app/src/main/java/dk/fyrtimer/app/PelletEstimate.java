@@ -32,6 +32,11 @@ final class PelletEstimate {
     private static final int MAX_MINUTES = 24 * 60;
     /** Mindste tidsrum mellem første og sidste måling i fittet. */
     private static final long MIN_SPAN_SECONDS = 10 * 60L;
+    /**
+     * Varmetab pr. minut pr. grad over udeluften, til det første bud før
+     * brændefyr-estimatet har målt, hvor hurtigt netop dette fyr køler af.
+     */
+    private static final double DEFAULT_COOLING = 0.002;
 
     private PelletEstimate() {
     }
@@ -86,25 +91,44 @@ final class PelletEstimate {
             samples.copySince(now - FIT_MINUTES * 60L, times, values);
             boolean enough = times.size() >= 3
                     && times.get(times.size() - 1) - times.get(0) >= MIN_SPAN_SECONDS;
-            // Uden egne målinger bruges det fald, brændefyr-estimatet allerede
-            // har regnet ud, så tiden kan vises med det samme.
-            double slope = enough ? slopePerMinute(times, values) : woodCoolingPerMinute(context);
-            if (Double.isNaN(slope)) {
-                return store(context, reason(out, "nodata"));
-            }
-            if (slope >= -MIN_COOLING / 60.0) {
+            double minutes;
+            boolean provisional = false;
+            double slope = enough ? slopePerMinute(times, values) : Double.NaN;
+            if (!Double.isNaN(slope) && slope >= -MIN_COOLING / 60.0) {
                 // Temperaturen står stille eller stiger - så kommer der ingen
                 // start af sig selv lige nu.
                 return store(context, reason(out, "slow"));
             }
-            double minutes = (temp - threshold) / -slope;
+            if (!Double.isNaN(slope)) {
+                minutes = (temp - threshold) / -slope;
+                out.put("cooling", round(-slope * 60.0, 2));
+            } else {
+                // Uden egne målinger bruges det fald, brændefyr-estimatet har
+                // regnet ud, og ellers fyret eget varmetab og udeluften. Så står
+                // der et bud med det samme, tydeligt markeret som foreløbigt.
+                double fallback = woodCoolingPerMinute(context);
+                if (!Double.isNaN(fallback) && fallback >= -MIN_COOLING / 60.0) {
+                    return store(context, reason(out, "slow"));
+                }
+                if (!Double.isNaN(fallback)) {
+                    minutes = (temp - threshold) / -fallback;
+                } else {
+                    minutes = coolingMinutes(context, temp, threshold);
+                    provisional = true;
+                }
+            }
+            if (Double.isNaN(minutes)) {
+                return store(context, reason(out, "nodata"));
+            }
             if (minutes > MAX_MINUTES) {
                 return store(context, reason(out, "far"));
             }
             out.put("ok", true);
             out.put("min", Math.round(minutes));
             out.put("clock", now + Math.round(minutes) * 60L);
-            out.put("cooling", round(-slope * 60.0, 2));
+            if (provisional) {
+                out.put("provisional", true);
+            }
             return store(context, out);
         } catch (JSONException ignored) {
             // Kan ikke ske med disse typer.
@@ -135,6 +159,42 @@ final class PelletEstimate {
         }
         // Dataene indeholder ikke altid indstillingen, så den sidst læste bruges.
         return number(TimerStore.knownDiff(context));
+    }
+
+    /**
+     * Fremskrivning med fyrets eget varmetab: kølingen går som en eksponentiel
+     * kurve mod udeluften. Brændefyr-estimatet måler varmetabet for hver
+     * optænding, så tallene bliver bedre, jo mere appen har kørt.
+     */
+    private static double coolingMinutes(Context context, double temp, double threshold) {
+        double coefficient = TimerStore.woodCooling(context);
+        if (Double.isNaN(coefficient)) {
+            coefficient = DEFAULT_COOLING;
+        }
+        double outdoor = outdoor(context);
+        if (Double.isNaN(outdoor)) {
+            // Uden en målt udeluft bruges et typisk dansk niveau, så der stadig
+            // kan vises et foreløbigt bud.
+            outdoor = 10.0;
+        }
+        if (outdoor > threshold - 5) {
+            outdoor = threshold - 5;
+        }
+        if (temp <= outdoor || threshold <= outdoor) {
+            return Double.NaN;
+        }
+        return Math.log((temp - outdoor) / (threshold - outdoor)) / coefficient;
+    }
+
+    /** Udetemperaturen fra brændefyr-estimatet eller det gemte vejr. */
+    private static double outdoor(Context context) {
+        JSONObject wood = TimerStore.woodEstimateJson(context);
+        double out = wood.optDouble("out", Double.NaN);
+        if (!Double.isNaN(out)) {
+            return out;
+        }
+        JSONObject weather = Weather.get(context, false);
+        return weather == null ? Double.NaN : weather.optDouble("out", Double.NaN);
     }
 
     /** Faldet pr. minut, som brændefyr-estimatet har regnet ud, hvis det er frisk. */

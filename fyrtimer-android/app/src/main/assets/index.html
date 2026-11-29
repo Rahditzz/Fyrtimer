@@ -951,7 +951,8 @@ function pelletText(est) {
       : " (ved " + String(Number(est.threshold)).replace(".", ",") + " °C)";
     if (!est.min) return "Pillefyret starter nu" + at + ".";
     return "Pillefyret starter om " + minutesLeft(est.min)
-      + (est.clock ? " — kl. " + fmtHourMinute(est.clock) : "") + at;
+      + (est.clock ? " — kl. " + fmtHourMinute(est.clock) : "") + at
+      + (est.provisional ? " · foreløbigt" : "");
   }
   if (est.reason === "burning") {
     const kw = est.kw === undefined ? ""
