@@ -26,6 +26,10 @@ final class Diag {
     private static final long MAX_BYTES = 200L * 1024L;
     private static final long KEEP_BYTES = 100L * 1024L;
     private static final Object LOCK = new Object();
+    /** Sidste linje, så gentagne kald i samme sekund ikke skrives flere gange. */
+    private static String lastLine;
+    private static long lastAt;
+    private static final long REPEAT_MS = 30000L;
     private static final SimpleDateFormat STAMP =
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
 
@@ -47,7 +51,13 @@ final class Diag {
         }
         byte[] data = (stamp + ";" + line.replace('\n', ' ').replace('\r', ' ') + "\n")
                 .getBytes(StandardCharsets.UTF_8);
+        long now = System.currentTimeMillis();
         synchronized (LOCK) {
+            // Status hentes baade fra intervallet og naar appen kommer frem; naar
+            // svaret er det samme, skal loggen ikke have fire ens linjer.
+            if (line.equals(lastLine) && now - lastAt < REPEAT_MS) {
+                return;
+            }
             File file = file(context);
             try (FileOutputStream out = new FileOutputStream(file, true)) {
                 out.write(data);
@@ -58,6 +68,8 @@ final class Diag {
             if (file.length() > MAX_BYTES) {
                 trim(file);
             }
+            lastLine = line;
+            lastAt = now;
         }
     }
 
