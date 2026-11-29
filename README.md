@@ -54,6 +54,13 @@ hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at tele
 bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
 er kommet 2 grader over grænsen.
 
+Alarmtonen vælges under *Temperaturalarm* med **Vælg alarmtone**, som åbner Androids
+egen tonevælger, så alle telefonens alarmer og egne lydfiler kan bruges; **Afspil**
+hører den valgte tone med det samme. Tonen spilles på telefonens alarmkanal, så den
+også lyder, når telefonen er på lydløs. Kan den valgte lydfil ikke åbnes, falder appen
+tilbage til systemets alarmtone i stedet for at ringe lydløst, og står telefonens
+alarmstyrke på 0, skriver appen det under tonen.
+
 **Brændefyr** — et estimat for, hvornår brændet er brændt ud. Slå funktionen til under
 *Brændefyr*, tryk **Brug telefonens position**, så appen ved hvor vejret skal hentes, og gem.
 Kontakten **Vis estimat for, hvornår brændet er brugt** gemmer med det samme: slås den fra,

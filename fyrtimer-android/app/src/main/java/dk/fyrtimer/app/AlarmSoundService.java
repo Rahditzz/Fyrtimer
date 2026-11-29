@@ -3,10 +3,6 @@ package dk.fyrtimer.app;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.media.MediaPlayer;
-import android.media.RingtoneManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.VibrationEffect;
@@ -28,7 +24,6 @@ public class AlarmSoundService extends Service {
     /** Vibration: vent, vibrer, pause - og forfra. */
     private static final long[] VIBRATION = {0L, 800L, 500L};
 
-    private MediaPlayer player;
     private Vibrator vibrator;
 
     /** Starter alarmen; kaldes fra TempAlarm, ogsaa naar appen er lukket. */
@@ -44,13 +39,17 @@ public class AlarmSoundService extends Service {
             }
         } catch (RuntimeException exc) {
             // Android afviste starten (fx naar appen staar i baggrunden).
-            // Beskeden vises saa i det mindste, saa alarmen kan ses og afvises.
+            // Beskeden vises, og lyden spilles her fra i stedet, saa alarmen
+            // ikke bliver lydloes.
             Notify.showRinging(context, title, text);
+            AlarmTone.start(context);
         }
     }
 
     /** Stopper lyden med det samme - fx naar alarmen afvises eller snoozes. */
     static void stop(Context context) {
+        // Lyden kan vaere startet her fra, hvis servicen ikke maatte starte.
+        AlarmTone.stop();
         try {
             context.stopService(new Intent(context, AlarmSoundService.class));
         } catch (RuntimeException ignored) {
@@ -73,7 +72,12 @@ public class AlarmSoundService extends Service {
         if (text == null || text.isEmpty()) {
             text = "Kedeltemperaturen er under din grænse.";
         }
-        startForeground(Notify.RING_ID, Notify.ringing(this, title, text));
+        try {
+            startForeground(Notify.RING_ID, Notify.ringing(this, title, text));
+        } catch (RuntimeException ignored) {
+            // Beskeden blev afvist af Android - lyden skal stadig i gang.
+            Notify.showRinging(this, title, text);
+        }
         startSound();
         // Bliver ikke genstartet af systemet: alarmen skal kun ringe, naar den
         // bliver sat i gang, og ellers kunne den komme igen efter en afvisning.
@@ -82,31 +86,8 @@ public class AlarmSoundService extends Service {
 
     private void startSound() {
         startVibration();
-        if (player != null) {
-            // Servicen blev startet igen, mens den ringede - lyden koerer allerede.
-            return;
-        }
-        Uri uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (uri == null) {
-            uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        }
-        if (uri == null) {
-            return;
-        }
-        try {
-            MediaPlayer created = new MediaPlayer();
-            created.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build());
-            created.setDataSource(this, uri);
-            created.setLooping(true);
-            created.prepare();
-            created.start();
-            player = created;
-        } catch (Exception ignored) {
-            // Uden lyd virker beskeden og vibrationen stadig.
-        }
+        // Lyden spilles af AlarmTone, som selv proever flere afspillere.
+        AlarmTone.start(this);
     }
 
     @SuppressWarnings("deprecation")
@@ -136,15 +117,7 @@ public class AlarmSoundService extends Service {
             // Intet at stoppe.
         }
         vibrator = null;
-        if (player != null) {
-            try {
-                player.stop();
-            } catch (RuntimeException ignored) {
-                // Spilleren var allerede stoppet.
-            }
-            player.release();
-            player = null;
-        }
+        AlarmTone.stop();
         stopForeground(true);
         super.onDestroy();
     }

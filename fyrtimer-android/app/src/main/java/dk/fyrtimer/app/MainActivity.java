@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.media.AudioManager;
+import android.media.RingtoneManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
@@ -285,6 +287,26 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void pickAlarmTone(int id) {
+            // Vaelgeren er en almindelig Android-skærm og aabnes fra UI-traaden.
+            runOnUiThread(() -> startTonePicker(id));
+        }
+
+        @JavascriptInterface
+        public void testAlarmTone(int id) {
+            runOnUiThread(() -> {
+                JSONObject out = new JSONObject();
+                try {
+                    out.put("ok", true);
+                    out.put("message", AlarmTone.preview(MainActivity.this));
+                } catch (JSONException ignored) {
+                    // Kan ikke ske med disse typer.
+                }
+                emit(id, out);
+            });
+        }
+
+        @JavascriptInterface
         public void useMyLocation(int id) {
             runOnUiThread(() -> requestWoodLocation(id));
         }
@@ -463,6 +485,11 @@ public class MainActivity extends Activity {
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
             config.put("temp_ringing", TimerStore.tempRinging(this));
             config.put("temp_snooze_until", TimerStore.snoozeUntil(this) / 1000L);
+            config.put("alarm_tone", AlarmTone.name(this));
+            // Staar telefonens alarmstyrke paa nul, kan alarmen ikke hoeres.
+            AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            config.put("alarm_volume", audio == null
+                    ? -1 : audio.getStreamVolume(AudioManager.STREAM_ALARM));
             config.put("version", versionName(this));
             config.put("watch_on", TimerStore.watchEnabled(this));
             config.put("watch_minutes", TimerStore.watchMinutes(this));
@@ -645,6 +672,30 @@ public class MainActivity extends Activity {
         return status();
     }
 
+    // -- alarmtone ---------------------------------------------------------- //
+
+    private static final int REQ_TONE = 7103;
+    private int toneRequestId = -1;
+
+    /** Aabner Androids egen vaelger, saa tonen kan vaelges blandt alle telefonens. */
+    private void startTonePicker(int id) {
+        toneRequestId = id;
+        Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Vælg alarmtone");
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+        intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, AlarmTone.uri(this));
+        try {
+            startActivityForResult(intent, REQ_TONE);
+        } catch (Exception exc) {
+            toneRequestId = -1;
+            emit(id, failure("Telefonen har ingen vaelger til alarmtoner"));
+        }
+    }
+
     // -- backup af indstillingerne ------------------------------------------ //
 
     private static final int REQ_BACKUP = 7101;
@@ -693,7 +744,34 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         Uri uri = data == null || resultCode != RESULT_OK ? null : data.getData();
-        if (requestCode == REQ_BACKUP) {
+        if (requestCode == REQ_TONE) {
+            int id = toneRequestId;
+            toneRequestId = -1;
+            if (id < 0) {
+                return;
+            }
+            if (resultCode != RESULT_OK || data == null) {
+                // Afbrudt valg er ikke en fejl - appen bliver som den var.
+                JSONObject out = new JSONObject();
+                try {
+                    out.put("ok", true);
+                    out.put("cancelled", true);
+                } catch (JSONException ignored) {
+                    // Kan ikke ske med disse typer.
+                }
+                emit(id, out);
+                return;
+            }
+            Uri picked = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+            // "Standard" gemmes som tom, saa tonen foelger telefonens indstilling.
+            String value = picked == null
+                    || picked.equals(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
+                    ? "" : picked.toString();
+            TimerStore.setAlarmToneUri(this, value);
+            TimerStore.setAlarmToneName(this, value.isEmpty() ? "" : AlarmTone.title(this, picked));
+            TimerStore.addEvent(this, "Alarmtone valgt: " + AlarmTone.name(this));
+            background(id, MainActivity.this::status);
+        } else if (requestCode == REQ_BACKUP) {
             int id = backupRequestId;
             backupRequestId = -1;
             if (id < 0) {

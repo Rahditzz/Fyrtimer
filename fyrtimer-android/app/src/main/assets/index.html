@@ -357,6 +357,12 @@
       <input type="checkbox" id="tempAlarmOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Slå alarmen til
     </label>
+    <label style="margin-top:14px">Alarmtone</label>
+    <div class="grid2">
+      <button class="btn ghost" id="alarmTonePick">Vælg alarmtone</button>
+      <button class="btn ghost" id="alarmToneTest">Afspil</button>
+    </div>
+    <div class="hint" id="alarmToneState">–</div>
     <div class="hint" id="tempAlarmState" style="margin-top:12px"></div>
     <div id="tempAlarmActions" style="display:none;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="btn primary" id="tempDismiss">Afvis alarmen</button>
@@ -804,6 +810,10 @@ function renderNotice(config) {
 function renderTempAlarm(config) {
   if (!config) return;
   renderTempAlarmState(config);
+  const tone = config.alarm_tone || "Systemets alarmtone";
+  $("alarmToneState").textContent = Number(config.alarm_volume) === 0
+    ? tone + " — men telefonens alarmstyrke står på 0, så alarmen kan ikke høres."
+    : tone;
   if (tempPrefilled) return;
   $("tempAlarmOn").checked = !!config.temp_alarm;
   $("tempThreshold").value = config.temp_threshold || 55;
@@ -2330,6 +2340,27 @@ $("saveTemp").addEventListener("click", async () => {
   const result = await call("saveTempAlarm", enabled, threshold, minutes);
   tempPrefilled = false;
   render(result);
+});
+
+$("alarmTonePick").addEventListener("click", async () => {
+  const button = $("alarmTonePick");
+  button.disabled = true;
+  const result = await call("pickAlarmTone");
+  button.disabled = false;
+  if (result && result.cancelled) return;
+  if (result && result.error) { setError(result.error); return; }
+  setError(null);
+  // Tonens navn læses af status, saa de andre felter ikke skal fyldes igen.
+  render(result);
+});
+
+$("alarmToneTest").addEventListener("click", async () => {
+  const button = $("alarmToneTest");
+  button.disabled = true;
+  const result = await call("testAlarmTone");
+  button.disabled = false;
+  $("alarmToneState").textContent =
+    (result && (result.message || result.error)) || "Kunne ikke afspille alarmtonen.";
 });
 
 $("tempDismiss").addEventListener("click", async () => {

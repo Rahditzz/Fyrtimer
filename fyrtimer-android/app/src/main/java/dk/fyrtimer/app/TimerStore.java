@@ -266,6 +266,26 @@ final class TimerStore {
                 .apply();
     }
 
+    /** Den valgte alarmtone som URI; tom betyder systemets egen alarm. */
+    static String alarmToneUri(Context context) {
+        String value = prefs(context).getString("alarm_tone", "");
+        return value == null ? "" : value;
+    }
+
+    static void setAlarmToneUri(Context context, String uri) {
+        prefs(context).edit().putString("alarm_tone", uri == null ? "" : uri).apply();
+    }
+
+    /** Navnet paa den valgte alarmtone, saa det kan vises uden at aabne lyden. */
+    static String alarmToneName(Context context) {
+        String value = prefs(context).getString("alarm_tone_name", "");
+        return value == null ? "" : value;
+    }
+
+    static void setAlarmToneName(Context context, String name) {
+        prefs(context).edit().putString("alarm_tone_name", name == null ? "" : name).apply();
+    }
+
     static boolean tempAlarmArmed(Context context) {
         return prefs(context).getBoolean("temp_alarm_armed", true);
     }
