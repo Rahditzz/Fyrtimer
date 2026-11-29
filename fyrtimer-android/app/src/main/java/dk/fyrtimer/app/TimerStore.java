@@ -617,6 +617,8 @@ final class TimerStore {
                 .remove("wood_dhw_last")
                 .remove("wood_bias")
                 .remove("wood_cooling")
+                // Uden dette ville historikken først blive hentet igen om seks timer.
+                .remove("wood_seeded")
                 .remove("wood_swing_pellet")
                 .remove("wood_swing_wood")
                 .remove("wood_swing_pellet2")

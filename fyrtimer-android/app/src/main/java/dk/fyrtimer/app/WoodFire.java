@@ -1033,6 +1033,9 @@ final class WoodFire {
 
     static void clearAll(Context context) {
         AlarmScheduler.cancelWood(context);
+        // Skrives i loggen, saa en nulstilling af historikken kan ses bagefter.
+        Diag.log(context, "braende;nulstillet;maalinger="
+                + Diag.count(TimerStore.woodSamples(context)));
         TimerStore.clearWood(context);
     }
 
