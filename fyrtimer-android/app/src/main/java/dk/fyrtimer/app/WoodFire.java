@@ -616,6 +616,19 @@ final class WoodFire {
         Diag.log(context, "froe;raa=" + points.optJSONArray(0) + ";"
                 + points.optJSONArray(points.length() - 1) + ";antal=" + points.length());
         long now = System.currentTimeMillis() / 1000L;
+        // StokerClouds tidsstempler er lokal tid, mens telefonen kan staa paa UTC.
+        // Forskydningen findes ud fra grafens nyeste punkt og rundes til hele timer,
+        // saa historikken kommer til at ligge rigtigt i forhold til egne maalinger.
+        long shift = 0L;
+        JSONArray newest = points.optJSONArray(points.length() - 1);
+        if (newest != null) {
+            long delta = newest.optLong(0, 0L) - now;
+            long hours = Math.round(delta / 3600.0);
+            if (hours != 0 && Math.abs(delta - hours * 3600L) <= 600L) {
+                shift = hours * 3600L;
+                Diag.log(context, "froe;forskudt=" + (shift / 60L) + "min");
+            }
+        }
         Samples existing = Samples.load(context);
         List<Long> at = new ArrayList<>(existing.at);
         List<Double> temp = new ArrayList<>(existing.temp);
@@ -625,7 +638,7 @@ final class WoodFire {
             if (point == null || point.length() < 2) {
                 continue;
             }
-            long sec = point.optLong(0, 0L);
+            long sec = point.optLong(0, 0L) - shift;
             double value = scale(point.optDouble(1, Double.NaN));
             if (sec < now - KEEP_SECONDS || sec > now + 900L
                     || Double.isNaN(value) || value < 5 || value > 110) {
