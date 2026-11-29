@@ -266,6 +266,15 @@ final class TimerStore {
                 .apply();
     }
 
+    /** Effekten ved det forrige statuskald; -1 betyder at der ikke er målt endnu. */
+    static double lastOutputKw(Context context) {
+        return prefs(context).getFloat("last_output_kw", -1f);
+    }
+
+    static void setLastOutputKw(Context context, double kw) {
+        prefs(context).edit().putFloat("last_output_kw", (float) kw).apply();
+    }
+
     /** Den valgte alarmtone som URI; tom betyder systemets egen alarm. */
     static String alarmToneUri(Context context) {
         String value = prefs(context).getString("alarm_tone", "");

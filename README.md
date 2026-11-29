@@ -45,6 +45,9 @@ en fejl.
 Du advares ved fejl fra styringen (fx fejloptænding eller tomt magasin), hvis fyret går
 ud af sig selv, og hvert tilstandsskift skrives i hændelsesloggen. At fyret står tændt
 uden at være aktivt, fordi temperaturen er opnået, er normal drift og giver ingen alarm.
+Samme tjek giver en besked, når pillefyret begynder at brænde piller: effekten går fra
+0 kW til en målbar værdi, og der advares én gang pr. opstart. Det kan også ses, når
+appen er åben, og beskeden afspejler effekten i det øjeblik, fyret startede.
 
 **Temperaturalarm** — alarm når kedeltemperaturen falder under en grænse du vælger.
 Alarmen ringer med lyd og vibration, indtil du afviser den — og den bliver ved, selv om

@@ -47,6 +47,8 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         // Opdaterer også den faste besked, så tiden til brændet
                         // er frisk uden at appen skal åbnes.
                         TempNotice.publish(appContext, controller);
+                        // Samme friske tal afgør, om pillefyret er begyndt at brænde.
+                        PelletWatch.check(appContext, controller);
                     }
                 }
             } catch (Exception ignored) {

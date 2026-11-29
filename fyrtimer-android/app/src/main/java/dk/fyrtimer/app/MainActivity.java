@@ -440,6 +440,7 @@ public class MainActivity extends Activity {
                 controller = Controller.parse(body);
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
+                PelletWatch.check(this, controller);
                 // Braendefyr-estimatet bruger den samme friske temperatur.
                 if (TimerStore.woodOn(this)) {
                     Double boilerTemp = number(controller, "boiler_temp");
