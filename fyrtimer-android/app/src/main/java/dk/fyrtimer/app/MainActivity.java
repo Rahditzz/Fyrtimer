@@ -642,11 +642,23 @@ public class MainActivity extends Activity {
         }
         if (controller != null) {
             line.append(";temp=").append(controller.opt("boiler_temp"));
-            line.append(";oensket=").append(controller.opt("boiler_wanted"));
+            line.append(";oensket=").append(controller.opt("boiler_temp_wanted"));
             line.append(";kw=").append(controller.opt("output_kw"));
             line.append(";vand=").append(controller.opt("dhw_temp"));
         }
-        line.append(";maalinger=").append(Diag.count(TimerStore.woodSamples(this)));
+        String samples = TimerStore.woodSamples(this);
+        line.append(";maalinger=").append(Diag.count(samples));
+        // Alderen paa den aeldste maaling viser, om historikken bliver ved med at blive nulstillet.
+        int colon = samples == null ? -1 : samples.indexOf(':');
+        if (colon > 0) {
+            try {
+                long now = System.currentTimeMillis() / 1000L;
+                long first = Long.parseLong(samples.substring(0, colon));
+                line.append(";aaldste=").append(Math.max(0, now - first) / 60L).append("min");
+            } catch (NumberFormatException ignored) {
+                // Saa udelades alderen bare.
+            }
+        }
         line.append(";braende=").append(TimerStore.woodEstimateJson(this));
         Diag.log(this, line.toString());
     }

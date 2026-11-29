@@ -17,6 +17,16 @@ final class TimerStore {
     private TimerStore() {
     }
 
+    /**
+     * Skriver med det samme i stedet for i baggrunden. De tjek, der kører uden
+     * appen åben, lever kun i nogle sekunder - når processen lukkes, kan en
+     * asynkron skrivning gå tabt, og så forsvinder historikken for estimatet.
+     */
+    private static void saveNow(SharedPreferences.Editor editor) {
+        //noinspection ResultOfMethodCallIgnored
+        editor.commit();
+    }
+
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
@@ -274,7 +284,7 @@ final class TimerStore {
     }
 
     static void setPelletSamples(Context context, String samples) {
-        prefs(context).edit().putString("pellet_samples", samples == null ? "" : samples).apply();
+        saveNow(prefs(context).edit().putString("pellet_samples", samples == null ? "" : samples));
     }
 
     static String pelletEstimate(Context context) {
@@ -283,7 +293,7 @@ final class TimerStore {
     }
 
     static void setPelletEstimate(Context context, String estimate) {
-        prefs(context).edit().putString("pellet_estimate", estimate == null ? "" : estimate).apply();
+        saveNow(prefs(context).edit().putString("pellet_estimate", estimate == null ? "" : estimate));
     }
 
     static JSONObject pelletEstimateJson(Context context) {
@@ -412,7 +422,7 @@ final class TimerStore {
     }
 
     static void setWoodSamples(Context context, String samples) {
-        prefs(context).edit().putString("wood_samples", samples == null ? "" : samples).apply();
+        saveNow(prefs(context).edit().putString("wood_samples", samples == null ? "" : samples));
     }
 
     static String woodWeather(Context context) {
@@ -421,7 +431,7 @@ final class TimerStore {
     }
 
     static void setWoodWeather(Context context, String weather) {
-        prefs(context).edit().putString("wood_weather", weather == null ? "" : weather).apply();
+        saveNow(prefs(context).edit().putString("wood_weather", weather == null ? "" : weather));
     }
 
     static String woodEstimate(Context context) {
@@ -430,7 +440,7 @@ final class TimerStore {
     }
 
     static void setWoodEstimate(Context context, String estimate) {
-        prefs(context).edit().putString("wood_estimate", estimate == null ? "" : estimate).apply();
+        saveNow(prefs(context).edit().putString("wood_estimate", estimate == null ? "" : estimate));
     }
 
     static JSONObject woodEstimateJson(Context context) {
@@ -451,10 +461,9 @@ final class TimerStore {
     }
 
     static void setWoodNotified(Context context, boolean notified, double boilerTemp) {
-        prefs(context).edit()
+        saveNow(prefs(context).edit()
                 .putBoolean("wood_notified", notified)
-                .putFloat("wood_notified_temp", (float) boilerTemp)
-                .apply();
+                .putFloat("wood_notified_temp", (float) boilerTemp));
     }
 
     /**
@@ -468,7 +477,7 @@ final class TimerStore {
     }
 
     static void setWoodBurns(Context context, String burns) {
-        prefs(context).edit().putString("wood_burns", burns == null ? "" : burns).apply();
+        saveNow(prefs(context).edit().putString("wood_burns", burns == null ? "" : burns));
     }
 
     /** Varmtvandsaftapninger, der kan forkorte en optænding. */
@@ -494,7 +503,7 @@ final class TimerStore {
                 }
             }
         }
-        prefs(context).edit().putString("wood_dhw", text.toString()).apply();
+        saveNow(prefs(context).edit().putString("wood_dhw", text.toString()));
     }
 
     static int woodDhwSince(Context context, long since) {
@@ -521,7 +530,7 @@ final class TimerStore {
     }
 
     static void setWoodDhwLast(Context context, double value) {
-        prefs(context).edit().putFloat("wood_dhw_last", (float) value).apply();
+        saveNow(prefs(context).edit().putFloat("wood_dhw_last", (float) value));
     }
 
     /** Løbende korrektion af buddene: 0,05 betyder 5 % længere end modellen siger. */
@@ -532,7 +541,7 @@ final class TimerStore {
     static void learnWoodBias(Context context, double ratio) {
         double next = 0.7 * woodBias(context) + 0.3 * (ratio - 1.0);
         next = Math.max(-0.25, Math.min(0.25, next));
-        prefs(context).edit().putFloat("wood_bias", (float) next).apply();
+        saveNow(prefs(context).edit().putFloat("wood_bias", (float) next));
     }
 
     /** Løbende varmetabskoefficient fra alle optændinger. */
@@ -544,7 +553,7 @@ final class TimerStore {
     static void learnWoodCooling(Context context, double coefficient) {
         double before = woodCooling(context);
         double next = Double.isNaN(before) ? coefficient : 0.7 * before + 0.3 * coefficient;
-        prefs(context).edit().putFloat("wood_cooling", (float) next).apply();
+        saveNow(prefs(context).edit().putFloat("wood_cooling", (float) next));
     }
 
     /**
@@ -577,7 +586,7 @@ final class TimerStore {
     }
 
     static void setWoodSeededAt(Context context, long at) {
-        prefs(context).edit().putLong("wood_seeded", at).apply();
+        saveNow(prefs(context).edit().putLong("wood_seeded", at));
     }
 
     /**

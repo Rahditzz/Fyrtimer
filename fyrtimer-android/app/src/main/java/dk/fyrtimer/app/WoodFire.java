@@ -625,6 +625,8 @@ final class WoodFire {
             temp.add(value);
             added++;
         }
+        Diag.log(context, "froe;punkter=" + points.length() + ";tilfoejet=" + added
+                + ";ok=" + (added >= 4 ? 1 : 0));
         if (added < 4) {
             return false;
         }
