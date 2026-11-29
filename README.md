@@ -80,8 +80,14 @@ vejes efter, hvor meget den ligner de tidligere, så et halvt fyld og en kold, b
 får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, falder
 temperaturen hurtigere end ved de tidligere optændinger sættes tiden ned, og bliver udsvingene
 markant mindre end tidligere, sættes tiden til højst en halv time. Et ekstra
-varmtvandsforbrug forkorter optændingen, og den første time efter påfyldning måles
-temperaturen hvert minut. Med mindst tre målte optændinger vises også det spænd, de lå i. Er der
+varmtvandsforbrug forkorter optændingen, og både den første og den sidste time måles
+temperaturen hvert minut. Fremskrivningen og nedtællingen blandes blødt, så tallet ikke
+springer, når faldet begynder, og mens faldet varer, bruges en kortere udjævning. Efter 15
+optændinger skifter vægtningen til en lille lært model, hvor faldet i den første time indgår
+som en egenskab. Appen gemmer også det bud, den gav ved hver optænding: spændet kalibreres
+efter de faktiske fejl, og der vises, hvor mange af de seneste bud der ramte inden for 20
+minutter. Med mindst tre målte optændinger vises et spænd, indtil der er fejl nok at
+kalibrere efter. Er der
 endnu ikke målt en hel optænding, vises et foreløbigt bud på tre timer, som rettes, når den
 første er brændt ud. Under *Status* vises tiden i timer og minutter,
 klokkeslættet og hvornår den sidst blev opdateret. Der regnes frem til den temperatur, hvor **du** regner

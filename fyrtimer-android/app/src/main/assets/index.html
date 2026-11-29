@@ -866,6 +866,9 @@ function woodText(est) {
     if (est.low && est.high) {
       text += (text ? " · " : "") + "sandsynligvis " + fmtSpan(est.low) + "–" + fmtSpan(est.high);
     }
+    if (est.hits && est.tries) {
+      text += (text ? " · " : "") + "ramte " + est.hits + " af " + est.tries;
+    }
     return text ? text + "." : "";
   }
   const reason = est.reason;

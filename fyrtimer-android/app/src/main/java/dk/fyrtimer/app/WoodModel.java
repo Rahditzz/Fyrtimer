@@ -11,10 +11,10 @@ import java.util.Locale;
  * De målte optændinger og den model, der regner tiden ud fra dem.
  *
  * Hver optænding gemmes med varighed, top, stigning fra niveauet før
- * påfyldningen, vejr, fald i den første tid og antal varmtvandsaftapninger.
- * Tiden for en ny optænding vægtes efter, hvor meget den ligner de tidligere -
- * et halvt fyld og en kold, blæsende dag får dermed deres eget bud i stedet for
- * at blive blandet sammen med alle de andre.
+ * påfyldningen, vejr, fald i den første time, antal varmtvandsaftapninger og
+ * det bud, appen gav, da optændingen begyndte. Med få optændinger vægtes de
+ * tidligere efter, hvor meget de ligner den aktuelle; med mange nok tilpasses
+ * en lille lineær model, som også bruger faldet i den første time.
  */
 final class WoodModel {
 
@@ -28,10 +28,17 @@ final class WoodModel {
         /** Fald i den første time efter toppen, °C pr. time (negativt). */
         double drift = Double.NaN;
         int draws;
+        /** Det bud appen gav, da optændingen begyndte, i minutter. */
+        double predicted = Double.NaN;
     }
 
     /** Så mange optændinger huskes. */
     private static final int KEEP = 20;
+    /** Så mange komplette optændinger kræver den lærte model. */
+    private static final int LEARNED = 15;
+    /** En optænding regnes for ramt, hvis buddet er inden for dette. */
+    private static final int HIT_MINUTES = 20;
+    private static final double HIT_SHARE = 0.2;
 
     private WoodModel() {
     }
@@ -50,7 +57,7 @@ final class WoodModel {
             parts = raw.split(",");
         } else {
             String[] fields = raw.split(",");
-            parts = fields.length == 7 ? new String[]{raw} : fields;
+            parts = fields.length >= 7 ? new String[]{raw} : fields;
         }
         for (String part : parts) {
             String text = part.trim();
@@ -68,8 +75,10 @@ final class WoodModel {
                     burn.wind = Double.parseDouble(fields[4]);
                     burn.drift = Double.parseDouble(fields[5]);
                     burn.draws = Integer.parseInt(fields[6]);
+                    if (fields.length >= 8) {
+                        burn.predicted = Double.parseDouble(fields[7]);
+                    }
                 } else if (text.contains(":")) {
-                    // Gammelt format: varighed:top
                     String[] old = text.split(":");
                     burn.minutes = Double.parseDouble(old[0]);
                     burn.peak = Double.parseDouble(old[1]);
@@ -96,13 +105,46 @@ final class WoodModel {
     }
 
     private static String record(Burn burn) {
-        return String.format(Locale.US, "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d",
+        return String.format(Locale.US, "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f",
                 burn.minutes, burn.peak, burn.rise, burn.outdoor, burn.wind,
-                burn.drift, burn.draws);
+                burn.drift, burn.draws, burn.predicted);
+    }
+
+    /** Er der målt nok til, at den lærte model kan bruges? */
+    static boolean learned(List<Burn> burns) {
+        int count = 0;
+        for (Burn burn : burns) {
+            if (!Double.isNaN(burn.drift) && !Double.isNaN(burn.outdoor)
+                    && !Double.isNaN(burn.wind) && !Double.isNaN(burn.peak)) {
+                count++;
+            }
+        }
+        return count >= LEARNED;
     }
 
     /** Sandsynlig varighed for en optænding med disse egenskaber. */
-    static double predict(List<Burn> burns, double peak, double rise,
+    static double predict(List<Burn> burns, double peak, double rise, double outdoor,
+            double wind, double drift, int draws) {
+        if (learned(burns)) {
+            double[] means = means(burns);
+            double[] coef = fit(burns, means);
+            if (coef != null) {
+                double[] x = features(peak, rise, outdoor, wind, drift, draws, means);
+                double log = 0;
+                for (int i = 0; i < coef.length; i++) {
+                    log += coef[i] * x[i];
+                }
+                double minutes = Math.exp(log);
+                if (minutes >= 20 && minutes <= 24 * 60) {
+                    return minutes;
+                }
+            }
+        }
+        return weighted(burns, peak, rise, outdoor, wind);
+    }
+
+    /** Vægtet gennemsnit af de tidligere optændinger, der ligner mest. */
+    private static double weighted(List<Burn> burns, double peak, double rise,
             double outdoor, double wind) {
         double sum = 0;
         double weight = 0;
@@ -136,22 +178,172 @@ final class WoodModel {
         return Math.max(0.05, score);
     }
 
+    private static double[] means(List<Burn> burns) {
+        double[] means = new double[6];
+        int count = 0;
+        for (Burn burn : burns) {
+            if (Double.isNaN(burn.peak) || Double.isNaN(burn.outdoor)
+                    || Double.isNaN(burn.wind) || Double.isNaN(burn.drift)) {
+                continue;
+            }
+            means[0] += burn.peak;
+            means[1] += Double.isNaN(burn.rise) ? 0 : burn.rise;
+            means[2] += burn.outdoor;
+            means[3] += burn.wind;
+            means[4] += burn.drift;
+            means[5] += burn.draws;
+            count++;
+        }
+        if (count == 0) {
+            return means;
+        }
+        for (int i = 0; i < means.length; i++) {
+            means[i] /= count;
+        }
+        return means;
+    }
+
+    private static double[] features(double peak, double rise, double outdoor,
+            double wind, double drift, int draws, double[] means) {
+        double p = Double.isNaN(peak) || peak <= 0 ? means[0] : peak;
+        double r = Double.isNaN(rise) || rise <= 0 ? means[1] : rise;
+        double o = Double.isNaN(outdoor) ? means[2] : outdoor;
+        double w = Double.isNaN(wind) ? means[3] : wind;
+        double d = Double.isNaN(drift) ? means[4] : drift;
+        return new double[]{1,
+                (p - means[0]) / 10.0,
+                (r - means[1]) / 10.0,
+                (o - means[2]) / 10.0,
+                (w - means[3]) / 5.0,
+                (d - means[4]) / 10.0,
+                (draws - means[5]) / 2.0};
+    }
+
+    /** Mindste kvadraters tilpasning af log-varigheden med en let regularisering. */
+    private static double[] fit(List<Burn> burns, double[] means) {
+        int p = 7;
+        double[][] a = new double[p][p];
+        double[] y = new double[p];
+        int count = 0;
+        for (Burn burn : burns) {
+            if (Double.isNaN(burn.peak) || Double.isNaN(burn.outdoor)
+                    || Double.isNaN(burn.wind) || Double.isNaN(burn.drift)) {
+                continue;
+            }
+            double[] x = features(burn.peak, burn.rise, burn.outdoor, burn.wind,
+                    burn.drift, burn.draws, means);
+            double target = Math.log(Math.max(20, burn.minutes));
+            for (int i = 0; i < p; i++) {
+                for (int j = 0; j < p; j++) {
+                    a[i][j] += x[i] * x[j];
+                }
+                y[i] += x[i] * target;
+            }
+            count++;
+        }
+        if (count < LEARNED) {
+            return null;
+        }
+        for (int i = 1; i < p; i++) {
+            a[i][i] += 0.5;
+        }
+        return solve(a, y);
+    }
+
+    /** Løser et ligningssystem med gauss-elimination. Null hvis det ikke kan løses. */
+    private static double[] solve(double[][] matrix, double[] right) {
+        int n = right.length;
+        double[][] a = new double[n][n + 1];
+        for (int i = 0; i < n; i++) {
+            System.arraycopy(matrix[i], 0, a[i], 0, n);
+            a[i][n] = right[i];
+        }
+        for (int col = 0; col < n; col++) {
+            int pivot = col;
+            for (int row = col + 1; row < n; row++) {
+                if (Math.abs(a[row][col]) > Math.abs(a[pivot][col])) {
+                    pivot = row;
+                }
+            }
+            if (Math.abs(a[pivot][col]) < 1e-9) {
+                return null;
+            }
+            double[] swap = a[col];
+            a[col] = a[pivot];
+            a[pivot] = swap;
+            for (int row = 0; row < n; row++) {
+                if (row == col) {
+                    continue;
+                }
+                double ratio = a[row][col] / a[col][col];
+                for (int k = col; k <= n; k++) {
+                    a[row][k] -= ratio * a[col][k];
+                }
+            }
+        }
+        double[] out = new double[n];
+        for (int i = 0; i < n; i++) {
+            out[i] = a[i][n] / a[i][i];
+        }
+        return out;
+    }
+
     /** Medianen af de målte varigheder. */
     static double median(List<Burn> burns) {
         double[] values = durations(burns);
         return values.length == 0 ? Double.NaN : percentile(values, 0.5);
     }
 
-    /**
-     * Spændet, de målte optændinger ligger i: 10 % og 90 %-fraktilen. Bruges
-     * til at vise, hvor usikkert buddet er.
-     */
+    /** Spændet i de målte varigheder: 10 % og 90 %-fraktilen. */
     static double[] spread(List<Burn> burns) {
         double[] values = durations(burns);
         if (values.length < 3) {
             return null;
         }
         return new double[]{percentile(values, 0.1), percentile(values, 0.9)};
+    }
+
+    /**
+     * Hvor meget buddene plejer at ramme ved siden af, som 10 % og 90 %
+     * fraktiler af den relative fejl. Null indtil der er mindst tre bud at
+     * måle på.
+     */
+    static double[] errorBand(List<Burn> burns) {
+        List<Double> errors = new ArrayList<>();
+        for (Burn burn : burns) {
+            if (!Double.isNaN(burn.predicted) && burn.predicted >= 20) {
+                errors.add(burn.minutes / burn.predicted - 1.0);
+            }
+        }
+        if (errors.size() < 3) {
+            return null;
+        }
+        double[] values = new double[errors.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = errors.get(i);
+        }
+        Arrays.sort(values);
+        return new double[]{percentile(values, 0.1), percentile(values, 0.9)};
+    }
+
+    /** Hvor mange af de seneste bud der ramte inden for tolerancen. */
+    static int[] hits(List<Burn> burns) {
+        int total = 0;
+        int hits = 0;
+        for (Burn burn : burns) {
+            if (Double.isNaN(burn.predicted) || burn.predicted < 20) {
+                continue;
+            }
+            total++;
+            double allowed = Math.max(HIT_MINUTES, burn.predicted * HIT_SHARE);
+            if (Math.abs(burn.minutes - burn.predicted) <= allowed) {
+                hits++;
+            }
+            if (total >= 10) {
+                break;
+            }
+        }
+        return new int[]{hits, total};
     }
 
     private static double[] durations(List<Burn> burns) {
@@ -179,7 +371,8 @@ final class WoodModel {
 
     /**
      * Rettelse efter, hvor hurtigt temperaturen falder nu i forhold til, hvad
-     * de tidligere optændinger gjorde. Hurtigere fald giver kortere tid.
+     * de tidligere optændinger gjorde. Bruges kun, indtil den lærte model kan
+     * tage faldet med som en egenskab.
      */
     static double driftFactor(List<Burn> burns, double driftNow) {
         double sum = 0;
