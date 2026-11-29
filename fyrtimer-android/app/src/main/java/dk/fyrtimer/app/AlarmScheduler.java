@@ -17,6 +17,7 @@ final class AlarmScheduler {
     private static final int VERIFY_REQUEST_CODE = 4714;
     private static final int WATCH_REQUEST_CODE = 4715;
     private static final int SNOOZE_REQUEST_CODE = 4716;
+    private static final int WOOD_REQUEST_CODE = 4717;
 
     private AlarmScheduler() {
     }
@@ -82,6 +83,18 @@ final class AlarmScheduler {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager != null) {
             manager.cancel(intent(context, TempCheckReceiver.class, TEMP_REQUEST_CODE));
+        }
+    }
+
+    /** Tjekket der samler historik til brændefyr-estimatet. */
+    static void scheduleWood(Context context, long atMillis) {
+        scheduleIntent(context, atMillis, intent(context, WoodCheckReceiver.class, WOOD_REQUEST_CODE), false);
+    }
+
+    static void cancelWood(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(intent(context, WoodCheckReceiver.class, WOOD_REQUEST_CODE));
         }
     }
 

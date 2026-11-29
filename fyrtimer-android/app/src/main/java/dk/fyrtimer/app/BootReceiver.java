@@ -16,6 +16,7 @@ public class BootReceiver extends BroadcastReceiver {
                     "Alarmen ringer stadig - temperaturen var for lav, da telefonen blev genstartet.");
         }
         WatchReceiver.reschedule(context);
+        WoodFire.reschedule(context);
 
         long stopAt = TimerStore.stopAt(context);
         if (stopAt <= 0) {

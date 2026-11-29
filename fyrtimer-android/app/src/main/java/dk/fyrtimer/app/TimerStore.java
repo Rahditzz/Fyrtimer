@@ -295,6 +295,122 @@ final class TimerStore {
         prefs(context).edit().remove("temp_snooze_until").apply();
     }
 
+    // -- braendefyr --------------------------------------------------------- //
+
+    static boolean woodOn(Context context) {
+        return prefs(context).getBoolean("wood_on", false);
+    }
+
+    static void setWoodOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean("wood_on", on).apply();
+    }
+
+    static boolean woodNotifyOn(Context context) {
+        return prefs(context).getBoolean("wood_notify", true);
+    }
+
+    static void setWoodNotifyOn(Context context, boolean on) {
+        prefs(context).edit().putBoolean("wood_notify", on).apply();
+    }
+
+    static String woodLatitudeText(Context context) {
+        return prefs(context).getString("wood_lat", "");
+    }
+
+    static String woodLongitudeText(Context context) {
+        return prefs(context).getString("wood_lon", "");
+    }
+
+    static double woodLatitude(Context context) {
+        return coordinate(woodLatitudeText(context));
+    }
+
+    static double woodLongitude(Context context) {
+        return coordinate(woodLongitudeText(context));
+    }
+
+    static void setWoodPosition(Context context, String latitude, String longitude) {
+        prefs(context).edit()
+                .putString("wood_lat", latitude == null ? "" : latitude.trim())
+                .putString("wood_lon", longitude == null ? "" : longitude.trim())
+                .apply();
+    }
+
+    private static double coordinate(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return Double.NaN;
+        }
+        try {
+            return Double.parseDouble(text.trim().replace(",", "."));
+        } catch (NumberFormatException exc) {
+            return Double.NaN;
+        }
+    }
+
+    /** Den usynlige historik bag estimatet, som "tid:temperatur" i tiendedele. */
+    static String woodSamples(Context context) {
+        String value = prefs(context).getString("wood_samples", "");
+        return value == null ? "" : value;
+    }
+
+    static void setWoodSamples(Context context, String samples) {
+        prefs(context).edit().putString("wood_samples", samples == null ? "" : samples).apply();
+    }
+
+    static String woodWeather(Context context) {
+        String value = prefs(context).getString("wood_weather", "");
+        return value == null ? "" : value;
+    }
+
+    static void setWoodWeather(Context context, String weather) {
+        prefs(context).edit().putString("wood_weather", weather == null ? "" : weather).apply();
+    }
+
+    static String woodEstimate(Context context) {
+        String value = prefs(context).getString("wood_estimate", "");
+        return value == null ? "" : value;
+    }
+
+    static void setWoodEstimate(Context context, String estimate) {
+        prefs(context).edit().putString("wood_estimate", estimate == null ? "" : estimate).apply();
+    }
+
+    static JSONObject woodEstimateJson(Context context) {
+        try {
+            return new JSONObject(woodEstimate(context));
+        } catch (JSONException exc) {
+            return new JSONObject();
+        }
+    }
+
+    /** Sand naar der er sendt en besked for den optaending der er i gang. */
+    static boolean woodNotified(Context context) {
+        return prefs(context).getBoolean("wood_notified", false);
+    }
+
+    static double woodNotifiedTemp(Context context) {
+        return prefs(context).getFloat("wood_notified_temp", 0f);
+    }
+
+    static void setWoodNotified(Context context, boolean notified, double boilerTemp) {
+        prefs(context).edit()
+                .putBoolean("wood_notified", notified)
+                .putFloat("wood_notified_temp", (float) boilerTemp)
+                .apply();
+    }
+
+    /** Slår funktionen fra og smider historikken væk, men beholder positionen. */
+    static void clearWood(Context context) {
+        prefs(context).edit()
+                .putBoolean("wood_on", false)
+                .remove("wood_samples")
+                .remove("wood_estimate")
+                .remove("wood_weather")
+                .remove("wood_notified")
+                .remove("wood_notified_temp")
+                .apply();
+    }
+
     static void addEvent(Context context, String message) {
         JSONArray previous = events(context);
         try {

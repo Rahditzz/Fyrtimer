@@ -1,0 +1,46 @@
+package dk.fyrtimer.app;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+import org.json.JSONObject;
+
+/**
+ * Henter kedeltemperaturen til brændefyr-estimatet - hvert 5. minut, mens
+ * temperaturen falder, ellers hvert 10. Kaldes af alarmen og virker også, når
+ * appen er lukket.
+ */
+public class WoodCheckReceiver extends BroadcastReceiver {
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        final PendingResult pending = goAsync();
+        final Context appContext = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                if (TimerStore.woodOn(appContext) && TimerStore.configured(appContext)) {
+                    String raw = Stoker.controllerData(
+                            TimerStore.user(appContext), TimerStore.password(appContext));
+                    Double temp = number(Controller.parse(raw), "boiler_temp");
+                    if (temp != null) {
+                        WoodFire.sample(appContext, temp, true);
+                    }
+                }
+            } catch (Exception ignored) {
+                // Netværksfejl: næste planlagte tjek prøver igen.
+            } finally {
+                WoodFire.reschedule(appContext);
+                pending.finish();
+            }
+        }, "fyrtimer-wood").start();
+    }
+
+    private static Double number(JSONObject json, String key) {
+        if (json == null || !json.has(key) || json.isNull(key)) {
+            return null;
+        }
+        double value = json.optDouble(key, Double.NaN);
+        return Double.isNaN(value) ? null : value;
+    }
+}

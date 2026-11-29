@@ -54,6 +54,19 @@ hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at tele
 bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
 er kommet 2 grader over grænsen.
 
+**Brændefyr** — et estimat for, hvornår brændet er brændt ud. Slå funktionen til under
+*Brændefyr*, tryk **Brug telefonens position**, så appen ved hvor vejret skal hentes, og gem.
+Grænsen er den samme som temperaturalarmens. Appen gemmer en usynlig historik med
+kedeltemperaturen — hvert 5. minut mens temperaturen falder, ellers hvert 10. — og regner
+ud, hvornår den udjævnede temperatur rammer grænsen. Temperaturen på et brændefyr svinger
+meget, så beregningen bygger på et 30-minutters glidende gennemsnit og en hældning fittet
+fra den nyeste top og frem; udsvingene bliver mindre, efterhånden som der bliver tomt.
+Vejr og vind kommer fra DMI's åbne data: den nærmeste stations aktuelle ude-temperatur og
+vind samt timeprognosen, som der regnes frem med — blæser det op, falder temperaturen
+hurtigere. Estimatet vises som en nedtælling og et klokkeslæt under *Status*, og der kan
+komme en besked 30 minutter før (kan slås fra). Historikken gemmes op til et døgn på
+telefonen, vises ikke i appen og slettes ved logout.
+
 **Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
 almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets
 tilstand og hvornår værdien blev hentet under. Beskeden opdateres hver gang appen henter
@@ -259,6 +272,9 @@ Forbehold, som appen ikke kan løse:
 - Appen tænder og slukker for rigtigt udstyr. Baggrundsjob kan dræbes af telefonens
   batteristyring, og netværket kan svigte — brug øjnene og fyrets egne grænser som
   sikkerhedsnet.
+- **Vejret hentes fra DMI's åbne data** (uden nøgle og konto). Det eneste, der sendes, er
+  telefonens omtrentlige position — den bruges kun til at finde den nærmeste station og
+  gemmes på telefonen sammen med brændefyr-indstillingerne.
 - StokerCloud-API'et er uofficielt og kan ændre sig uden varsel.
 
 ## Tidligere version

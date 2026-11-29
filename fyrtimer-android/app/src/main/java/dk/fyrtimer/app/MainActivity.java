@@ -3,13 +3,19 @@ package dk.fyrtimer.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -141,6 +147,12 @@ public class MainActivity extends Activity {
         if (requestCode == 100) {
             // Foerst nu kan beskeden vises, saa den hentes med friske tal.
             worker.execute(() -> status());
+        } else if (requestCode == REQ_LOCATION) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                deliverLocation();
+            } else {
+                failLocation("Appen m\u00e5 ikke bruge telefonens position - sl\u00e5 det til i Android");
+            }
         }
     }
 
@@ -264,6 +276,16 @@ public class MainActivity extends Activity {
                 TempAlarm.snooze(MainActivity.this, minutes);
                 return MainActivity.this.status();
             });
+        }
+
+        @JavascriptInterface
+        public void saveWood(int id, boolean enabled, String lat, String lon, boolean notify) {
+            background(id, () -> saveWoodSettings(enabled, lat, lon, notify));
+        }
+
+        @JavascriptInterface
+        public void useMyLocation(int id) {
+            runOnUiThread(() -> requestWoodLocation(id));
         }
 
         @JavascriptInterface
@@ -395,6 +417,13 @@ public class MainActivity extends Activity {
                 controller = Controller.parse(body);
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
+                // Braendefyr-estimatet bruger den samme friske temperatur.
+                if (TimerStore.woodOn(this)) {
+                    Double boilerTemp = number(controller, "boiler_temp");
+                    if (boilerTemp != null) {
+                        WoodFire.sample(this, boilerTemp, false);
+                    }
+                }
                 // Beskeden med kedeltemperaturen faar samme friske vaerdi.
                 TempNotice.publish(this, controller);
             } catch (Exception exc) {
@@ -420,6 +449,11 @@ public class MainActivity extends Activity {
             config.put("notice_on", TimerStore.tempNoticeOn(this));
             config.put("notice_state", TempNotice.statusText(this));
             config.put("controller_type", TimerStore.controllerType(this));
+            config.put("wood_on", TimerStore.woodOn(this));
+            config.put("wood_lat", TimerStore.woodLatitudeText(this));
+            config.put("wood_lon", TimerStore.woodLongitudeText(this));
+            config.put("wood_notify", TimerStore.woodNotifyOn(this));
+            config.put("wood_estimate", TimerStore.woodEstimateJson(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
         } catch (JSONException ignored) {
@@ -585,6 +619,7 @@ public class MainActivity extends Activity {
         Stoker.forgetToken();
         TempNotice.clear(this);
         TempAlarm.clearAll(this);
+        WoodFire.clearAll(this);
         TimerStore.addEvent(this, "Logget ud - loginoplysningerne er slettet");
         return status();
     }
@@ -904,6 +939,167 @@ public class MainActivity extends Activity {
                 ? "Temp-alarm sat til " + limit + " \u00b0C (tjek hver " + interval + ". min)"
                 : "Temp-alarm slaaet fra");
         return status();
+    }
+
+    private JSONObject saveWoodSettings(boolean enabled, String lat, String lon, boolean notify) {
+        double latitude = coordinate(lat);
+        double longitude = coordinate(lon);
+        boolean valid = !Double.isNaN(latitude) && !Double.isNaN(longitude)
+                && latitude >= -90 && latitude <= 90
+                && longitude >= -180 && longitude <= 180;
+        if (enabled && !valid) {
+            return failure("Tryk p\u00e5 Brug telefonens position, s\u00e5 appen ved hvor vejret skal hentes");
+        }
+        TimerStore.setWoodOn(this, enabled);
+        TimerStore.setWoodNotifyOn(this, notify);
+        if (valid) {
+            TimerStore.setWoodPosition(this,
+                    String.format(Locale.US, "%.5f", latitude),
+                    String.format(Locale.US, "%.5f", longitude));
+        }
+        if (enabled) {
+            // Historikken skal i gang med det samme, saa estimatet kommer hurtigt.
+            WoodFire.scheduleNow(this);
+        } else {
+            WoodFire.clearAll(this);
+        }
+        TimerStore.addEvent(this, enabled
+                ? "Braendefyr-estimat slaaet til"
+                : "Braendefyr-estimat slaaet fra");
+        return status();
+    }
+
+    private static double coordinate(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return Double.NaN;
+        }
+        try {
+            return Double.parseDouble(text.trim().replace(",", "."));
+        } catch (NumberFormatException exc) {
+            return Double.NaN;
+        }
+    }
+
+    private static final int REQ_LOCATION = 102;
+    private int locationRequestId = -1;
+
+    /** Sp\u00f8rger Android om lov til at bruge telefonens (groveste) position. */
+    private void requestWoodLocation(int id) {
+        locationRequestId = id;
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
+            return;
+        }
+        deliverLocation();
+    }
+
+    private void deliverLocation() {
+        final int id = locationRequestId;
+        if (id < 0) {
+            return;
+        }
+        final LocationManager manager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) {
+            failLocation("Telefonen har ingen placeringsservice");
+            return;
+        }
+        Location best = null;
+        try {
+            for (String provider : new String[]{LocationManager.NETWORK_PROVIDER,
+                    LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER}) {
+                Location found = manager.getLastKnownLocation(provider);
+                if (found != null && (best == null || found.getTime() > best.getTime())) {
+                    best = found;
+                }
+            }
+        } catch (SecurityException ignored) {
+            // Uden tilladelse kan den sidst kendte position ikke l\u00e6ses.
+        }
+        if (best != null) {
+            deliverLocation(id, best);
+            return;
+        }
+
+        // Ingen kendt position: sp\u00f8rg telefonen \u00e9n gang og vent h\u00f8jst 30 sekunder.
+        final LocationListener listener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                if (locationRequestId != id) {
+                    return;
+                }
+                try {
+                    manager.removeUpdates(this);
+                } catch (Exception ignored) {
+                    // Allerede stoppet.
+                }
+                deliverLocation(id, location);
+            }
+
+            @Override
+            public void onStatusChanged(String provider, int status, Bundle extras) {
+            }
+
+            @Override
+            public void onProviderEnabled(String provider) {
+            }
+
+            @Override
+            public void onProviderDisabled(String provider) {
+            }
+        };
+        boolean asked = false;
+        try {
+            manager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0L, 0f,
+                    listener, Looper.getMainLooper());
+            asked = true;
+        } catch (Exception ignored) {
+            // Netvaerksposition er ikke altid tilgaengelig.
+        }
+        try {
+            manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0L, 0f,
+                    listener, Looper.getMainLooper());
+            asked = true;
+        } catch (Exception ignored) {
+            // GPS kraever fin position og er ikke altid tilladt.
+        }
+        if (!asked) {
+            failLocation("Kunne ikke hente positionen - pr\u00f8v igen om lidt");
+            return;
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (locationRequestId != id) {
+                return;
+            }
+            try {
+                manager.removeUpdates(listener);
+            } catch (Exception ignored) {
+                // Allerede stoppet.
+            }
+            failLocation("Kunne ikke hente positionen - pr\u00f8v igen uden for eller om lidt");
+        }, 30000L);
+    }
+
+    private void deliverLocation(int id, Location location) {
+        locationRequestId = -1;
+        try {
+            JSONObject out = new JSONObject();
+            out.put("ok", true);
+            out.put("lat", String.format(Locale.US, "%.5f", location.getLatitude()));
+            out.put("lon", String.format(Locale.US, "%.5f", location.getLongitude()));
+            out.put("accuracy", Math.round(location.getAccuracy()));
+            emit(id, out);
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+    }
+
+    private void failLocation(String message) {
+        int id = locationRequestId;
+        locationRequestId = -1;
+        if (id >= 0) {
+            emit(id, failure(message));
+        }
     }
 
     /** Skriver en menu-indstilling, fx menu=boiler.temp name=boiler.temp. */

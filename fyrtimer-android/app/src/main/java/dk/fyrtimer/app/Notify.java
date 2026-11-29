@@ -22,6 +22,8 @@ final class Notify {
     private static final String RING_CHANNEL = "fyrtimer-alarm-ring";
     /** Kanal til den stille besked om at alarmen er snoozet. */
     private static final String SNOOZE_CHANNEL = "fyrtimer-alarm-snooze";
+    /** Kanal til beskeden om at brændet i brændefyret er ved at være brugt. */
+    private static final String WOOD_CHANNEL = "fyrtimer-braende";
 
     /** Fast id til timerens statusbesked, så den kan opdateres og fjernes igen. */
     private static final int STATUS_ID = 4713;
@@ -29,6 +31,7 @@ final class Notify {
     /** Id til alarmen der ringer, og til beskeden om snoozen. */
     static final int RING_ID = 4720;
     static final int SNOOZE_ID = 4721;
+    static final int WOOD_ID = 4722;
 
     private Notify() {
     }
@@ -66,6 +69,11 @@ final class Notify {
         snooze.setSound(null, null);
         snooze.enableVibration(false);
         manager.createNotificationChannel(snooze);
+
+        NotificationChannel wood = new NotificationChannel(
+                WOOD_CHANNEL, "Br\u00e6ndefyr", NotificationManager.IMPORTANCE_DEFAULT);
+        wood.setDescription("Besked n\u00e5r br\u00e6ndet i br\u00e6ndefyret er ved at v\u00e6re brugt");
+        manager.createNotificationChannel(wood);
     }
 
     static void show(Context context, String title, String text) {
@@ -158,6 +166,11 @@ final class Notify {
         if (manager != null) {
             manager.cancel(SNOOZE_ID);
         }
+    }
+
+    /** Besked 30 minutter før brændet efter beregningen er brugt. */
+    static void showWood(Context context, String title, String text) {
+        post(context, WOOD_CHANNEL, title, text, WOOD_ID);
     }
 
     private static void post(Context context, String channel, String title, String text, int id) {
