@@ -657,7 +657,9 @@ final class WoodFire {
         for (int i = 0; i < at.size(); i++) {
             int last = merged.at.size() - 1;
             if (last >= 0 && at.get(i) - merged.at.get(last) < 120) {
-                merged.at.set(last, at.get(i));
+                // Kun værdien opdateres. Flyttede man ogsaa tidspunktet, laa det næste
+                // punkt fra grafen (60 sekunder senere) igen inden for 120 sekunder,
+                // og saa blev hele historikken fra StokerCloud til eet punkt.
                 merged.temp.set(last, temp.get(i));
             } else {
                 merged.at.add(at.get(i));
