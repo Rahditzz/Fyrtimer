@@ -84,8 +84,8 @@ final class WoodFire {
             List<Long> times = new ArrayList<>();
             List<Double> values = new ArrayList<>();
             samples.copySince(now - FIT_MINUTES * 60L, times, values);
-            if (times.size() < 6
-                    || times.get(times.size() - 1) - times.get(0) < 40 * 60L) {
+            if (times.size() < 4
+                    || times.get(times.size() - 1) - times.get(0) < 10 * 60L) {
                 return reason(out, "nodata");
             }
 
@@ -126,47 +126,67 @@ final class WoodFire {
             boolean hasWeather = !Double.isNaN(outdoor) && !Double.isNaN(wind);
             out.put("measured", raw != null);
 
-            // En frisk hældning fra denne optænding er bedst. Er den ikke
-            // færdig endnu, bruges den koefficient appen lærte ved den
-            // forrige optænding - så der også er et estimat, lige når der
-            // er fyldt på, og temperaturen igen er på vej mod de 80 grader.
-            double fresh = raw == null || !hasWeather
-                    ? Double.NaN : -raw[0] / ((raw[1] - outdoor) * factor);
-            if (!Double.isNaN(fresh) && fresh > 0.0002 && fresh < 0.05 && raw[0] < -0.02) {
-                TimerStore.setWoodLearning(context, fresh, raw[0]);
-            } else {
-                fresh = Double.NaN;
+            // Hvor lang tid siden er det, der blev fyldt på? Det er sidste
+            // gang, temperaturen krydsede op over tom-temperaturen, og det er
+            // det bedste holdepunkt: et brændefyr holder temperaturen oppe,
+            // mens det brænder, og falder først, når brændet slipper op.
+            List<Long> historyTimes = new ArrayList<>();
+            List<Double> historyValues = new ArrayList<>();
+            samples.copySince(now - KEEP_SECONDS, historyTimes, historyValues);
+            learnLastBurn(context, historyTimes, historyValues, threshold);
+            long burnStart = Math.max(lastUpCross(historyTimes, historyValues, threshold),
+                    lastFill(historyTimes, historyValues));
+            double burnMinutes = TimerStore.woodDuration(context);
+            if (burnStart > 0 && !Double.isNaN(burnMinutes)
+                    && (now - burnStart) / 60.0 > burnMinutes + 120) {
+                // Krydsningen er for gammel til at være den optænding, der er i gang.
+                burnStart = 0L;
             }
-            double coefficient = !Double.isNaN(fresh)
-                    ? fresh : (hasWeather ? TimerStore.woodCoefficient(context) : Double.NaN);
+            double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
+            double byDuration = !Double.isNaN(burnMinutes) && !Double.isNaN(elapsed)
+                    ? Math.max(1, burnMinutes - elapsed) : Double.NaN;
+            if (!Double.isNaN(byDuration)) {
+                out.put("burn", Math.round(elapsed));
+                out.put("burn_avg", Math.round(burnMinutes));
+            }
+
             // Lige efter påfyldning stiger temperaturen igen, og sa halter det
             // glidende gennemsnit bagefter. Derfor bruges den nyeste måling, sa
             // estimatet tæller fra den temperatur, fyret faktisk står på.
             boolean rising = trendPerMinute(times, smooth, now - 25 * 60L) > 0;
+            double measured = Double.NaN;
+            if (raw != null) {
+                double coefficient = hasWeather
+                        ? -raw[0] / ((raw[1] - outdoor) * factor) : Double.NaN;
+                if (!Double.isNaN(coefficient) && coefficient > 0.0002 && coefficient < 0.05) {
+                    double start = rising
+                            ? Math.max(current, values.get(values.size() - 1)) : current;
+                    if (!rising && trend < -0.02) {
+                        // Det glidende gennemsnit halter et kvarters tid; det
+                        // indhentes, saa fremskrivningen starter rigtigt.
+                        start = outdoor + (current - outdoor)
+                                * Math.exp(-coefficient * factor * (SMOOTH_MINUTES / 2.0));
+                    }
+                    measured = project(now, start, threshold, coefficient, outdoor, wind, forecast);
+                } else if (-raw[0] > 0.02) {
+                    // Uden vejr bruges den målte hældning.
+                    double start = rising
+                            ? Math.max(current, values.get(values.size() - 1)) : current;
+                    measured = (start - threshold) / (-raw[0]);
+                }
+            }
+            // Er temperaturen allerede pa vej ned, er fremskrivningen sikrest.
+            // Ellers tælles der ned fra, hvor længe de seneste optændinger
+            // varede - det er den tid, der faktisk er brænde til.
             double minutes;
-            if (!Double.isNaN(coefficient) && coefficient > 0.0002 && coefficient < 0.05) {
-                double start = rising
-                        ? Math.max(current, values.get(values.size() - 1)) : current;
-                if (!rising && trend < -0.02) {
-                    // Det glidende gennemsnit halter et kvarters tid; det indhentes,
-                    // saa fremskrivningen starter paa det rigtige niveau.
-                    start = outdoor + (current - outdoor)
-                            * Math.exp(-coefficient * factor * (SMOOTH_MINUTES / 2.0));
-                }
-                minutes = project(now, start, threshold, coefficient, outdoor, wind, forecast);
+            if (!Double.isNaN(measured) && !Double.isNaN(byDuration)) {
+                minutes = Math.min(measured, byDuration);
+            } else if (!Double.isNaN(measured)) {
+                minutes = measured;
+            } else if (!Double.isNaN(byDuration)) {
+                minutes = byDuration;
             } else {
-                // Uden vejr bruges den målte hældning, fra denne optænding eller
-                // den foregående, så estimatet også findes ved optænding.
-                double drop = raw != null ? -raw[0] : -TimerStore.woodSlope(context);
-                if (Double.isNaN(drop) || drop <= 0.02) {
-                    drop = -trend;
-                }
-                if (Double.isNaN(drop) || drop <= 0.02) {
-                    return reason(out, "learning");
-                }
-                double start = rising
-                        ? Math.max(current, values.get(values.size() - 1)) : current;
-                minutes = (start - threshold) / drop;
+                return reason(out, "learning");
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
@@ -195,6 +215,142 @@ final class WoodFire {
             // Kan ikke ske med disse typer.
         }
         return out;
+    }
+
+    /** Sidste gang temperaturen krydsede op over tom-temperaturen. */
+    private static long lastUpCross(List<Long> times, List<Double> values, int threshold) {
+        for (int i = values.size() - 1; i > 0; i--) {
+            if (values.get(i) > threshold + 5 && values.get(i - 1) <= threshold + 5) {
+                return times.get(i);
+            }
+        }
+        return 0L;
+    }
+
+    /** Sidste gang temperaturen steg hurtigt - det er der, der blev fyldt på. */
+    private static long lastFill(List<Long> times, List<Double> values) {
+        for (int i = values.size() - 1; i > 0; i--) {
+            double low = values.get(i);
+            for (int j = i - 1; j >= 0 && times.get(i) - times.get(j) <= 20 * 60L; j--) {
+                low = Math.min(low, values.get(j));
+            }
+            if (values.get(i) - low >= 10) {
+                return times.get(i);
+            }
+        }
+        return 0L;
+    }
+
+    /** Gemmer varigheden af den seneste optænding, der er brændt ud. */
+    private static void learnLastBurn(Context context, List<Long> times, List<Double> values,
+            int threshold) {
+        int down = -1;
+        for (int i = values.size() - 1; i > 0; i--) {
+            if (values.get(i) <= threshold && values.get(i - 1) > threshold) {
+                down = i;
+                break;
+            }
+        }
+        if (down < 0) {
+            return;
+        }
+        long start = 0L;
+        for (int i = down; i > 0; i--) {
+            if (values.get(i) > threshold + 5 && values.get(i - 1) <= threshold + 5) {
+                start = times.get(i);
+                break;
+            }
+        }
+        if (start == 0L || start == TimerStore.woodLastBurn(context)) {
+            return;
+        }
+        int minutes = (int) Math.round((times.get(down) - start) / 60.0);
+        if (minutes >= 30 && minutes <= 12 * 60) {
+            TimerStore.addWoodDuration(context, minutes);
+            TimerStore.setWoodLastBurn(context, start);
+        }
+    }
+
+    /** Sand naar der endnu ikke er nok egen historik til at regne paa. */
+    static boolean needsHistory(Context context) {
+        long seeded = TimerStore.woodSeededAt(context);
+        long now = System.currentTimeMillis() / 1000L;
+        if (seeded > 0 && now - seeded < 6 * 3600L) {
+            return false;
+        }
+        return Samples.load(context).at.size() < 8
+                || Double.isNaN(TimerStore.woodDuration(context));
+    }
+
+    /**
+     * Henter StokerClouds seneste doegn ind som skjult historik, saa estimatet
+     * kan regnes med det samme i stedet for at vente paa egne maalinger.
+     */
+    static void seed(Context context, JSONArray series) {
+        if (series == null) {
+            return;
+        }
+        JSONArray points = null;
+        for (int i = 0; i < series.length(); i++) {
+            JSONObject item = series.optJSONObject(i);
+            if (item == null) {
+                continue;
+            }
+            if (item.optString("label", "").toLowerCase(Locale.US).contains("kedel")) {
+                points = item.optJSONArray("points");
+                break;
+            }
+        }
+        if (points == null) {
+            return;
+        }
+        long now = System.currentTimeMillis() / 1000L;
+        Samples existing = Samples.load(context);
+        List<Long> at = new ArrayList<>(existing.at);
+        List<Double> temp = new ArrayList<>(existing.temp);
+        for (int i = 0; i < points.length(); i++) {
+            JSONArray point = points.optJSONArray(i);
+            if (point == null || point.length() < 2) {
+                continue;
+            }
+            long sec = point.optLong(0, 0L);
+            double value = point.optDouble(1, Double.NaN);
+            if (sec < now - KEEP_SECONDS || sec > now + 900L
+                    || Double.isNaN(value) || value < 5 || value > 110) {
+                continue;
+            }
+            at.add(sec);
+            temp.add(value);
+        }
+        if (at.size() == existing.at.size()) {
+            return;
+        }
+        // Sorter efter tid, så historikken bliver ved med at være i rækkefølge.
+        for (int i = 1; i < at.size(); i++) {
+            long sec = at.get(i);
+            double value = temp.get(i);
+            int j = i - 1;
+            while (j >= 0 && at.get(j) > sec) {
+                at.set(j + 1, at.get(j));
+                temp.set(j + 1, temp.get(j));
+                j--;
+            }
+            at.set(j + 1, sec);
+            temp.set(j + 1, value);
+        }
+        Samples merged = new Samples();
+        for (int i = 0; i < at.size(); i++) {
+            int last = merged.at.size() - 1;
+            if (last >= 0 && at.get(i) - merged.at.get(last) < 120) {
+                merged.at.set(last, at.get(i));
+                merged.temp.set(last, temp.get(i));
+            } else {
+                merged.at.add(at.get(i));
+                merged.temp.add(temp.get(i));
+            }
+        }
+        merged.prune(now - KEEP_SECONDS);
+        merged.save(context);
     }
 
     /** Glidende gennemsnit over det valgte antal minutter. */
@@ -247,19 +403,27 @@ final class WoodFire {
     }
 
     /**
-     * Hvor meget temperaturen svinger frem og tilbage omkring en ret linje
-     * gennem den sidste time - altså uden at en jævn opvarmning tæller med.
-     * Det er forskellen på et brændefyr og et pillefyr, der varmer jævnt op.
-     * Returnerer -1, hvis der ikke er målinger nok.
+     * Hvor meget temperaturen svinger frem og tilbage omkring en ret linje -
+     * altså uden at en jævn opvarmning tæller med. Det er forskellen på et
+     * brændefyr og et pillefyr, der varmer jævnt op. Både den sidste halve
+     * time og den sidste time ses efter, så skiftet fra pillefyr til
+     * brændefyr bliver fanget med det samme. Returnerer -1 uden målinger nok.
      */
     private static double swing(List<Long> times, List<Double> values) {
-        long since = times.get(times.size() - 1) - 60 * 60L;
+        double recent = swingWindow(times, values, 30 * 60L, 4);
+        double longer = swingWindow(times, values, 60 * 60L, 6);
+        return Math.max(recent, longer);
+    }
+
+    private static double swingWindow(List<Long> times, List<Double> values,
+                                      long window, int minimum) {
+        long since = times.get(times.size() - 1) - window;
         int first = 0;
-        while (first < times.size() - 6 && times.get(first) < since) {
+        while (first < times.size() - minimum && times.get(first) < since) {
             first++;
         }
         int count = times.size() - first;
-        if (count < 6) {
+        if (count < minimum) {
             return -1;
         }
         double meanX = 0;
@@ -413,25 +577,22 @@ final class WoodFire {
         return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(atSeconds * 1000L));
     }
 
-    /**
-     * Skal der tjekkes hvert 5. minut? Det gør der, så længe brændefyret
-     * brænder (og mens historikken lige skal bygges op). Et pillefyr tjekkes
-     * sjældnere, fordi der ikke regnes på det.
-     */
-    static boolean falling(Context context) {
-        JSONObject estimate = TimerStore.woodEstimateJson(context);
-        if (estimate.optBoolean("ok", false)) {
-            return true;
-        }
-        return !"pellet".equals(estimate.optString("reason", ""));
-    }
-
     static void reschedule(Context context) {
         AlarmScheduler.cancelWood(context);
         if (!TimerStore.woodOn(context) || !TimerStore.configured(context)) {
             return;
         }
-        long minutes = falling(context) ? 5 : 10;
+        JSONObject estimate = TimerStore.woodEstimateJson(context);
+        int minutes;
+        if ("pellet".equals(estimate.optString("reason", ""))) {
+            // Et pillefyr skal der ikke regnes på, så det tjekkes sjældnere.
+            minutes = 10;
+        } else if (Samples.load(context).at.size() < 8) {
+            // Byg historikken hurtigt op, så estimatet kommer i gang med det samme.
+            minutes = 2;
+        } else {
+            minutes = 5;
+        }
         AlarmScheduler.scheduleWood(context, System.currentTimeMillis() + minutes * 60000L);
     }
 

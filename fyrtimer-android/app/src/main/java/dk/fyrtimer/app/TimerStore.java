@@ -400,20 +400,73 @@ final class TimerStore {
     }
 
     /**
-     * Den indlærte varmetabskoefficient fra en tidligere optænding. Den gør,
-     * at der også kan regnes et estimat, lige når der er fyldt på.
+     * Hvor lang tid de seneste optændinger varede, i minutter. Tiden måles fra
+     * temperaturen krydser op over tom-temperaturen, til den er under den igen.
      */
-    static double woodCoefficient(Context context) {
-        float value = prefs(context).getFloat("wood_k", 0f);
-        return value > 0 ? value : Double.NaN;
+    static double woodDuration(Context context) {
+        String raw = prefs(context).getString("wood_burns", "");
+        if (raw == null || raw.isEmpty()) {
+            return Double.NaN;
+        }
+        int sum = 0;
+        int count = 0;
+        for (String part : raw.split(",")) {
+            try {
+                int value = Integer.parseInt(part.trim());
+                if (value >= 20 && value <= 24 * 60) {
+                    sum += value;
+                    count++;
+                }
+            } catch (NumberFormatException ignored) {
+                // Et ødelagt tal må ikke blokere resten.
+            }
+        }
+        return count == 0 ? Double.NaN : (double) sum / count;
     }
 
-    /** Den målte hældning (°C pr. minut) fra samme optænding, som reserve uden vejr. */
-    static double woodSlope(Context context) {
-        float value = prefs(context).getFloat("wood_slope", 0f);
-        return value < 0 ? value : Double.NaN;
+    /** Gemmer varigheden af en optænding og beholder de fem seneste. */
+    static void addWoodDuration(Context context, int minutes) {
+        StringBuilder text = new StringBuilder();
+        text.append(Math.max(20, Math.min(24 * 60, minutes)));
+        int kept = 1;
+        String raw = prefs(context).getString("wood_burns", "");
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(",")) {
+                if (kept >= 5) {
+                    break;
+                }
+                try {
+                    int value = Integer.parseInt(part.trim());
+                    if (value < 20 || value > 24 * 60) {
+                        continue;
+                    }
+                    text.append(',').append(value);
+                    kept++;
+                } catch (NumberFormatException ignored) {
+                    // Spring et ødelagt tal over.
+                }
+            }
+        }
+        prefs(context).edit().putString("wood_burns", text.toString()).apply();
     }
 
+    /** Hvornår StokerClouds døgn sidst blev hentet som historik. */
+    static long woodSeededAt(Context context) {
+        return prefs(context).getLong("wood_seeded", 0L);
+    }
+
+    static void setWoodSeededAt(Context context, long at) {
+        prefs(context).edit().putLong("wood_seeded", at).apply();
+    }
+
+    /** Den optænding hvis varighed sidst blev gemt, så den ikke tælles to gange. */
+    static long woodLastBurn(Context context) {
+        return prefs(context).getLong("wood_last_burn", 0L);
+    }
+
+    static void setWoodLastBurn(Context context, long at) {
+        prefs(context).edit().putLong("wood_last_burn", at).apply();
+    }
     /**
      * Temperaturen hvor brændefyret regnes for tomt. Den sætter du selv i
      * appen; 60 grader er udgangspunktet.
@@ -429,13 +482,6 @@ final class TimerStore {
                 .apply();
     }
 
-    static void setWoodLearning(Context context, double coefficient, double slope) {
-        prefs(context).edit()
-                .putFloat("wood_k", (float) coefficient)
-                .putFloat("wood_slope", (float) slope)
-                .apply();
-    }
-
     /** Slår funktionen fra og smider historikken væk, men beholder positionen. */
     static void clearWood(Context context) {
         prefs(context).edit()
@@ -444,6 +490,8 @@ final class TimerStore {
                 .remove("wood_estimate")
                 .remove("wood_weather")
                 .remove("wood_notified")
+                .remove("wood_burns")
+                .remove("wood_last_burn")
                 .remove("wood_notified_temp")
                 .apply();
     }

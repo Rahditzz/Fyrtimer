@@ -275,7 +275,7 @@
     </label>
     <button class="btn ghost" id="saveWood" style="margin-top:14px">Gem</button>
     <div class="hint" id="woodState">–</div>
-    <div class="hint">Appen regner kun på brændefyr — et pillefyr svinger for lidt i temperatur til at blive regnet med. Mens brændefyret brænder, vises estimatet hele tiden: også lige når der er fyldt på, hvor temperaturen igen er på vej mod de 80 grader. Beregningen bruger en usynlig historik med kedeltemperaturen og den varmetabskoefficient, appen lærte ved den foregående optænding.</div>
+    <div class="hint">Appen regner kun på brændefyr — et pillefyr svinger for lidt i temperatur til at blive regnet med. Mens brændefyret brænder, vises estimatet hele tiden: også lige når der er fyldt på, hvor temperaturen igen er på vej mod de 80 grader. Beregningen bruger en usynlig historik med kedeltemperaturen: hvor længe de seneste optændinger varede, og hvor hurtigt temperaturen falder, så der også er et estimat, lige når der er fyldt på.</div>
   </details>
 
   <!-- Kørende timer -->
@@ -865,6 +865,7 @@ function woodText(est) {
       bits.push("vind " + Math.round(est.wind) + " m/s");
     }
     if (est.amp) bits.push("udsving ±" + est.amp.toFixed(1).replace(".", ",") + " °C");
+    if (est.burn) bits.push("fyldt op for " + fmtSpan(est.burn) + " siden");
     if (est.threshold) bits.push("tomt ved " + est.threshold + " °C");
     if (est.conf) bits.push(est.conf);
     if (est.updated) bits.push("opdateret kl. " + fmtHourMinute(est.updated));
@@ -875,7 +876,7 @@ function woodText(est) {
     return "Der regnes kun på brændefyr — temperaturen svinger for lidt til, at det kan være et brændefyr.";
   }
   if (reason === "learning") {
-    return "Beregner — der skal en optænding med faldende temperatur til, før tiden kan regnes. Derefter bruges den til de næste optændinger.";
+    return "Beregner — appen mangler en optænding at måle varigheden på. Så snart brændet er brændt ud, kender den tiden og bruger den ved de næste optændinger.";
   }
   if (reason === "below") {
     return "Temperaturen er allerede under grænsen på " + (est.threshold || "–") + " °C.";
@@ -883,7 +884,7 @@ function woodText(est) {
   if (reason === "far") {
     return "Temperaturen falder meget langsomt — der er over et døgn til grænsen.";
   }
-  return "Kan ikke beregnes endnu — der skal mindst 40 minutters historik med faldende temperatur til.";
+  return "Kan ikke beregnes endnu — der skal mindst 10 minutters historik til.";
 }
 
 function renderWood(config) {

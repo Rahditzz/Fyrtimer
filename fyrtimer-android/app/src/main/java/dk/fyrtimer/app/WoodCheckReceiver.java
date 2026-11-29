@@ -24,6 +24,18 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                             TimerStore.user(appContext), TimerStore.password(appContext));
                     Double temp = number(Controller.parse(raw), "boiler_temp");
                     if (temp != null) {
+                        if (WoodFire.needsHistory(appContext)) {
+                            try {
+                                JSONObject chart = Stoker.chartSeries(
+                                        TimerStore.user(appContext),
+                                        TimerStore.password(appContext), 24);
+                                WoodFire.seed(appContext, chart.optJSONArray("series"));
+                                TimerStore.setWoodSeededAt(appContext,
+                                        System.currentTimeMillis() / 1000L);
+                            } catch (Exception ignored) {
+                                // Uden historik regnes der paa egne maalinger.
+                            }
+                        }
                         WoodFire.sample(appContext, temp, true);
                     }
                 }
