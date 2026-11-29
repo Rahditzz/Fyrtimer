@@ -566,7 +566,9 @@ final class WoodFire {
             // Uden en målt optænding prøves grafen igen med mellemrum.
             return now - seeded >= 10 * 60L;
         }
-        return Samples.load(context).at.size() < 8 && now - seeded >= 6 * 3600L;
+        // Bliver historikken tynd igen, hentes den fra StokerCloud paany - ogsaa selv om
+        // der ikke er gaaet timer, saa estimatet ikke staar uden data resten af fyringen.
+        return Samples.load(context).at.size() < 8 && now - seeded >= 15 * 60L;
     }
 
     /**
