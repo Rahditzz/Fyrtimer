@@ -3,6 +3,8 @@ package dk.fyrtimer.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.location.Location;
@@ -77,6 +79,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         // Foerst af alt: en fejl skal kunne læses i Status, efter appen er crashet.
         CrashLog.install(this);
+        // Foerste linje i loggen: hvilken version der koerer paa hvilken Android.
+        Diag.log(this, "start;version=" + versionName(this) + ";android=" + Build.VERSION.SDK_INT);
 
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
@@ -432,6 +436,54 @@ public class MainActivity extends Activity {
                 return MainActivity.this.status();
             });
         }
+
+        /** Lægger hele loggen i udklipsholderen, saa den kan sættes ind i en besked. */
+        @JavascriptInterface
+        public void copyLog(int id) {
+            background(id, () -> {
+                final String text = Diag.read(MainActivity.this);
+                if (text.isEmpty()) {
+                    return failure("Loggen er tom endnu");
+                }
+                runOnUiThread(() -> {
+                    ClipboardManager clipboard =
+                            (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Fyrtimer-log", text));
+                    }
+                });
+                return logSummary();
+            });
+        }
+
+        /** Aabner Androids delingsmenu med loggen som tekst. */
+        @JavascriptInterface
+        public void shareLog(int id) {
+            background(id, () -> {
+                String text = Diag.read(MainActivity.this);
+                if (text.isEmpty()) {
+                    return failure("Loggen er tom endnu");
+                }
+                // Holder sig under den graense, Android maa sende med en Intent.
+                if (text.length() > 120000) {
+                    text = text.substring(text.length() - 120000);
+                }
+                Intent send = new Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Fyrtimer-log")
+                        .putExtra(Intent.EXTRA_TEXT, text);
+                runOnUiThread(() -> startActivity(Intent.createChooser(send, "Del log")));
+                return logSummary();
+            });
+        }
+
+        @JavascriptInterface
+        public void clearLog(int id) {
+            background(id, () -> {
+                Diag.clear(MainActivity.this);
+                return logSummary();
+            });
+        }
     }
 
     private void background(int id, Job job) {
@@ -519,6 +571,7 @@ public class MainActivity extends Activity {
                 error = message(exc);
             }
         }
+        logStatus(controller, error);
         try {
             out.put("ok", error == null);
             out.put("error", error == null ? JSONObject.NULL : error);
@@ -557,10 +610,45 @@ public class MainActivity extends Activity {
             out.put("battery_ok", power != null
                     && power.isIgnoringBatteryOptimizations(getPackageName()));
             out.put("last_error", CrashLog.last(this));
+            out.put("log_lines", Diag.lines(this));
+            out.put("log_bytes", Diag.size(this));
         } catch (JSONException ignored) {
             // Kan ikke ske med disse typer.
         }
         return out;
+    }
+
+    /** Hvor meget loggen fylder, uden at hente noget fra nettet. */
+    private JSONObject logSummary() {
+        JSONObject out = new JSONObject();
+        try {
+            out.put("ok", true);
+            out.put("log_lines", Diag.lines(this));
+            out.put("log_bytes", Diag.size(this));
+        } catch (JSONException ignored) {
+            // Kan ikke ske med disse typer.
+        }
+        return out;
+    }
+
+    /**
+     * Én linje pr. statuskald: hvad fyret meldte, og hvad appen regnede ud af
+     * det. Adgangskoden kommer aldrig med.
+     */
+    private void logStatus(JSONObject controller, String error) {
+        StringBuilder line = new StringBuilder("status");
+        if (error != null) {
+            line.append(";fejl=").append(error);
+        }
+        if (controller != null) {
+            line.append(";temp=").append(controller.opt("boiler_temp"));
+            line.append(";oensket=").append(controller.opt("boiler_wanted"));
+            line.append(";kw=").append(controller.opt("output_kw"));
+            line.append(";vand=").append(controller.opt("dhw_temp"));
+        }
+        line.append(";maalinger=").append(Diag.count(TimerStore.woodSamples(this)));
+        line.append(";braende=").append(TimerStore.woodEstimateJson(this));
+        Diag.log(this, line.toString());
     }
 
     private JSONObject startTimer(int minutes) throws Exception {

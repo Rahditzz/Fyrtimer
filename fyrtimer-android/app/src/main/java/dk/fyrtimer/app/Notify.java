@@ -153,6 +153,7 @@ final class Notify {
         NotificationManager manager = manager(context);
         if (manager != null) {
             manager.notify(RING_ID, ringing(context, title, text));
+            Diag.log(context, "alarm;" + title + ";" + text);
         }
     }
 
@@ -215,6 +216,8 @@ final class Notify {
             wakeScreen(context, builder);
         }
         manager.notify(id, builder.build());
+        // Hvilke beskeder der faktisk blev sendt, og hvornaar.
+        Diag.log(context, "besked;" + channel + ";" + title);
     }
 
     private static Notification.Builder builder(Context context, String channel) {

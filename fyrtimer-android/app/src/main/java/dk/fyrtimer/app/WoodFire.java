@@ -86,7 +86,9 @@ final class WoodFire {
         } catch (JSONException ignored) {
             // Kan ikke ske med disse typer.
         }
+        JSONObject previous = TimerStore.woodEstimateJson(context);
         TimerStore.setWoodEstimate(context, estimate.toString());
+        logTransition(context, previous, estimate, boilerTemp, effectKw, weather);
         if (TimerStore.woodNotifyOn(context)) {
             maybeNotify(context, estimate, boilerTemp);
         }
@@ -465,6 +467,13 @@ final class WoodFire {
             }
             WoodModel.add(context, burn);
             known.add(burn);
+            // Buddet kontra det faktiske udfald er det, modellen laerer af.
+            Diag.log(context, "optænding;udfald=" + Math.round(burn.minutes)
+                    + ";bud=" + Math.round(burn.predicted)
+                    + ";top=" + Math.round(burn.peak)
+                    + ";stigning=" + Math.round(burn.rise)
+                    + ";fald1t=" + Math.round(burn.drift)
+                    + ";aftapninger=" + burn.draws);
         }
     }
 
@@ -931,6 +940,27 @@ final class WoodFire {
     private static double windFactor(double wind) {
         double speed = Double.isNaN(wind) ? 0 : Math.max(0, Math.min(20, wind));
         return Math.max(1.0, Math.min(2.2, 1.0 + 0.068 * speed));
+    }
+
+    /**
+     * Skriver kun i loggen, når billedet ændrer sig - ellers druknede de få
+     * vigtige linjer i gentagelser.
+     */
+    private static void logTransition(Context context, JSONObject previous, JSONObject estimate,
+            double boilerTemp, double effectKw, JSONObject weather) {
+        String was = previous.optString("reason", previous.optBoolean("ok", false) ? "ok" : "tom");
+        String now = estimate.optString("reason", estimate.optBoolean("ok", false) ? "ok" : "tom");
+        boolean wasProv = previous.optBoolean("prov", false);
+        boolean nowProv = estimate.optBoolean("prov", false);
+        if (was.equals(now) && wasProv == nowProv) {
+            return;
+        }
+        Diag.log(context, "braende;tilstand=" + now
+                + ";min=" + Math.round(estimate.optDouble("min", -1))
+                + ";prov=" + (nowProv ? 1 : 0)
+                + ";temp=" + Math.round(boilerTemp)
+                + ";kw=" + (Double.isNaN(effectKw) ? "?" : Math.round(effectKw))
+                + ";vejr=" + (weather != null));
     }
 
     /** Besked 30 minutter før, én gang pr. optænding. */

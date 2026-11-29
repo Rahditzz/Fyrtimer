@@ -53,6 +53,8 @@ final class CrashLog {
         String when = new SimpleDateFormat("d/M HH:mm", DANISH).format(new Date());
         String text = "· " + when + " · " + thread.getName() + "\n" + trace;
         prefs(context).edit().putString(KEY, text).apply();
+        // Ogsaa i loggen, saa fejlen kan ses sammen med det, der skete foer den.
+        Diag.log(context, "crash;" + thread.getName() + ";" + trace);
     }
 
     /** Fejlen som tekst, eller tom hvis der ikke er nogen. */

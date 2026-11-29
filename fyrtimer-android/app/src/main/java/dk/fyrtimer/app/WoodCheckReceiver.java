@@ -50,10 +50,15 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         // Samme friske tal afgør, om pillefyret er begyndt at brænde.
                         PelletWatch.check(appContext, controller);
                         PelletEstimate.sample(appContext, controller);
+                        // Loggen daekker ogsaa de tjek, der koerer uden appen aaben.
+                        Diag.log(appContext, "baggrund;temp=" + Math.round(temp)
+                                + ";kw=" + (kw == null ? "?" : Math.round(kw))
+                                + ";braende=" + TimerStore.woodEstimateJson(appContext));
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception exc) {
                 // Netværksfejl: næste planlagte tjek prøver igen.
+                Diag.log(appContext, "baggrund;fejl=" + exc);
             } finally {
                 WoodFire.reschedule(appContext);
                 pending.finish();

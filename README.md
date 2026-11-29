@@ -223,6 +223,17 @@ tilstandsskift.
 
 **Selvopdatering** — se nedenfor.
 
+## Log
+
+Appen skriver en kort log over det, den beslutter: hvert statuskald med kedeltemperatur, effekt
+og brændefyr-estimat, hver optænding med bud kontra faktisk udfald, hver besked og alarm der blev
+sendt, og de fejl der opstod. Adgangskoden står aldrig i loggen.
+
+Under *Status* findes **Kopiér log**, som lægger hele loggen i udklipsholderen, så den kan sættes
+ind i en besked, og **Del**, som åbner Androids delingsmenu. **Ryd** tømmer den. Filen fylder højst
+200 kB — den ældste halvdel smides væk, når loftet nås — og den bliver aldrig sendt nogen steder
+hen af sig selv.
+
 ## Opdatering
 
 Ved hvert start tjekker appen, om der ligger en nyere version i dette repo. Er der det,

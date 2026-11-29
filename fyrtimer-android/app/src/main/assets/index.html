@@ -274,6 +274,12 @@
       <div id="crashText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <button class="btn ghost" id="crashClear" style="margin-top:10px">Ryd fejlen</button>
     </div>
+    <div class="hint" id="logInfo" style="margin-top:14px;font-size:13px">Log: –</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn" id="logCopy">Kopiér log</button>
+      <button class="btn ghost" id="logShare">Del</button>
+      <button class="btn ghost" id="logClear">Ryd</button>
+    </div>
   </details>
 
   <!-- Brændefyr -->
@@ -788,6 +794,11 @@ function render(status) {
   const lastError = status.last_error || "";
   $("crashBox").classList.toggle("hidden", !lastError);
   $("crashText").textContent = lastError ? "Sidste fejl " + lastError : "";
+  const logLines = status.log_lines || 0;
+  $("logInfo").textContent = logLines
+    ? "Log: " + logLines + " linjer, " + Math.max(1, Math.round((status.log_bytes || 0) / 1024))
+      + " kB — kopiér den og sæt den ind i chatten, hvis noget ser forkert ud."
+    : "Log: der er ikke skrevet noget endnu.";
   renderTempAlarm(status.config);
   renderWood(status.config);
   renderPellet(status.config);
@@ -2491,6 +2502,41 @@ $("batteryFix").addEventListener("click", () => {
 
 $("crashClear").addEventListener("click", async () => {
   render(await call("clearLastError"));
+});
+
+$("logCopy").addEventListener("click", async () => {
+  const button = $("logCopy");
+  const label = button.textContent;
+  button.disabled = true;
+  const result = await call("copyLog");
+  button.disabled = false;
+  if (result && result.ok) {
+    button.textContent = "Kopieret";
+  } else {
+    button.textContent = "Tom endnu";
+  }
+  setTimeout(() => { button.textContent = label; }, 2500);
+});
+
+$("logShare").addEventListener("click", async () => {
+  const button = $("logShare");
+  const label = button.textContent;
+  button.disabled = true;
+  const result = await call("shareLog");
+  button.disabled = false;
+  if (result && result.ok) {
+    button.textContent = "Åbnet";
+  } else {
+    setError(result && result.error ? result.error : "Kunne ikke dele loggen");
+  }
+  setTimeout(() => { button.textContent = label; }, 2500);
+});
+
+$("logClear").addEventListener("click", async () => {
+  const result = await call("clearLog");
+  if (result && result.ok) {
+    $("logInfo").textContent = "Log: der er ikke skrevet noget endnu.";
+  }
 });
 
 $("settingsCard").addEventListener("toggle", (event) => {
