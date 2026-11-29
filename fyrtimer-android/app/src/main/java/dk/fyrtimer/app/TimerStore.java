@@ -495,19 +495,20 @@ final class TimerStore {
      * brændefyr. Den læres af pillefyrets effekt, som er et sikkert svar.
      */
     static double woodSwingLimit(Context context) {
-        float pellet = prefs(context).getFloat("wood_swing_pellet", -1f);
-        float wood = prefs(context).getFloat("wood_swing_wood", -1f);
-        if (pellet < 0 || wood < 0 || wood <= pellet) {
+        float pellet = prefs(context).getFloat("wood_swing_pellet2", -1f);
+        float wood = prefs(context).getFloat("wood_swing_wood2", -1f);
+        if (pellet < 0 || wood < 0 || wood < pellet + 0.25) {
+            // Uden tydelig forskel bruges standardgrænsen.
             return 1.0;
         }
-        return Math.max(0.6, Math.min(3.0, (pellet + wood) / 2.0));
+        return Math.max(0.8, Math.min(1.6, (pellet + wood) / 2.0));
     }
 
     static void learnWoodSwing(Context context, double amplitude, boolean pellet) {
         if (Double.isNaN(amplitude) || amplitude < 0) {
             return;
         }
-        String key = pellet ? "wood_swing_pellet" : "wood_swing_wood";
+        String key = pellet ? "wood_swing_pellet2" : "wood_swing_wood2";
         float before = prefs(context).getFloat(key, -1f);
         double value = before < 0 ? amplitude : 0.98 * before + 0.02 * amplitude;
         prefs(context).edit().putFloat(key, (float) value).apply();
@@ -561,6 +562,8 @@ final class TimerStore {
                 .remove("wood_cooling")
                 .remove("wood_swing_pellet")
                 .remove("wood_swing_wood")
+                .remove("wood_swing_pellet2")
+                .remove("wood_swing_wood2")
                 .remove("wood_notified_temp")
                 .apply();
     }

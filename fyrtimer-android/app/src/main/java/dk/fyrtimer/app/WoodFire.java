@@ -43,8 +43,12 @@ final class WoodFire {
      * kan stige mange grader i timen uden at svinge synderligt.
      */
     private static final double SWING_LIMIT = 1.0;
-    /** Pillefyret melder 0 kW, når det ikke kører. */
-    private static final double EFFECT_LIMIT = 0.05;
+    /**
+     * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
+     * nul, så en lille resting i målingen ikke får brændefyret til at ligne et
+     * kørende pillefyr.
+     */
+    private static final double EFFECT_LIMIT = 1.0;
     /** Et brændefyr varmer hurtigere op end pillefyret (°C pr. minut). */
     private static final double RISE_LIMIT = 0.9;
     /**
@@ -149,13 +153,18 @@ final class WoodFire {
             double swingLimit = TimerStore.woodSwingLimit(context);
             if (!Double.isNaN(effectKw) && amplitude >= 0) {
                 // Effekten er et sikkert svar, så grænsen kan læres af den.
-                boolean pelletLabel = pelletEffect || (!woodRise && amplitude < swingLimit);
-                TimerStore.learnWoodSwing(context, amplitude, pelletLabel);
+                if (pelletEffect) {
+                    TimerStore.learnWoodSwing(context, amplitude, true);
+                } else if (woodRise || amplitude >= 1.2) {
+                    TimerStore.learnWoodSwing(context, amplitude, false);
+                }
             }
             if (pelletEffect) {
                 return reason(out, "pellet");
             }
-            if (amplitude >= 0 && amplitude < swingLimit && !woodRise) {
+            // Grænsen må ikke vokse sig så høj, at et rigtigt brændefyr bliver
+            // kaldt pillefyr.
+            if (amplitude >= 0 && amplitude < Math.min(swingLimit, 1.2) && !woodRise) {
                 // Et pillefyr eller et køligt fyr svinger kun lidt - så er der
                 // ikke noget brændefyr at regne tiden på.
                 return reason(out, "pellet");
