@@ -898,11 +898,19 @@ function renderWood(config) {
     line.textContent = "Brændet er brugt om " + minutesLeft(est.min)
       + (est.clock ? " — kl. " + fmtHourMinute(est.clock) : "");
     line.classList.remove("hidden");
+    $("woodState").textContent = woodText(est);
+  } else if (config.wood_on) {
+    // Uden et bud står grunden det samme sted, hvor buddet ville stå, så det
+    // kan ses med et blik i stedet for at kortet bare ser tomt ud.
+    const why = woodText(est);
+    line.textContent = why;
+    line.classList.toggle("hidden", !why);
+    $("woodState").textContent = "";
   } else {
     line.classList.add("hidden");
     line.textContent = "";
+    $("woodState").textContent = "Estimatet er slået fra.";
   }
-  $("woodState").textContent = config.wood_on ? woodText(est) : "Estimatet er slået fra.";
   if (!woodPrefilled) {
     $("woodOn").checked = !!config.wood_on;
     $("woodEmpty").value = config.wood_empty || 60;
