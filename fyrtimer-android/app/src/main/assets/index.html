@@ -268,7 +268,7 @@
     </label>
     <label for="woodEmpty" style="margin-top:12px">Brændefyret er tomt ved</label>
     <input type="number" id="woodEmpty" min="20" max="95" step="1" inputmode="numeric" />
-    <div class="hint">Estimatet regner frem til den temperatur, du regner brændefyret for tomt ved. Vejr og vind kommer fra DMI.</div>
+    <div class="hint">Estimatet regner frem til den temperatur, du regner brændefyret for tomt ved. Vejr og vind kommer fra DMI. Slår du kontakten fra, forsvinder tiden fra Status-kortet og fra beskeden med det samme.</div>
     <label for="woodLat" style="margin-top:12px">Position</label>
     <div class="grid2">
       <input type="number" id="woodLat" step="any" inputmode="decimal" placeholder="Breddegrad" />
@@ -2345,19 +2345,30 @@ document.querySelectorAll("#tempAlarmActions [data-snooze]").forEach((button) =>
 });
 
 async function saveWoodSettings() {
+  const wanted = $("woodOn").checked;
   const result = await call("saveWood",
-    $("woodOn").checked,
+    wanted,
     $("woodLat").value.trim(),
     $("woodLon").value.trim(),
     $("woodNotify").checked,
     Number($("woodEmpty").value) || 60);
-  if (result && result.error) { setError(result.error); return; }
+  if (result && result.error) {
+    setError(result.error);
+    // Blev det ikke gemt, skal kontakten vise den tilstand, appen staar i.
+    $("woodOn").checked = !wanted;
+    $("woodState").textContent = result.error;
+    return;
+  }
   setError(null);
   woodPrefilled = false;
   render(result);
 }
 
 $("saveWood").addEventListener("click", saveWoodSettings);
+
+/* Kontakten gemmer med det samme: slaaet fra forsvinder tiden fra Status og
+   beskeden, slaaet til kommer den igen - uden at man skal trykke Gem. */
+$("woodOn").addEventListener("change", saveWoodSettings);
 
 $("woodLocate").addEventListener("click", async () => {
   $("woodPositionState").textContent = "Henter telefonens position…";

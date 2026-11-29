@@ -56,6 +56,9 @@ er kommet 2 grader over grænsen.
 
 **Brændefyr** — et estimat for, hvornår brændet er brændt ud. Slå funktionen til under
 *Brændefyr*, tryk **Brug telefonens position**, så appen ved hvor vejret skal hentes, og gem.
+Kontakten **Vis estimat for, hvornår brændet er brugt** gemmer med det samme: slås den fra,
+forsvinder tiden fra *Status* og fra kedeltemperaturbeskeden, og slås den til, kommer den
+igen, så snart der er et bud — uden at man skal trykke **Gem**.
 Grænsen er den samme som temperaturalarmens. Appen gemmer en usynlig historik med
 kedeltemperaturen — hvert 2. minut til der er otte målinger, derefter hvert 5. minut — og
 regner ud, hvornår den udjævnede temperatur rammer grænsen. Ved den første optænding hentes

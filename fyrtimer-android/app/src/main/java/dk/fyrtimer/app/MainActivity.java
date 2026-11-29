@@ -916,6 +916,19 @@ public class MainActivity extends Activity {
         return status();
     }
 
+    /** De sidste kendte tal, saa beskeden kan skrives om uden et netvaerkskald. */
+    private JSONObject lastController() {
+        String body = lastControllerBody;
+        if (body == null || body.isEmpty()) {
+            return null;
+        }
+        try {
+            return Controller.parse(body);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     /** Viser beskeden med det samme, saa det kan ses om Android tillader den. */
     private JSONObject testTempNotice() {
         JSONObject out = new JSONObject();
@@ -985,6 +998,11 @@ public class MainActivity extends Activity {
             WoodFire.scheduleNow(this);
         } else {
             WoodFire.clearAll(this);
+        }
+        // Beskeden maa ikke blive staaende med en tid, naar estimatet slaaes fra.
+        JSONObject controller = lastController();
+        if (controller != null) {
+            TempNotice.publish(this, controller);
         }
         TimerStore.addEvent(this, enabled
                 ? "Braendefyr-estimat slaaet til"
