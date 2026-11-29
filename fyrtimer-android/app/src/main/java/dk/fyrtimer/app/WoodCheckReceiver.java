@@ -44,6 +44,9 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         WoodFire.sample(appContext, temp, true,
                                 kw == null ? Double.NaN : kw,
                                 dhw == null ? Double.NaN : dhw);
+                        // Opdaterer også den faste besked, så tiden til brændet
+                        // er frisk uden at appen skal åbnes.
+                        TempNotice.publish(appContext, controller);
                     }
                 }
             } catch (Exception ignored) {

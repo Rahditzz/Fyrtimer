@@ -78,9 +78,16 @@ final class TempNotice {
         }
         String when = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
         String stamp = test ? "Testbesked" : "Opdateret " + when;
+        // Brændefyr-estimatet får sin egen linje, når det findes, så det kan ses
+        // sammen med temperaturen uden at åbne appen.
+        String wood = test ? null : woodText(context);
         String full = (temp == null ? "Kedeltemperatur" : "Kedeltemperatur " + temp + " \u00b0C")
                 + (state.isEmpty() ? "" : " \u00b7 " + state)
+                + (wood == null ? "" : "\n" + wood)
                 + "\n" + stamp;
+        if (wood != null) {
+            line = wood;
+        }
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(context, CHANNEL)
@@ -101,6 +108,35 @@ final class TempNotice {
             builder.setPriority(Notification.PRIORITY_DEFAULT);
         }
         manager.notify(ID, builder.build());
+    }
+
+    /** "Brændet er brugt om ca. 2 t 45 min (kl. 17.06)", hvis estimatet findes. */
+    private static String woodText(Context context) {
+        if (!TimerStore.woodOn(context)) {
+            return null;
+        }
+        JSONObject estimate = TimerStore.woodEstimateJson(context);
+        if (!estimate.optBoolean("ok", false)) {
+            return null;
+        }
+        long minutes = Math.max(1, Math.round(estimate.optDouble("min", 0)));
+        long clock = estimate.optLong("clock", 0L);
+        String span = span(minutes);
+        String at = clock > 0
+                ? new SimpleDateFormat("HH:mm", Locale.getDefault())
+                        .format(new Date(clock * 1000L))
+                : "";
+        return "Br\u00e6ndet er brugt om ca. " + span
+                + (at.isEmpty() ? "" : " (kl. " + at + ")");
+    }
+
+    private static String span(long minutes) {
+        if (minutes < 60) {
+            return minutes + " min";
+        }
+        long hours = minutes / 60;
+        long rest = minutes % 60;
+        return rest == 0 ? hours + " t" : hours + " t " + rest + " min";
     }
 
     /** Fjerner beskeden, fx naar funktionen slaaes fra eller der logges ud. */

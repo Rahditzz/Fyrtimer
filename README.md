@@ -106,7 +106,9 @@ telefonen, vises ikke i appen og slettes ved logout.
 
 **Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
 almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets
-tilstand og hvornår værdien blev hentet under. Beskeden opdateres hver gang appen henter
+tilstand og hvornår værdien blev hentet under. Er brændefyr-estimatet slået til, står der
+også, hvornår brændet er brugt (fx "om ca. 2 t 45 min (kl. 17.06)"), og beskeden opdateres
+af de samme baggrundstjek. Beskeden opdateres hver gang appen henter
 status og ved hvert baggrundstjek — også når appen er lukket. Der er ingen lyd, ingen
 vibration og ingen badge, og beskeden kan skyves væk som enhver anden besked; den kommer
 igen ved næste opdatering. Et tryk åbner appen.
