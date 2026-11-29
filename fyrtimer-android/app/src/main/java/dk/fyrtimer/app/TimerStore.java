@@ -7,8 +7,6 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /** Al appens tilstand gemmes i SharedPreferences, så den overlever genstart. */
 final class TimerStore {
@@ -406,89 +404,67 @@ final class TimerStore {
      * Hvor lang tid de seneste optændinger varede, i minutter. Tiden måles fra
      * temperaturen krydser op over tom-temperaturen, til den er under den igen.
      */
-    static double woodDuration(Context context) {
-        List<double[]> burns = burns(context);
-        if (burns.isEmpty()) {
-            return Double.NaN;
-        }
-        double sum = 0;
-        double weight = 0;
-        for (int i = 0; i < burns.size(); i++) {
-            // De nyeste optændinger vejer tungest.
-            double w = burns.size() - i;
-            sum += burns.get(i)[0] * w;
-            weight += w;
-        }
-        return sum / weight;
+    /** De målte optændinger. Format og tolkning ligger i WoodModel. */
+    static String woodBurns(Context context) {
+        String value = prefs(context).getString("wood_burns", "");
+        return value == null ? "" : value;
     }
 
-    /** Gennemsnittet af de toppe, optændingerne nåede, så et halvt fyld kan ses. */
-    static double woodDurationPeak(Context context) {
-        List<double[]> burns = burns(context);
-        double sum = 0;
-        double weight = 0;
-        for (int i = 0; i < burns.size(); i++) {
-            double peak = burns.get(i)[1];
-            if (peak < 30 || peak > 110) {
-                continue;
-            }
-            double w = burns.size() - i;
-            sum += peak * w;
-            weight += w;
-        }
-        return weight == 0 ? Double.NaN : sum / weight;
+    static void setWoodBurns(Context context, String burns) {
+        prefs(context).edit().putString("wood_burns", burns == null ? "" : burns).apply();
     }
 
-    /** Varighed og top for de seneste optændinger, nyeste først. */
-    private static List<double[]> burns(Context context) {
-        List<double[]> out = new ArrayList<>();
-        String raw = prefs(context).getString("wood_burns", "");
-        if (raw == null || raw.isEmpty()) {
-            return out;
-        }
-        for (String part : raw.split(",")) {
-            if (out.size() >= 5) {
-                break;
-            }
-            String text = part.trim();
-            if (text.isEmpty()) {
-                continue;
-            }
-            int colon = text.indexOf(':');
-            try {
-                int minutes = Integer.parseInt(colon > 0
-                        ? text.substring(0, colon) : text);
-                if (minutes < 20 || minutes > 24 * 60) {
-                    continue;
-                }
-                int peak = colon > 0 ? Integer.parseInt(text.substring(colon + 1)) : 0;
-                out.add(new double[]{minutes, peak});
-            } catch (NumberFormatException ignored) {
-                // Et ødelagt tal må ikke blokere resten.
-            }
-        }
-        return out;
-    }
-
-    /** Gemmer varigheden af en optænding og beholder de fem seneste. */
-    static void addWoodDuration(Context context, int minutes, int peak) {
+    /** Varmtvandsaftapninger, der kan forkorte en optænding. */
+    static void addWoodDhw(Context context, long at) {
         StringBuilder text = new StringBuilder();
-        text.append(Math.max(20, Math.min(24 * 60, minutes)));
-        if (peak >= 30 && peak <= 110) {
-            text.append(':').append(peak);
-        }
+        text.append(at);
         int kept = 1;
-        for (double[] burn : burns(context)) {
-            if (kept >= 5) {
-                break;
+        String raw = prefs(context).getString("wood_dhw", "");
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(";")) {
+                if (kept >= 50) {
+                    break;
+                }
+                try {
+                    long value = Long.parseLong(part.trim());
+                    if (value < at - 24 * 3600L) {
+                        continue;
+                    }
+                    text.append(';').append(value);
+                    kept++;
+                } catch (NumberFormatException ignored) {
+                    // Spring et ødelagt tal over.
+                }
             }
-            text.append(',').append((int) burn[0]);
-            if (burn[1] >= 30) {
-                text.append(':').append((int) burn[1]);
-            }
-            kept++;
         }
-        prefs(context).edit().putString("wood_burns", text.toString()).apply();
+        prefs(context).edit().putString("wood_dhw", text.toString()).apply();
+    }
+
+    static int woodDhwSince(Context context, long since) {
+        String raw = prefs(context).getString("wood_dhw", "");
+        if (raw == null || raw.isEmpty()) {
+            return 0;
+        }
+        int count = 0;
+        for (String part : raw.split(";")) {
+            try {
+                if (Long.parseLong(part.trim()) >= since) {
+                    count++;
+                }
+            } catch (NumberFormatException ignored) {
+                // Spring et ødelagt tal over.
+            }
+        }
+        return count;
+    }
+
+    /** Sidste kendte varmtvandstemperatur, så et fald kan ses. */
+    static double woodDhwLast(Context context) {
+        return prefs(context).getFloat("wood_dhw_last", Float.NaN);
+    }
+
+    static void setWoodDhwLast(Context context, double value) {
+        prefs(context).edit().putFloat("wood_dhw_last", (float) value).apply();
     }
 
     /** Hvornår StokerClouds døgn sidst blev hentet som historik. */
@@ -533,6 +509,8 @@ final class TimerStore {
                 .remove("wood_notified")
                 .remove("wood_burns")
                 .remove("wood_last_burn")
+                .remove("wood_dhw")
+                .remove("wood_dhw_last")
                 .remove("wood_notified_temp")
                 .apply();
     }

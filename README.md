@@ -74,9 +74,14 @@ varede: fra temperaturen krydsede op over tom-grænsen, til den var under den ig
 temperaturen begyndt at falde, bruges den fremskrevne tid i stedet, hvis den er kortere.
 Varigheden gemmes for de fem seneste optændinger, så der også er et estimat, lige når der er
 fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. De
-nyeste optændinger vejer tungest, og et halvt fyld rettes ned efter, hvor højt toppen nåede.
-Fremskrivningen starter allerede et kvarter efter toppen, og bliver udsvingene markant
-mindre, end de var tidligere i optændingen, sættes tiden ned til højst en halv time. Er der
+nyeste optændinger vejer tungest, og hver optænding gemmes med top, stigning fra niveauet før
+påfyldningen, vejr, fald i den første time og antal varmtvandsaftapninger. En ny optænding
+vejes efter, hvor meget den ligner de tidligere, så et halvt fyld og en kold, blæsende dag
+får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, falder
+temperaturen hurtigere end ved de tidligere optændinger sættes tiden ned, og bliver udsvingene
+markant mindre end tidligere, sættes tiden til højst en halv time. Et ekstra
+varmtvandsforbrug forkorter optændingen, og den første time efter påfyldning måles
+temperaturen hvert minut. Med mindst tre målte optændinger vises også det spænd, de lå i. Er der
 endnu ikke målt en hel optænding, vises et foreløbigt bud på tre timer, som rettes, når den
 første er brændt ud. Under *Status* vises tiden i timer og minutter,
 klokkeslættet og hvornår den sidst blev opdateret. Der regnes frem til den temperatur, hvor **du** regner

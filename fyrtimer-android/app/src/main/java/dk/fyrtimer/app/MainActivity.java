@@ -422,6 +422,7 @@ public class MainActivity extends Activity {
                 if (TimerStore.woodOn(this)) {
                     Double boilerTemp = number(controller, "boiler_temp");
                     Double effectKw = number(controller, "output_kw");
+                    Double dhwTemp = number(controller, "dhw_temp");
                     if (boilerTemp != null) {
                         if (WoodFire.needsHistory(this)) {
                             // Hent døgnet med det samme, så estimatet ikke venter
@@ -438,7 +439,8 @@ public class MainActivity extends Activity {
                             }
                         }
                         WoodFire.sample(this, boilerTemp, false,
-                                effectKw == null ? Double.NaN : effectKw);
+                                effectKw == null ? Double.NaN : effectKw,
+                                dhwTemp == null ? Double.NaN : dhwTemp);
                     }
                 }
                 // Beskeden med kedeltemperaturen faar samme friske vaerdi.

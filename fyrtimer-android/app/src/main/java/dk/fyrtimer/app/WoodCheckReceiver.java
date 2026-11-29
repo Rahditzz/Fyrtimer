@@ -25,6 +25,7 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                     JSONObject controller = Controller.parse(raw);
                     Double temp = number(controller, "boiler_temp");
                     Double kw = number(controller, "output_kw");
+                    Double dhw = number(controller, "dhw_temp");
                     if (temp != null) {
                         if (WoodFire.needsHistory(appContext)) {
                             try {
@@ -40,7 +41,8 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                             }
                         }
                         WoodFire.sample(appContext, temp, true,
-                                kw == null ? Double.NaN : kw);
+                                kw == null ? Double.NaN : kw,
+                                dhw == null ? Double.NaN : dhw);
                     }
                 }
             } catch (Exception ignored) {

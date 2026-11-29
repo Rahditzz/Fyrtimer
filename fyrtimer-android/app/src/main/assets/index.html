@@ -862,7 +862,11 @@ function minutesLeft(minutes) {
 function woodText(est) {
   if (!est) return "Ingen beregning endnu.";
   if (est.ok) {
-    return est.updated ? "Opdateret kl. " + fmtHourMinute(est.updated) + "." : "";
+    let text = est.updated ? "Opdateret kl. " + fmtHourMinute(est.updated) : "";
+    if (est.low && est.high) {
+      text += (text ? " · " : "") + "sandsynligvis " + fmtSpan(est.low) + "–" + fmtSpan(est.high);
+    }
+    return text ? text + "." : "";
   }
   const reason = est.reason;
   if (reason === "pellet") {

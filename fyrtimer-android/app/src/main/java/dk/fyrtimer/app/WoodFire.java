@@ -67,7 +67,22 @@ final class WoodFire {
      */
     static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
             double effectKw) {
+        return sample(context, boilerTemp, allowNetwork, effectKw, Double.NaN);
+    }
+
+    /** Som ovenfor, men med varmtvandstemperaturen, så et forbrug kan ses. */
+    static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
+            double effectKw, double dhwTemp) {
         long now = System.currentTimeMillis() / 1000L;
+        if (!Double.isNaN(dhwTemp)) {
+            double previous = TimerStore.woodDhwLast(context);
+            if (!Double.isNaN(previous) && dhwTemp < previous - 2) {
+                // Et fald i varmtvandstemperaturen betyder, at der er tappet vand,
+                // og så skal fyret yde mere for den samme optænding.
+                TimerStore.addWoodDhw(context, now);
+            }
+            TimerStore.setWoodDhwLast(context, dhwTemp);
+        }
         Samples samples = Samples.load(context);
         samples.add(now, boilerTemp);
         samples.prune(now - KEEP_SECONDS);
@@ -164,25 +179,29 @@ final class WoodFire {
             List<Long> historyTimes = new ArrayList<>();
             List<Double> historyValues = new ArrayList<>();
             samples.copySince(now - KEEP_SECONDS, historyTimes, historyValues);
-            learnLastBurn(context, historyTimes, historyValues, threshold);
+            learnLastBurn(context, historyTimes, historyValues, threshold, outdoor, wind);
             long burnStart = Math.max(lastUpCross(historyTimes, historyValues, threshold),
                     lastFill(historyTimes, historyValues));
+            List<WoodModel.Burn> burns = WoodModel.load(context);
             double peakNow = 0;
+            double beforeFill = Double.NaN;
             if (burnStart > 0) {
                 for (int i = 0; i < historyTimes.size(); i++) {
-                    if (historyTimes.get(i) >= burnStart) {
+                    long at = historyTimes.get(i);
+                    if (at >= burnStart) {
                         peakNow = Math.max(peakNow, historyValues.get(i));
+                    } else if (at >= burnStart - 45 * 60L) {
+                        // Niveauet lige før påfyldningen.
+                        beforeFill = Double.isNaN(beforeFill)
+                                ? historyValues.get(i) : Math.min(beforeFill, historyValues.get(i));
                     }
                 }
             }
-            // Et halvt fyld når ikke så højt op som et fuldt og brænder
-            // kortere, så tiden rettes efter, hvor højt toppen nåede.
-            double avgPeak = TimerStore.woodDurationPeak(context);
-            double load = 1.0;
-            if (peakNow > 0 && !Double.isNaN(avgPeak)) {
-                load = Math.max(0.85, Math.min(1.15, 1 + 0.02 * (peakNow - avgPeak)));
-            }
-            double burnMinutes = TimerStore.woodDuration(context);
+            // Hvor stort et spring temperaturen tog ved påfyldningen. Et halvt
+            // fyld og en påfyldning på et varmt fyr springer mindre op.
+            double rise = peakNow > 0 && !Double.isNaN(beforeFill)
+                    ? Math.max(0, peakNow - beforeFill) : Double.NaN;
+            double burnMinutes = WoodModel.predict(burns, peakNow, rise, outdoor, wind);
             if (burnStart > 0 && !Double.isNaN(burnMinutes)
                     && (now - burnStart) / 60.0 > burnMinutes + 120) {
                 // Krydsningen er for gammel til at være den optænding, der er i gang.
@@ -190,10 +209,18 @@ final class WoodFire {
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
             double byDuration = !Double.isNaN(burnMinutes) && !Double.isNaN(elapsed)
-                    ? Math.max(1, burnMinutes * load - elapsed) : Double.NaN;
+                    ? Math.max(1, burnMinutes - elapsed) : Double.NaN;
             if (!Double.isNaN(byDuration)) {
+                // Falder temperaturen hurtigere end ved de tidligere optændinger,
+                // er brændet også hurtigere brugt.
+                double driftNow = trendPerMinute(times, smooth, now - 60 * 60L) * 60.0;
+                byDuration *= WoodModel.driftFactor(burns, driftNow);
+            }
+            if (burnStart > 0) {
                 out.put("burn", Math.round(elapsed));
-                out.put("burn_avg", Math.round(burnMinutes));
+                if (!Double.isNaN(burnMinutes)) {
+                    out.put("burn_avg", Math.round(burnMinutes));
+                }
             }
 
             // Lige efter påfyldning stiger temperaturen igen, og sa halter det
@@ -261,11 +288,32 @@ final class WoodFire {
             if (!Double.isNaN(cap)) {
                 minutes = Math.min(minutes, cap);
             }
+            // Flere varmtvandsaftapninger end sædvanligt forkorter optændingen.
+            if (burnStart > 0) {
+                int draws = TimerStore.woodDhwSince(context, burnStart);
+                double averageDraws = WoodModel.averageDraws(burns);
+                if (!Double.isNaN(averageDraws) && draws > averageDraws) {
+                    minutes = Math.max(5, minutes - 4 * (draws - averageDraws));
+                }
+            }
             if (provisional) {
                 out.put("prov", true);
             }
             if (minutes > MAX_MINUTES) {
                 return reason(out, "far");
+            }
+
+            // Spændet mellem de tidligere optændinger vises som et interval,
+            // så usikkerheden kan ses.
+            double[] spread = WoodModel.spread(burns);
+            double median = WoodModel.median(burns);
+            if (spread != null && median > 0) {
+                long low = Math.max(1, Math.round(minutes * spread[0] / median));
+                long high = Math.round(minutes * spread[1] / median);
+                if (high > low + 4) {
+                    out.put("low", low);
+                    out.put("high", high);
+                }
             }
 
             long span = times.get(times.size() - 1) - times.get(0);
@@ -316,7 +364,7 @@ final class WoodFire {
 
     /** Gemmer varigheden af den seneste optænding, der er brændt ud. */
     private static void learnLastBurn(Context context, List<Long> times, List<Double> values,
-            int threshold) {
+            int threshold, double outdoor, double wind) {
         int down = -1;
         for (int i = values.size() - 1; i > 0; i--) {
             if (values.get(i) <= threshold && values.get(i - 1) > threshold) {
@@ -338,23 +386,43 @@ final class WoodFire {
             return;
         }
         int minutes = (int) Math.round((times.get(down) - start) / 60.0);
-        int peak = 0;
-        for (int i = 0; i < down; i++) {
-            if (times.get(i) >= start) {
-                peak = (int) Math.round(Math.max(peak, values.get(i)));
+        if (minutes < 30 || minutes > 12 * 60) {
+            return;
+        }
+        WoodModel.Burn burn = new WoodModel.Burn();
+        burn.minutes = minutes;
+        double peak = 0;
+        double before = Double.NaN;
+        int peakAt = -1;
+        for (int i = 0; i <= down; i++) {
+            long at = times.get(i);
+            if (at >= start) {
+                if (values.get(i) >= peak) {
+                    peak = values.get(i);
+                    peakAt = i;
+                }
+            } else if (at >= start - 45 * 60L) {
+                before = Double.isNaN(before) ? values.get(i) : Math.min(before, values.get(i));
             }
         }
-        if (minutes >= 30 && minutes <= 12 * 60) {
-            TimerStore.addWoodDuration(context, minutes, peak);
-            TimerStore.setWoodLastBurn(context, start);
+        burn.peak = peak;
+        burn.rise = peak > 0 && !Double.isNaN(before) ? Math.max(0, peak - before) : Double.NaN;
+        burn.outdoor = outdoor;
+        burn.wind = wind;
+        if (peakAt >= 0) {
+            burn.drift = slopeBetween(times, values, times.get(peakAt),
+                    Math.min(times.get(peakAt) + 3600L, times.get(down)));
         }
+        burn.draws = TimerStore.woodDhwSince(context, start);
+        WoodModel.add(context, burn);
+        TimerStore.setWoodLastBurn(context, start);
     }
 
     /** Sand naar der endnu ikke er nok egen historik til at regne paa. */
     static boolean needsHistory(Context context) {
         long seeded = TimerStore.woodSeededAt(context);
         long now = System.currentTimeMillis() / 1000L;
-        if (Double.isNaN(TimerStore.woodDuration(context))) {
+        if (WoodModel.load(context).isEmpty()) {
             // Uden en målt optænding prøves grafen igen med mellemrum.
             return now - seeded >= 10 * 60L;
         }
@@ -556,6 +624,40 @@ final class WoodFire {
         return sum / count;
     }
 
+    /** Hældning i °C pr. time mellem to tidspunkter. */
+    private static double slopeBetween(List<Long> times, List<Double> values, long from, long to) {
+        int first = -1;
+        int last = -1;
+        for (int i = 0; i < times.size(); i++) {
+            if (times.get(i) >= from && times.get(i) <= to) {
+                if (first < 0) {
+                    first = i;
+                }
+                last = i;
+            }
+        }
+        int count = last - first + 1;
+        if (first < 0 || count < 4) {
+            return Double.NaN;
+        }
+        double meanX = 0;
+        double meanY = 0;
+        for (int i = first; i <= last; i++) {
+            meanX += (times.get(i) - times.get(first)) / 60.0;
+            meanY += values.get(i);
+        }
+        meanX /= count;
+        meanY /= count;
+        double sxy = 0;
+        double sxx = 0;
+        for (int i = first; i <= last; i++) {
+            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
+            sxy += x * (values.get(i) - meanY);
+            sxx += x * x;
+        }
+        return sxx > 0 ? (sxy / sxx) * 60.0 : Double.NaN;
+    }
+
     /** Udsving omkring en ret linje i et tidsrum, så det kan sammenlignes med nu. */
     private static double amplitudeBetween(List<Long> times, List<Double> values,
             long from, long to) {
@@ -735,6 +837,10 @@ final class WoodFire {
         if ("pellet".equals(estimate.optString("reason", ""))) {
             // Et pillefyr skal der ikke regnes på, så det tjekkes sjældnere.
             minutes = 10;
+        } else if (estimate.optInt("burn", 9999) < 60) {
+            // Den første time efter påfyldning tjekkes temperaturen hvert minut,
+            // så toppen og stigningen bliver målt præcist.
+            minutes = 1;
         } else if (Samples.load(context).at.size() < 8) {
             // Byg historikken hurtigt op, så estimatet kommer i gang med det samme.
             minutes = 2;
