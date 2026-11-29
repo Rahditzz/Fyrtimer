@@ -60,7 +60,10 @@ Grænsen er den samme som temperaturalarmens. Appen gemmer en usynlig historik m
 kedeltemperaturen — hvert 2. minut til der er otte målinger, derefter hvert 5. minut — og
 regner ud, hvornår den udjævnede temperatur rammer grænsen. Ved den første optænding hentes
 StokerClouds eget døgn ind som historik, så estimatet ikke skal vente på egne målinger. Der regnes **kun**, når temperaturen
-svinger som på et brændefyr — et pillefyr svinger for lidt og får intet estimat. Svingningerne
+svinger som på et brændefyr — et pillefyr svinger for lidt og får intet estimat. Pillefyrets
+effekt i kW afgør det også: står den på 0 kW, er det brændet, der varmer, og er der effekt på,
+kører pillefyret. Et brændefyr varmer desuden hurtigere op end pillefyret, hvilket også tæller
+som tegn på brændefyr. Svingningerne
 måles omkring en ret linje gennem de sidste 30 minutter (60, hvis der er for få målinger), så
 et koldt pillefyr, der varmer jævnt op, heller ikke tæller som brændefyr.
 Temperaturen på et brændefyr svinger meget, så beregningen bygger på et 30-minutters

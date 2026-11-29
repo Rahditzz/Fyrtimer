@@ -866,6 +866,9 @@ function woodText(est) {
     }
     if (est.amp) bits.push("udsving ±" + est.amp.toFixed(1).replace(".", ",") + " °C");
     if (est.burn) bits.push("fyldt op for " + fmtSpan(est.burn) + " siden");
+    if (est.kw !== undefined && est.kw !== null) {
+      bits.push("pillefyr " + est.kw.toFixed(0) + " kW");
+    }
     if (est.threshold) bits.push("tomt ved " + est.threshold + " °C");
     if (est.conf) bits.push(est.conf);
     if (est.updated) bits.push("opdateret kl. " + fmtHourMinute(est.updated));
@@ -873,6 +876,9 @@ function woodText(est) {
   }
   const reason = est.reason;
   if (reason === "pellet") {
+    if (est.kw) {
+      return "Pillefyret kører med " + est.kw.toFixed(0) + " kW — der regnes kun på brændefyr, når pillefyret står på 0 kW.";
+    }
     return "Der regnes kun på brændefyr — temperaturen svinger for lidt til, at det kan være et brændefyr.";
   }
   if (reason === "learning") {

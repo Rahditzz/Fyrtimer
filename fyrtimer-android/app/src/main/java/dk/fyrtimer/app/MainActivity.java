@@ -421,8 +421,10 @@ public class MainActivity extends Activity {
                 // Braendefyr-estimatet bruger den samme friske temperatur.
                 if (TimerStore.woodOn(this)) {
                     Double boilerTemp = number(controller, "boiler_temp");
+                    Double effectKw = number(controller, "output_kw");
                     if (boilerTemp != null) {
-                        WoodFire.sample(this, boilerTemp, false);
+                        WoodFire.sample(this, boilerTemp, false,
+                                effectKw == null ? Double.NaN : effectKw);
                     }
                 }
                 // Beskeden med kedeltemperaturen faar samme friske vaerdi.

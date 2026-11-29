@@ -43,12 +43,25 @@ final class WoodFire {
      * kan stige mange grader i timen uden at svinge synderligt.
      */
     private static final double SWING_LIMIT = 1.0;
+    /** Pillefyret melder 0 kW, når det ikke kører. */
+    private static final double EFFECT_LIMIT = 0.05;
+    /** Et brændefyr varmer hurtigere op end pillefyret (°C pr. minut). */
+    private static final double RISE_LIMIT = 0.9;
 
     private WoodFire() {
     }
 
     /** Gemmer en måling og regner et nyt estimat. */
     static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork) {
+        return sample(context, boilerTemp, allowNetwork, Double.NaN);
+    }
+
+    /**
+     * Gemmer en måling og regner et nyt estimat. Pillefyrets effekt i kW
+     * afgør, hvem der varmer: 0 kW betyder, at det er brændet.
+     */
+    static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
+            double effectKw) {
         long now = System.currentTimeMillis() / 1000L;
         Samples samples = Samples.load(context);
         samples.add(now, boilerTemp);
@@ -62,7 +75,7 @@ final class WoodFire {
             // Uden vejr regnes der på den målte hældning alene.
         }
 
-        JSONObject estimate = estimate(context, samples, weather);
+        JSONObject estimate = estimate(context, samples, weather, effectKw);
         try {
             estimate.put("updated", now);
         } catch (JSONException ignored) {
@@ -75,7 +88,8 @@ final class WoodFire {
         return estimate;
     }
 
-    private static JSONObject estimate(Context context, Samples samples, JSONObject weather) {
+    private static JSONObject estimate(Context context, Samples samples, JSONObject weather,
+            double effectKw) {
         JSONObject out = new JSONObject();
         int threshold = TimerStore.woodEmptyTemp(context);
         long now = System.currentTimeMillis() / 1000L;
@@ -93,13 +107,25 @@ final class WoodFire {
             double current = smooth[smooth.length - 1];
             double trend = trendPerMinute(times, smooth, now - TREND_MINUTES * 60L);
             double amplitude = swing(times, values);
+            double recentRise = trendPerMinute(times, smooth, now - 25 * 60L);
 
             out.put("now", round(current, 1));
             out.put("trend", round(trend * 60.0, 1));
             out.put("amp", round(Math.max(0, amplitude), 1));
             out.put("samples", times.size());
+            if (!Double.isNaN(effectKw)) {
+                out.put("kw", round(effectKw, 1));
+            }
 
-            if (amplitude >= 0 && amplitude < SWING_LIMIT) {
+            // Pillefyret melder sin effekt i kW. Står den på 0, er det brændet,
+            // der varmer; er der effekt på, kører pillefyret.
+            boolean pelletEffect = !Double.isNaN(effectKw) && effectKw > EFFECT_LIMIT;
+            boolean woodRise = !Double.isNaN(effectKw) && effectKw <= EFFECT_LIMIT
+                    && recentRise > RISE_LIMIT;
+            if (pelletEffect) {
+                return reason(out, "pellet");
+            }
+            if (amplitude >= 0 && amplitude < SWING_LIMIT && !woodRise) {
                 // Et pillefyr eller et køligt fyr svinger kun lidt - så er der
                 // ikke noget brændefyr at regne tiden på.
                 return reason(out, "pellet");
@@ -153,7 +179,7 @@ final class WoodFire {
             // Lige efter påfyldning stiger temperaturen igen, og sa halter det
             // glidende gennemsnit bagefter. Derfor bruges den nyeste måling, sa
             // estimatet tæller fra den temperatur, fyret faktisk står på.
-            boolean rising = trendPerMinute(times, smooth, now - 25 * 60L) > 0;
+            boolean rising = recentRise > 0;
             double measured = Double.NaN;
             if (raw != null) {
                 double coefficient = hasWeather

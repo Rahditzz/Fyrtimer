@@ -22,7 +22,9 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                 if (TimerStore.woodOn(appContext) && TimerStore.configured(appContext)) {
                     String raw = Stoker.controllerData(
                             TimerStore.user(appContext), TimerStore.password(appContext));
-                    Double temp = number(Controller.parse(raw), "boiler_temp");
+                    JSONObject controller = Controller.parse(raw);
+                    Double temp = number(controller, "boiler_temp");
+                    Double kw = number(controller, "output_kw");
                     if (temp != null) {
                         if (WoodFire.needsHistory(appContext)) {
                             try {
@@ -36,7 +38,8 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                                 // Uden historik regnes der paa egne maalinger.
                             }
                         }
-                        WoodFire.sample(appContext, temp, true);
+                        WoodFire.sample(appContext, temp, true,
+                                kw == null ? Double.NaN : kw);
                     }
                 }
             } catch (Exception ignored) {
