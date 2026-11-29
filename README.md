@@ -86,8 +86,14 @@ springer, når faldet begynder, og mens faldet varer, bruges en kortere udjævni
 optændinger skifter vægtningen til en lille lært model, hvor faldet i den første time indgår
 som en egenskab. Appen gemmer også det bud, den gav ved hver optænding: spændet kalibreres
 efter de faktiske fejl, og der vises, hvor mange af de seneste bud der ramte inden for 20
-minutter. Med mindst tre målte optændinger vises et spænd, indtil der er fejl nok at
-kalibrere efter. Er der
+minutter. Spændet bliver bredere, jo længere tid der er tilbage. Appen henter så lang en
+historik, StokerCloud tillader (op til tre døgn, ellers det seneste døgn), og lærer af alle
+de optændinger, den rummer. Gamle optændinger vejer mindre end nye, udsvingsgrænsen og
+varmetabskoefficienten læres løbende, og en lille vedvarende korrektion retter skævhed, fx
+et nyt brændeparti. For hver optænding gemmes temperaturforløbet, så appen kan lære, hvor
+langt en optænding typisk er nået, når temperaturen står et bestemt sted. Den lærte model
+bruges kun, hvis den er bedre end den simple vægtning på de optændinger, den ikke selv har
+set. Tom-temperaturen er stadig den, du selv sætter. Er der
 endnu ikke målt en hel optænding, vises et foreløbigt bud på tre timer, som rettes, når den
 første er brændt ud. Under *Status* vises tiden i timer og minutter,
 klokkeslættet og hvornår den sidst blev opdateret. Der regnes frem til den temperatur, hvor **du** regner

@@ -428,9 +428,10 @@ public class MainActivity extends Activity {
                             // Hent døgnet med det samme, så estimatet ikke venter
                             // på det næste baggrundstjek.
                             try {
-                                JSONObject chart = Stoker.chartSeries(user,
-                                        TimerStore.password(this), 24);
-                                if (WoodFire.seed(this, chart.optJSONArray("series"), boilerTemp)) {
+                                JSONObject chart = WoodFire.chart(user,
+                                        TimerStore.password(this));
+                                if (chart != null && WoodFire.seed(
+                                        this, chart.optJSONArray("series"), boilerTemp)) {
                                     TimerStore.setWoodSeededAt(this,
                                             System.currentTimeMillis() / 1000L);
                                 }

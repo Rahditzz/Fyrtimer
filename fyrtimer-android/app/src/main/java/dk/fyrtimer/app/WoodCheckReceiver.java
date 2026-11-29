@@ -29,10 +29,11 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                     if (temp != null) {
                         if (WoodFire.needsHistory(appContext)) {
                             try {
-                                JSONObject chart = Stoker.chartSeries(
+                                JSONObject chart = WoodFire.chart(
                                         TimerStore.user(appContext),
-                                        TimerStore.password(appContext), 24);
-                                if (WoodFire.seed(appContext, chart.optJSONArray("series"), temp)) {
+                                        TimerStore.password(appContext));
+                                if (chart != null && WoodFire.seed(
+                                        appContext, chart.optJSONArray("series"), temp)) {
                                     TimerStore.setWoodSeededAt(appContext,
                                             System.currentTimeMillis() / 1000L);
                                 }

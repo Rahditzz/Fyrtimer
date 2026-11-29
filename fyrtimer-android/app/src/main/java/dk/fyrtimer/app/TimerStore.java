@@ -467,6 +467,52 @@ final class TimerStore {
         prefs(context).edit().putFloat("wood_dhw_last", (float) value).apply();
     }
 
+    /** Løbende korrektion af buddene: 0,05 betyder 5 % længere end modellen siger. */
+    static double woodBias(Context context) {
+        return prefs(context).getFloat("wood_bias", 0f);
+    }
+
+    static void learnWoodBias(Context context, double ratio) {
+        double next = 0.7 * woodBias(context) + 0.3 * (ratio - 1.0);
+        next = Math.max(-0.25, Math.min(0.25, next));
+        prefs(context).edit().putFloat("wood_bias", (float) next).apply();
+    }
+
+    /** Løbende varmetabskoefficient fra alle optændinger. */
+    static double woodCooling(Context context) {
+        float value = prefs(context).getFloat("wood_cooling", 0f);
+        return value > 0.0002 ? value : Double.NaN;
+    }
+
+    static void learnWoodCooling(Context context, double coefficient) {
+        double before = woodCooling(context);
+        double next = Double.isNaN(before) ? coefficient : 0.7 * before + 0.3 * coefficient;
+        prefs(context).edit().putFloat("wood_cooling", (float) next).apply();
+    }
+
+    /**
+     * Grænsen for, hvor meget temperaturen skal svinge, før det regnes for et
+     * brændefyr. Den læres af pillefyrets effekt, som er et sikkert svar.
+     */
+    static double woodSwingLimit(Context context) {
+        float pellet = prefs(context).getFloat("wood_swing_pellet", -1f);
+        float wood = prefs(context).getFloat("wood_swing_wood", -1f);
+        if (pellet < 0 || wood < 0 || wood <= pellet) {
+            return 1.0;
+        }
+        return Math.max(0.6, Math.min(3.0, (pellet + wood) / 2.0));
+    }
+
+    static void learnWoodSwing(Context context, double amplitude, boolean pellet) {
+        if (Double.isNaN(amplitude) || amplitude < 0) {
+            return;
+        }
+        String key = pellet ? "wood_swing_pellet" : "wood_swing_wood";
+        float before = prefs(context).getFloat(key, -1f);
+        double value = before < 0 ? amplitude : 0.98 * before + 0.02 * amplitude;
+        prefs(context).edit().putFloat(key, (float) value).apply();
+    }
+
     /** Hvornår StokerClouds døgn sidst blev hentet som historik. */
     static long woodSeededAt(Context context) {
         return prefs(context).getLong("wood_seeded", 0L);
@@ -511,6 +557,10 @@ final class TimerStore {
                 .remove("wood_last_burn")
                 .remove("wood_dhw")
                 .remove("wood_dhw_last")
+                .remove("wood_bias")
+                .remove("wood_cooling")
+                .remove("wood_swing_pellet")
+                .remove("wood_swing_wood")
                 .remove("wood_notified_temp")
                 .apply();
     }
