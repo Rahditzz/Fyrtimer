@@ -66,7 +66,9 @@ Temperaturen på et brændefyr svinger meget, så beregningen bygger på et 30-m
 glidende gennemsnit og en hældning fittet fra den nyeste top og frem; udsvingene bliver
 mindre, efterhånden som der bliver tomt. Varmetabskoefficienten huskes fra optænding til
 optænding, så der også er et estimat, lige når der er fyldt på og temperaturen igen er på
-vej mod de 80 grader — også før faldet er begyndt.
+vej mod de 80 grader — også før faldet er begyndt. Der regnes frem til det punkt, hvor
+pillefyret overtager som backup: fyrets **setpunkt minus differens under** (fx 25 °C), som
+læses fra fyret én gang i døgnet. Kan tallene ikke læses, bruges temperaturalarmens grænse.
 Vejr og vind kommer fra DMI's åbne data: den nærmeste stations aktuelle ude-temperatur og
 vind samt timeprognosen, som der regnes frem med — blæser det op, falder temperaturen
 hurtigere. Estimatet vises som en nedtælling og et klokkeslæt under *Status*, og der kan

@@ -414,6 +414,32 @@ final class TimerStore {
         return value < 0 ? value : Double.NaN;
     }
 
+    /** Fyrets ønskede kedeltemperatur, som den står lige nu. */
+    static double woodWanted(Context context) {
+        float value = prefs(context).getFloat("wood_wanted", -1f);
+        return value > 0 ? value : Double.NaN;
+    }
+
+    static void setWoodWanted(Context context, double wanted) {
+        prefs(context).edit().putFloat("wood_wanted", (float) wanted).apply();
+    }
+
+    /** Differens under for pillefyret; ved setpunkt minus den starter det. */
+    static int woodDiffUnder(Context context) {
+        return prefs(context).getInt("wood_diff", 0);
+    }
+
+    static long woodDiffAt(Context context) {
+        return prefs(context).getLong("wood_diff_at", 0L);
+    }
+
+    static void setWoodDiffUnder(Context context, int diff) {
+        prefs(context).edit()
+                .putInt("wood_diff", diff)
+                .putLong("wood_diff_at", System.currentTimeMillis())
+                .apply();
+    }
+
     static void setWoodLearning(Context context, double coefficient, double slope) {
         prefs(context).edit()
                 .putFloat("wood_k", (float) coefficient)

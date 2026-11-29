@@ -259,7 +259,7 @@
       <input type="checkbox" id="woodOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Vis estimat for, hvornår brændet er brugt
     </label>
-    <div class="hint">Estimatet bruger samme grænse som temperaturalarmen (<span id="woodThreshold">55</span> °C) og trækker vejr og vind ind fra DMI.</div>
+    <div class="hint">Estimatet regner frem til den temperatur, hvor pillefyret overtager — fyrets setpunkt minus differens under. Kan tallene ikke læses, bruges temperaturalarmens grænse (<span id="woodThreshold">55</span> °C) i stedet. Vejr og vind kommer fra DMI.</div>
     <label for="woodLat" style="margin-top:12px">Position</label>
     <div class="grid2">
       <input type="number" id="woodLat" step="any" inputmode="decimal" placeholder="Breddegrad" />
@@ -863,6 +863,11 @@ function woodText(est) {
       bits.push("vind " + Math.round(est.wind) + " m/s");
     }
     if (est.amp) bits.push("udsving ±" + est.amp.toFixed(1).replace(".", ",") + " °C");
+    if (est.threshold) {
+      bits.push(est.pellet
+        ? "til " + est.threshold + " °C, hvor pillefyret overtager"
+        : "til grænsen " + est.threshold + " °C");
+    }
     if (est.conf) bits.push(est.conf);
     if (est.updated) bits.push("opdateret kl. " + fmtHourMinute(est.updated));
     return bits.length ? text + " " + bits.join(" · ") + "." : text;

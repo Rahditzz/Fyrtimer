@@ -48,7 +48,11 @@ final class WoodFire {
     }
 
     /** Gemmer en måling og regner et nyt estimat. */
-    static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork) {
+    static JSONObject sample(Context context, double boilerTemp, double wanted,
+                             boolean allowNetwork) {
+        if (!Double.isNaN(wanted)) {
+            TimerStore.setWoodWanted(context, wanted);
+        }
         long now = System.currentTimeMillis() / 1000L;
         Samples samples = Samples.load(context);
         samples.add(now, boilerTemp);
@@ -77,10 +81,12 @@ final class WoodFire {
 
     private static JSONObject estimate(Context context, Samples samples, JSONObject weather) {
         JSONObject out = new JSONObject();
-        int threshold = TimerStore.tempThreshold(context);
+        int threshold = target(context);
+        boolean pelletTarget = threshold != TimerStore.tempThreshold(context);
         long now = System.currentTimeMillis() / 1000L;
         try {
             out.put("threshold", threshold);
+            out.put("pellet", pelletTarget);
             List<Long> times = new ArrayList<>();
             List<Double> values = new ArrayList<>();
             samples.copySince(now - FIT_MINUTES * 60L, times, values);
@@ -185,6 +191,24 @@ final class WoodFire {
         } catch (JSONException exc) {
             return reason(out, "nodata");
         }
+    }
+
+    /**
+     * Temperaturen hvor pillefyret overtager: fyrets setpunkt minus differens
+     * under. Pillefyret er backup og starter først, når brændefyret er brændt
+     * ud, så det er den reelle deadline for at lægge mere brænde på. Kan
+     * tallene ikke læses, bruges temperaturalarmens grænse.
+     */
+    private static int target(Context context) {
+        int diff = TimerStore.woodDiffUnder(context);
+        double wanted = TimerStore.woodWanted(context);
+        if (diff > 0 && !Double.isNaN(wanted)) {
+            int value = (int) Math.round(wanted - diff);
+            if (value >= 20 && value <= 90) {
+                return value;
+            }
+        }
+        return TimerStore.tempThreshold(context);
     }
 
     private static JSONObject reason(JSONObject out, String reason) {
@@ -400,10 +424,13 @@ final class WoodFire {
             return;
         }
         int left = (int) Math.max(1, Math.round(minutes));
+        String tail = estimate.optBoolean("pellet", false)
+                ? " S\u00e5 overtager pillefyret ved " + estimate.optInt("threshold", 0) + " \u00b0C."
+                : "";
         Notify.showWood(context, "Br\u00e6ndet er snart brugt",
                 "Efter beregningen er br\u00e6ndet brugt om ca. " + left + " min (kl. "
                         + clock(estimate.optLong("clock", 0L))
-                        + "). L\u00e6g mere p\u00e5, hvis fyret skal blive ved.");
+                        + "). L\u00e6g mere p\u00e5, hvis fyret skal blive ved." + tail);
         TimerStore.setWoodNotified(context, true, boilerTemp);
         TimerStore.addEvent(context, "Br\u00e6ndefyr: ca. " + left + " min tilbage");
     }
