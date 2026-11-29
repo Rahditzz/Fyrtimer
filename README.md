@@ -59,21 +59,24 @@ er kommet 2 grader over grænsen.
 Grænsen er den samme som temperaturalarmens. Appen gemmer en usynlig historik med
 kedeltemperaturen — hvert 2. minut til der er otte målinger, derefter hvert 5. minut — og
 regner ud, hvornår den udjævnede temperatur rammer grænsen. Ved den første optænding hentes
-StokerClouds eget døgn ind som historik, så estimatet ikke skal vente på egne målinger. Der regnes **kun**, når temperaturen
+StokerClouds eget døgn ind som historik, så estimatet ikke skal vente på egne målinger; kan
+grafen ikke hentes, prøves der igen hvert tiende minut. Der regnes **kun**, når temperaturen
 svinger som på et brændefyr — et pillefyr svinger for lidt og får intet estimat. Pillefyrets
 effekt i kW afgør det også: står den på 0 kW, er det brændet, der varmer, og er der effekt på,
 kører pillefyret. Et brændefyr varmer desuden hurtigere op end pillefyret, hvilket også tæller
-som tegn på brændefyr. Svingningerne
-måles omkring en ret linje gennem de sidste 30 minutter (60, hvis der er for få målinger), så
-et koldt pillefyr, der varmer jævnt op, heller ikke tæller som brændefyr.
+som tegn på brændefyr. Svingningerne måles omkring en ret linje gennem de sidste 30 minutter
+(60, hvis der er for få målinger), så et koldt pillefyr, der varmer jævnt op, heller ikke
+tæller som brændefyr.
 Temperaturen på et brændefyr svinger meget, så beregningen bygger på et 30-minutters
 glidende gennemsnit og en hældning fittet fra den nyeste top og frem. Mens fyret brænder,
 holder det temperaturen oppe, så der tælles også ned fra, hvor længe de seneste optændinger
 varede: fra temperaturen krydsede op over tom-grænsen, til den var under den igen. Er
 temperaturen begyndt at falde, bruges den fremskrevne tid i stedet, hvis den er kortere.
 Varigheden gemmes for de fem seneste optændinger, så der også er et estimat, lige når der er
-fyldt på og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. Der regnes frem til den temperatur, hvor
-**du** regner brændefyret for tomt; den sætter du selv under *Brændefyr* (standard 60 °C).
+fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. Er
+der endnu ikke målt en hel optænding, vises et foreløbigt bud på tre timer, som rettes, når
+den første er brændt ud. Der regnes frem til den temperatur, hvor **du** regner
+brændefyret for tomt; den sætter du selv under *Brændefyr* (standard 60 °C).
 Vejr og vind kommer fra DMI's åbne data: den nærmeste stations aktuelle ude-temperatur og
 vind samt timeprognosen, som der regnes frem med — blæser det op, falder temperaturen
 hurtigere. Estimatet vises som en nedtælling og et klokkeslæt under *Status*, og der kan

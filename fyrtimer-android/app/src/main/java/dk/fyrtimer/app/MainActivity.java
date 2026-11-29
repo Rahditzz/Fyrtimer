@@ -423,6 +423,20 @@ public class MainActivity extends Activity {
                     Double boilerTemp = number(controller, "boiler_temp");
                     Double effectKw = number(controller, "output_kw");
                     if (boilerTemp != null) {
+                        if (WoodFire.needsHistory(this)) {
+                            // Hent døgnet med det samme, så estimatet ikke venter
+                            // på det næste baggrundstjek.
+                            try {
+                                JSONObject chart = Stoker.chartSeries(user,
+                                        TimerStore.password(this), 24);
+                                if (WoodFire.seed(this, chart.optJSONArray("series"), boilerTemp)) {
+                                    TimerStore.setWoodSeededAt(this,
+                                            System.currentTimeMillis() / 1000L);
+                                }
+                            } catch (Exception ignored) {
+                                // Uden grafen regnes der på egne målinger.
+                            }
+                        }
                         WoodFire.sample(this, boilerTemp, false,
                                 effectKw == null ? Double.NaN : effectKw);
                     }

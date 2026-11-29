@@ -870,7 +870,8 @@ function woodText(est) {
       bits.push("pillefyr " + est.kw.toFixed(0) + " kW");
     }
     if (est.threshold) bits.push("tomt ved " + est.threshold + " °C");
-    if (est.conf) bits.push(est.conf);
+    if (est.prov) bits.push("foreløbigt, til den første optænding er målt");
+    else if (est.conf) bits.push(est.conf);
     if (est.updated) bits.push("opdateret kl. " + fmtHourMinute(est.updated));
     return bits.length ? text + " " + bits.join(" · ") + "." : text;
   }

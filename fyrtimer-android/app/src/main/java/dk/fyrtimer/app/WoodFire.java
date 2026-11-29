@@ -47,6 +47,11 @@ final class WoodFire {
     private static final double EFFECT_LIMIT = 0.05;
     /** Et brændefyr varmer hurtigere op end pillefyret (°C pr. minut). */
     private static final double RISE_LIMIT = 0.9;
+    /**
+     * Foreløbig længde på en optænding. Den bruges kun, til appen har målt den
+     * første optænding fra påfyldning til udbrændt.
+     */
+    private static final int FIRST_BURN_MINUTES = 180;
 
     private WoodFire() {
     }
@@ -205,6 +210,7 @@ final class WoodFire {
             // Ellers tælles der ned fra, hvor længe de seneste optændinger
             // varede - det er den tid, der faktisk er brænde til.
             double minutes;
+            boolean provisional = false;
             if (!Double.isNaN(measured) && !Double.isNaN(byDuration)) {
                 minutes = Math.min(measured, byDuration);
             } else if (!Double.isNaN(measured)) {
@@ -212,10 +218,23 @@ final class WoodFire {
             } else if (!Double.isNaN(byDuration)) {
                 minutes = byDuration;
             } else {
-                return reason(out, "learning");
+                // Længden er endnu ikke målt. Der bruges et foreløbigt bud, så
+                // der altid står en tid, indtil den første optænding er ovre.
+                if (!Double.isNaN(elapsed) && elapsed < FIRST_BURN_MINUTES) {
+                    minutes = FIRST_BURN_MINUTES - elapsed;
+                } else if (trend < -0.02) {
+                    minutes = (current - threshold) / -trend;
+                } else {
+                    minutes = FIRST_BURN_MINUTES;
+                }
+                minutes = Math.max(5, Math.min(MAX_MINUTES, minutes));
+                provisional = true;
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
+            }
+            if (provisional) {
+                out.put("prov", true);
             }
             if (minutes > MAX_MINUTES) {
                 return reason(out, "far");
@@ -301,55 +320,76 @@ final class WoodFire {
     static boolean needsHistory(Context context) {
         long seeded = TimerStore.woodSeededAt(context);
         long now = System.currentTimeMillis() / 1000L;
-        if (seeded > 0 && now - seeded < 6 * 3600L) {
-            return false;
+        if (Double.isNaN(TimerStore.woodDuration(context))) {
+            // Uden en målt optænding prøves grafen igen med mellemrum.
+            return now - seeded >= 10 * 60L;
         }
-        return Samples.load(context).at.size() < 8
-                || Double.isNaN(TimerStore.woodDuration(context));
+        return Samples.load(context).at.size() < 8 && now - seeded >= 6 * 3600L;
     }
 
     /**
      * Henter StokerClouds seneste doegn ind som skjult historik, saa estimatet
      * kan regnes med det samme i stedet for at vente paa egne maalinger.
      */
-    static void seed(Context context, JSONArray series) {
+    static boolean seed(Context context, JSONArray series, double boilerTemp) {
         if (series == null) {
-            return;
+            return false;
         }
         JSONArray points = null;
+        JSONArray closest = null;
+        double closestDistance = 15;
         for (int i = 0; i < series.length(); i++) {
             JSONObject item = series.optJSONObject(i);
             if (item == null) {
                 continue;
             }
-            if (item.optString("label", "").toLowerCase(Locale.US).contains("kedel")) {
-                points = item.optJSONArray("points");
+            JSONArray candidate = item.optJSONArray("points");
+            if (candidate == null || candidate.length() < 2) {
+                continue;
+            }
+            String label = item.optString("label", "").toLowerCase(Locale.US);
+            if (label.contains("kedel") || label.contains("boiler")) {
+                points = candidate;
                 break;
+            }
+            // Ellers bruges den kurve, der lige nu ligger tættest på kedeltemperaturen.
+            JSONArray last = candidate.optJSONArray(candidate.length() - 1);
+            double lastValue = last == null || last.length() < 2
+                    ? Double.NaN : scale(last.optDouble(1, Double.NaN));
+            double distance = Math.abs(lastValue - boilerTemp);
+            if (!Double.isNaN(distance) && distance < closestDistance) {
+                closest = candidate;
+                closestDistance = distance;
             }
         }
         if (points == null) {
-            return;
+            points = closest;
+        }
+        if (points == null) {
+            return false;
         }
         long now = System.currentTimeMillis() / 1000L;
         Samples existing = Samples.load(context);
         List<Long> at = new ArrayList<>(existing.at);
         List<Double> temp = new ArrayList<>(existing.temp);
+        int added = 0;
         for (int i = 0; i < points.length(); i++) {
             JSONArray point = points.optJSONArray(i);
             if (point == null || point.length() < 2) {
                 continue;
             }
             long sec = point.optLong(0, 0L);
-            double value = point.optDouble(1, Double.NaN);
+            double value = scale(point.optDouble(1, Double.NaN));
             if (sec < now - KEEP_SECONDS || sec > now + 900L
                     || Double.isNaN(value) || value < 5 || value > 110) {
                 continue;
             }
             at.add(sec);
             temp.add(value);
+            added++;
         }
-        if (at.size() == existing.at.size()) {
-            return;
+        if (added < 4) {
+            return false;
         }
         // Sorter efter tid, så historikken bliver ved med at være i rækkefølge.
         for (int i = 1; i < at.size(); i++) {
@@ -377,6 +417,12 @@ final class WoodFire {
         }
         merged.prune(now - KEEP_SECONDS);
         merged.save(context);
+        return true;
+    }
+
+    /** Nogle kurver kommer i tiendedele grader. */
+    private static double scale(double value) {
+        return value > 110 && value <= 1100 ? value / 10 : value;
     }
 
     /** Glidende gennemsnit over det valgte antal minutter. */
