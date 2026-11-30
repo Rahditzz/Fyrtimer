@@ -107,10 +107,10 @@ nyeste optændinger vejer tungest, og hver optænding gemmes med top, stigning f
 påfyldningen, vejr, fald i den første time og antal varmtvandsaftapninger. En ny optænding
 vejes efter, hvor meget den ligner de tidligere, så et halvt fyld og en kold, blæsende dag
 får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, falder
-temperaturen hurtigere end ved de tidligere optændinger sættes tiden ned, og bliver udsvingene
-markant mindre end tidligere, sættes tiden til højst en time — og kortere, jo lavere fyret
-står i forhold til optændingens top, så toppene, der bliver mindre og mindre, bliver brugt
-som tegn på, at brændet er ved at slippe op. Et ekstra
+temperaturen hurtigere end ved de tidligere optændinger sættes tiden ned. Små udsving bruges
+ikke som tegn på, at brændet er brugt: et fyr, der lige er fyldt op, brænder også jævnt, og
+det gav falske "snart brugt"-beskeder. Tiden kommer i stedet fra fremskrivningen og fra
+forløbskurven, som er lært af målte optændinger. Et ekstra
 varmtvandsforbrug forkorter optændingen, og både den første og den sidste time måles
 temperaturen hvert minut. Fremskrivningen og nedtællingen blandes blødt, så tallet ikke
 springer, når faldet begynder, og mens faldet varer, bruges en kortere udjævning. Efter 15

@@ -218,7 +218,6 @@ final class WoodFire {
             double[] raw = rawTrend(times, values);
             double factor = windFactor(wind);
             boolean hasWeather = !Double.isNaN(outdoor) && !Double.isNaN(wind);
-            out.put("measured", raw != null);
 
             // Hvor lang tid siden er det, der blev fyldt på? Det er sidste
             // gang, temperaturen krydsede op over tom-temperaturen, og det er
@@ -309,26 +308,10 @@ final class WoodFire {
             // glidende gennemsnit bagefter. Derfor bruges den nyeste måling, sa
             // estimatet tæller fra den temperatur, fyret faktisk står på.
             boolean rising = recentRise > 0;
-            // Bliver udsvingene markant mindre end tidligere i optændingen, er
-            // ilden ved at gå ud, og så kan der ikke være lang tid tilbage.
-            double cap = Double.NaN;
-            if (!rising && burnStart > 0 && peakNow > threshold + 3) {
-                // Toppene bliver mindre og mindre, efterhånden som brændet
-                // slipper op. Er udsvingene halveret i forhold til den første
-                // time, følger tiden tilbage af, hvor højt fyret stadig står i
-                // forhold til optændingens top — ikke af et fast tal, der
-                // springer frem og tilbage fra tjek til tjek.
-                double early = amplitudeBetween(historyTimes, historyValues, burnStart,
-                        burnStart + 3600L);
-                double recent = amplitudeBetween(historyTimes, historyValues,
-                        now - 3600L, now);
-                double level = (smooth[smooth.length - 1] - threshold)
-                        / (peakNow - threshold);
-                if (early > 1.0 && recent >= 0 && recent < 0.5 * early
-                        && level > 0 && level < 1) {
-                    cap = Math.max(10, Math.min(60, 60 * level));
-                }
-            }
+            // Små udsving er ikke et tegn på, at brændet er brugt: et fyr, der
+            // lige er fyldt op, brænder også jævnt. Derfor sættes der intet loft
+            // ud fra udsvingene — tiden kommer fra fremskrivningen og fra
+            // forløbskurven, som er lært af målte optændinger.
             double measured = Double.NaN;
             if (raw != null) {
                 double coefficient = hasWeather
@@ -356,6 +339,9 @@ final class WoodFire {
                     measured = (start - threshold) / (-raw[0]);
                 }
             }
+            // "measured" betyder nu, at fremskrivningen gav et tal — ikke bare at
+            // der var en hældning at regne på.
+            out.put("measured", !Double.isNaN(measured));
             // Er temperaturen allerede pa vej ned, er fremskrivningen sikrest.
             // Ellers tælles der ned fra, hvor længe de seneste optændinger
             // varede - det er den tid, der faktisk er brænde til.
@@ -391,9 +377,6 @@ final class WoodFire {
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
-            }
-            if (!Double.isNaN(cap)) {
-                minutes = Math.min(minutes, cap);
             }
             // Flere varmtvandsaftapninger end sædvanligt forkorter optændingen,
             // så længe den lærte model ikke selv tager dem med.
@@ -928,48 +911,6 @@ final class WoodFire {
             sxx += x * x;
         }
         return sxx > 0 ? (sxy / sxx) * 60.0 : Double.NaN;
-    }
-
-    /** Udsving omkring en ret linje i et tidsrum, så det kan sammenlignes med nu. */
-    private static double amplitudeBetween(List<Long> times, List<Double> values,
-            long from, long to) {
-        int first = -1;
-        int last = -1;
-        for (int i = 0; i < times.size(); i++) {
-            if (times.get(i) >= from && times.get(i) <= to) {
-                if (first < 0) {
-                    first = i;
-                }
-                last = i;
-            }
-        }
-        int count = last - first + 1;
-        if (first < 0 || count < 4) {
-            return -1;
-        }
-        double meanX = 0;
-        double meanY = 0;
-        for (int i = first; i <= last; i++) {
-            meanX += (times.get(i) - times.get(first)) / 60.0;
-            meanY += values.get(i);
-        }
-        meanX /= count;
-        meanY /= count;
-        double sxy = 0;
-        double sxx = 0;
-        for (int i = first; i <= last; i++) {
-            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
-            double y = values.get(i) - meanY;
-            sxy += x * y;
-            sxx += x * x;
-        }
-        double slope = sxx > 0 ? sxy / sxx : 0;
-        double sum = 0;
-        for (int i = first; i <= last; i++) {
-            double x = (times.get(i) - times.get(first)) / 60.0 - meanX;
-            sum += Math.abs(values.get(i) - (meanY + slope * x));
-        }
-        return sum / count;
     }
 
     /**
