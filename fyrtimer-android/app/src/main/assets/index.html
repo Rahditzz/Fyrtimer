@@ -932,6 +932,9 @@ function woodText(est) {
   if (reason === "learning") {
     return "Beregner — appen mangler en optænding at måle varigheden på. Så snart brændet er brændt ud, kender den tiden og bruger den ved de næste optændinger.";
   }
+  if (reason === "unknown") {
+    return "Brændet brænder stadig — temperaturen holder sig oppe, og fyret har brændt længere, end appen har målt en optænding til at vare. Tiden kan regnes ud, når temperaturen begynder at falde.";
+  }
   if (reason === "below") {
     return "Temperaturen er allerede under grænsen på " + (est.threshold || "–") + " °C.";
   }

@@ -98,16 +98,18 @@ igen. Optændingen findes på den udjævnede kurve, for et brændefyr svinger op
 der er ild i det: hver top er **ikke** en ny optænding, og en påfyldning midt i ilden
 starter ikke tiden forfra. Er fyret fyldt op, mens der stadig var brænde, brænder det
 længere end de målte optændinger — så tælles der ikke ned fra varigheden (den er allerede
-brugt op), men fremskrivningen svarer, og ellers står den sædvanlige længde som
-foreløbigt bud. Er
+brugt op). Så svarer fremskrivningen, men kun når temperaturen faktisk falder; holder den sig
+oppe, vises intet bud i stedet for et opfundet tal. Er
 temperaturen begyndt at falde, bruges den fremskrevne tid i stedet, hvis den er kortere.
 Varigheden gemmes for de fem seneste optændinger, så der også er et estimat, lige når der er
 fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. De
 nyeste optændinger vejer tungest, og hver optænding gemmes med top, stigning fra niveauet før
 påfyldningen, vejr, fald i den første time og antal varmtvandsaftapninger. En ny optænding
 vejes efter, hvor meget den ligner de tidligere, så et halvt fyld og en kold, blæsende dag
-får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, falder
-temperaturen hurtigere end ved de tidligere optændinger sættes tiden ned. Små udsving bruges
+får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, men bruges kun,
+når den udjævnede kurve falder med mindst 1 grad i timen — ellers ville et pumpesving blive
+læst som et fald og give et alt for kort bud. Falder temperaturen hurtigere end ved de
+tidligere optændinger sættes tiden ned. Små udsving bruges
 ikke som tegn på, at brændet er brugt: et fyr, der lige er fyldt op, brænder også jævnt, og
 det gav falske "snart brugt"-beskeder. Tiden kommer i stedet fra fremskrivningen og fra
 forløbskurven, som er lært af målte optændinger. Et ekstra
@@ -125,8 +127,8 @@ et nyt brændeparti. For hver optænding gemmes temperaturforløbet, så appen k
 langt en optænding typisk er nået, når temperaturen står et bestemt sted. Den lærte model
 bruges kun, hvis den er bedre end den simple vægtning på de optændinger, den ikke selv har
 set. Tom-temperaturen er stadig den, du selv sætter. Er der
-endnu ikke målt en hel optænding, tælles der ned fra tre timer; derefter bruges medianen af
-de målte varigheder. Et foreløbigt bud kaldes aldrig »sikkert«, og det gør et tal, der
+endnu ikke målt en hel optænding, tælles der ned fra tre timer, så længe fyret ikke har
+brændt længere end det; derefter bruges medianen af de målte varigheder. Et foreløbigt bud kaldes aldrig »sikkert«, og det gør et tal, der
 springer mere end 20 % fra tjek til tjek, heller ikke. Under *Status* vises tiden i timer og minutter,
 klokkeslættet og hvornår den sidst blev opdateret. Der regnes frem til den temperatur, hvor **du** regner
 brændefyret for tomt; den sætter du selv under *Brændefyr* (standard 60 °C).

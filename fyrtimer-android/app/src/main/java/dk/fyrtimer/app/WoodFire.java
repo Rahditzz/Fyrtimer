@@ -312,8 +312,14 @@ final class WoodFire {
             // lige er fyldt op, brænder også jævnt. Derfor sættes der intet loft
             // ud fra udsvingene — tiden kommer fra fremskrivningen og fra
             // forløbskurven, som er lært af målte optændinger.
+            // Et fyr, der stadig brænder, holder temperaturen oppe og svinger
+            // omkring et jævnt niveau. Fremskrivningen må derfor først bruges,
+            // når den udjævnede kurve faktisk falder: ellers bliver et almindeligt
+            // pumpesving læst som et fald, og både buddet og den lærte
+            // varmetabskoefficient bliver alt for store.
+            boolean falling = trend * 60.0 <= -1.0;
             double measured = Double.NaN;
-            if (raw != null) {
+            if (raw != null && falling) {
                 double coefficient = hasWeather
                         ? -raw[0] / ((raw[1] - outdoor) * factor) : Double.NaN;
                 if (!Double.isNaN(coefficient) && coefficient > 0.0002 && coefficient < 0.05) {
@@ -367,8 +373,15 @@ final class WoodFire {
                 }
                 if (!Double.isNaN(elapsed) && elapsed < typical) {
                     minutes = typical - elapsed;
-                } else if (trend < -0.02) {
+                } else if (trend * 60.0 < -1.0) {
+                    // Fyret har brændt længere end nogen målt optænding, men
+                    // temperaturen er begyndt at falde, så faldet må svare.
                     minutes = (current - threshold) / -trend;
+                } else if (!Double.isNaN(elapsed)) {
+                    // Fyret har brændt længere, end nogen målt optænding varede,
+                    // og temperaturen holder sig oppe. Så er der intet grundlag
+                    // for et tal, og et opfundet »tre timer« ville være forkert.
+                    return reason(out, "unknown");
                 } else {
                     minutes = typical;
                 }
