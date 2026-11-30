@@ -521,6 +521,37 @@ final class TimerStore {
                 .putFloat("wood_notified_temp", (float) boilerTemp));
     }
 
+    /** Hvorn\u00e5r estimatet begyndte at ligge under en halv time, i sekunder. */
+    static long woodNearSince(Context context) {
+        return prefs(context).getLong("wood_near_since", 0L);
+    }
+
+    static void setWoodNearSince(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_near_since", at));
+    }
+
+    /** Hvorn\u00e5r der sidst blev sendt en besked om br\u00e6ndet, i sekunder. */
+    static long woodNotifiedAt(Context context) {
+        return prefs(context).getLong("wood_notified_at", 0L);
+    }
+
+    static void setWoodNotifiedAt(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_notified_at", at));
+    }
+
+    /**
+     * Hvorn\u00e5r fyrets udsving begyndte at ligne et pillefyr, selv om effekten
+     * st\u00e5r p\u00e5 0 kW. Et br\u00e6ndefyr, der er ved at ebbe ud, svinger kun lidt og
+     * kan derfor se ud som et pillefyr.
+     */
+    static long woodPelletSince(Context context) {
+        return prefs(context).getLong("wood_pellet_since", 0L);
+    }
+
+    static void setWoodPelletSince(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_pellet_since", at));
+    }
+
     /**
      * Hvor lang tid de seneste optændinger varede, i minutter. Tiden måles fra
      * temperaturen krydser op over tom-temperaturen, til den er under den igen.
@@ -682,6 +713,9 @@ final class TimerStore {
                 .remove("wood_swing_pellet2")
                 .remove("wood_swing_wood2")
                 .remove("wood_notified_temp")
+                .remove("wood_notified_at")
+                .remove("wood_near_since")
+                .remove("wood_pellet_since")
                 .apply();
     }
 

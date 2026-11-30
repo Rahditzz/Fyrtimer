@@ -109,7 +109,9 @@ final class WoodFire {
             out.put("threshold", threshold);
             List<Long> times = new ArrayList<>();
             List<Double> values = new ArrayList<>();
-            samples.copySince(now - FIT_MINUTES * 60L, times, values);
+            // Punkter efter "nu" kan kun komme fra grafen, hvis uret ikke stemmer,
+            // og de maa ikke vaere det, der bestemmer, hvor fyret staar.
+            samples.copyBetween(now - FIT_MINUTES * 60L, now, times, values);
             if (times.size() < 4
                     || times.get(times.size() - 1) - times.get(0) < 10 * 60L) {
                 // Er temperaturen allerede under tom-graensen, kan det siges uden
@@ -128,12 +130,17 @@ final class WoodFire {
             if (trend * 60.0 < -3.0) {
                 current = smooth(times, values, 10)[values.size() - 1];
             }
+            // Føleren er, hvor fyret staar nu. Historikken kan vaere et par
+            // minutter bagud og maa ikke flytte "nu".
+            if (!Double.isNaN(boilerTemp)) {
+                current = boilerTemp;
+            }
             double amplitude = swing(times, values);
             double recentRise = trendPerMinute(times, smooth, now - 25 * 60L);
 
             List<Long> historyTimes = new ArrayList<>();
             List<Double> historyValues = new ArrayList<>();
-            samples.copySince(now - KEEP_SECONDS, historyTimes, historyValues);
+            samples.copyBetween(now - KEEP_SECONDS, now, historyTimes, historyValues);
             long lastUp = lastUpCross(historyTimes, historyValues, threshold);
             // Er ilden ved at gå ud, falder temperaturen, og udsvingene bliver
             // små. Det må ikke ligne et pillefyr, der har overtaget, så længe
@@ -164,15 +171,28 @@ final class WoodFire {
                 }
             }
             if (pelletEffect) {
+                TimerStore.setWoodPelletSince(context, 0L);
                 return reason(out, "pellet");
             }
             // Grænsen må ikke vokse sig så høj, at et rigtigt brændefyr bliver
             // kaldt pillefyr.
-            if (!burningOut && amplitude >= 0 && amplitude < Math.min(swingLimit, 1.2)
-                    && !woodRise) {
+            boolean looksLikePellet = !burningOut && amplitude >= 0
+                    && amplitude < Math.min(swingLimit, 1.2) && !woodRise;
+            if (looksLikePellet) {
                 // Et pillefyr eller et køligt fyr svinger kun lidt - så er der
-                // ikke noget brændefyr at regne tiden på.
-                return reason(out, "pellet");
+                // ikke noget brændefyr at regne tiden på. Men et brændefyr, der
+                // er ved at ebbe ud, svinger også kun lidt, så det skal se
+                // forkert ud i et kvarter, før estimatet opgives.
+                long since = TimerStore.woodPelletSince(context);
+                if (since <= 0) {
+                    since = now;
+                    TimerStore.setWoodPelletSince(context, since);
+                }
+                if (now - since >= 15 * 60L) {
+                    return reason(out, "pellet");
+                }
+            } else {
+                TimerStore.setWoodPelletSince(context, 0L);
             }
             if (current <= threshold) {
                 return reason(out, "below");
@@ -319,14 +339,18 @@ final class WoodFire {
             } else if (!Double.isNaN(byDuration)) {
                 minutes = byDuration;
             } else {
-                // Længden er endnu ikke målt. Der bruges et foreløbigt bud, så
-                // der altid står en tid, indtil den første optænding er ovre.
-                if (!Double.isNaN(elapsed) && elapsed < FIRST_BURN_MINUTES) {
-                    minutes = FIRST_BURN_MINUTES - elapsed;
+                // Der tælles ned fra, hvor længe en optænding plejer at vare.
+                // Indtil den første er målt, bruges det foreløbige tal.
+                double typical = WoodModel.median(burns);
+                if (Double.isNaN(typical) || typical < 30) {
+                    typical = FIRST_BURN_MINUTES;
+                }
+                if (!Double.isNaN(elapsed) && elapsed < typical) {
+                    minutes = typical - elapsed;
                 } else if (trend < -0.02) {
                     minutes = (current - threshold) / -trend;
                 } else {
-                    minutes = FIRST_BURN_MINUTES;
+                    minutes = typical;
                 }
                 minutes = Math.max(5, Math.min(MAX_MINUTES, minutes));
                 provisional = true;
@@ -390,8 +414,22 @@ final class WoodFire {
             out.put("ok", true);
             out.put("min", Math.round(minutes));
             out.put("clock", now + Math.round(minutes) * 60L);
-            out.put("conf", span >= 120 * 60L && amplitude < 4 ? "sikkert"
-                    : span >= 70 * 60L ? "forel\u00f8bigt" : "meget forel\u00f8bigt");
+            String conf = span >= 120 * 60L && amplitude < 4 ? "sikkert"
+                    : span >= 70 * 60L ? "forel\u00f8bigt" : "meget forel\u00f8bigt";
+            // Et forel\u00f8bigt bud bygger p\u00e5 en antagelse og kan ikke v\u00e6re sikkert.
+            if (provisional && "sikkert".equals(conf)) {
+                conf = "forel\u00f8bigt";
+            }
+            // Springer tallet fra tjek til tjek, er det ikke sikkert, uanset hvor
+            // lang historikken er.
+            double previousMin = TimerStore.woodEstimateJson(context)
+                    .optDouble("min", Double.NaN);
+            if ("sikkert".equals(conf) && !Double.isNaN(previousMin) && previousMin > 0
+                    && Math.abs(minutes - previousMin) > Math.max(15, 0.2 * previousMin)) {
+                conf = "forel\u00f8bigt";
+                out.put("jump", Math.round(previousMin));
+            }
+            out.put("conf", conf);
             return out;
         } catch (JSONException exc) {
             return reason(out, "nodata");
@@ -1009,6 +1047,7 @@ final class WoodFire {
             boolean recovered = ok && !Double.isNaN(minutes) && minutes > 45;
             if (refilled || recovered) {
                 TimerStore.setWoodNotified(context, false, 0);
+                TimerStore.setWoodNearSince(context, 0L);
             }
             return;
         }
@@ -1016,6 +1055,22 @@ final class WoodFire {
         // tilfældigt gæt lige efter, der er fyldt på.
         if (!ok || !estimate.optBoolean("measured", false)
                 || Double.isNaN(minutes) || minutes > 30) {
+            TimerStore.setWoodNearSince(context, 0L);
+            return;
+        }
+        // Seks minutter i træk under en halv time, så et enkelt spring i
+        // estimatet ikke sender en besked, og højst én besked hver tredje time.
+        long nowSeconds = System.currentTimeMillis() / 1000L;
+        long near = TimerStore.woodNearSince(context);
+        if (near <= 0) {
+            TimerStore.setWoodNearSince(context, nowSeconds);
+            return;
+        }
+        if (nowSeconds - near < 6 * 60L) {
+            return;
+        }
+        long lastAt = TimerStore.woodNotifiedAt(context);
+        if (lastAt > 0 && nowSeconds - lastAt < 3 * 3600L) {
             return;
         }
         int left = (int) Math.max(1, Math.round(minutes));
@@ -1025,6 +1080,7 @@ final class WoodFire {
                         + "), hvor fyret er nede p\u00e5 " + estimate.optInt("threshold", 0)
                         + " \u00b0C. L\u00e6g mere p\u00e5, hvis fyret skal blive ved.");
         TimerStore.setWoodNotified(context, true, boilerTemp);
+        TimerStore.setWoodNotifiedAt(context, nowSeconds);
         TimerStore.addEvent(context, "Br\u00e6ndefyr: ca. " + left + " min tilbage");
     }
 
@@ -1106,6 +1162,21 @@ final class WoodFire {
                 // Der stod noget, men intet kunne læses - det skal ses i loggen.
                 Diag.log(context, "braende;historik;ulaesbar;tegn=" + raw.length()
                         + ";start=" + raw.substring(0, Math.min(40, raw.length())));
+                return samples;
+            }
+            // Et punkt efter "nu" kan kun komme fra en graf med et andet ur, og
+            // saadanne punkter skal hverken flytte "nu" eller hældningen.
+            long now = System.currentTimeMillis() / 1000L;
+            int future = 0;
+            for (int i = samples.at.size() - 1; i >= 0; i--) {
+                if (samples.at.get(i) > now + 900L) {
+                    samples.at.remove(i);
+                    samples.temp.remove(i);
+                    future++;
+                }
+            }
+            if (future > 0) {
+                Diag.log(context, "braende;historik;fremtid=" + future);
             }
             return samples;
         }
@@ -1142,9 +1213,9 @@ final class WoodFire {
             TimerStore.setWoodSamples(context, text.toString());
         }
 
-        void copySince(long since, List<Long> times, List<Double> values) {
+        void copyBetween(long since, long until, List<Long> times, List<Double> values) {
             for (int i = 0; i < at.size(); i++) {
-                if (at.get(i) >= since) {
+                if (at.get(i) >= since && at.get(i) <= until) {
                     times.add(at.get(i));
                     values.add(temp.get(i));
                 }
