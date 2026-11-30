@@ -157,15 +157,25 @@ final class WoodModel {
         return complete(burns).size() >= LEARN_COUNT && linearWins(burns);
     }
 
+    /**
+     * Optændinger, der er målt nok til at indgå i modellen. Vejret kræves ikke:
+     * grafen fra StokerCloud har ingen vejrdata, og et manglende vejr bliver
+     * erstattet af gennemsnittet i {@link #features}. Før blev de kasseret, så
+     * en fyring, der blev lært fra grafen, aldrig kunne tælle med.
+     */
     private static List<Burn> complete(List<Burn> burns) {
         List<Burn> out = new ArrayList<>();
         for (Burn burn : burns) {
-            if (!Double.isNaN(burn.drift) && !Double.isNaN(burn.outdoor)
-                    && !Double.isNaN(burn.wind) && !Double.isNaN(burn.peak)) {
+            if (!Double.isNaN(burn.drift) && !Double.isNaN(burn.peak)) {
                 out.add(burn);
             }
         }
         return out;
+    }
+
+    /** Hvor mange optændinger modellen reelt har at regne på. */
+    static int completeCount(List<Burn> burns) {
+        return complete(burns).size();
     }
 
     /** Sandsynlig varighed for en optænding med disse egenskaber. */
@@ -274,25 +284,36 @@ final class WoodModel {
 
     private static double[] means(List<Burn> burns) {
         double[] means = new double[6];
-        int count = 0;
+        int[] counts = new int[6];
         for (Burn burn : burns) {
-            if (Double.isNaN(burn.peak) || Double.isNaN(burn.outdoor)
-                    || Double.isNaN(burn.wind) || Double.isNaN(burn.drift)) {
+            if (Double.isNaN(burn.peak) || Double.isNaN(burn.drift)) {
                 continue;
             }
             means[0] += burn.peak;
-            means[1] += Double.isNaN(burn.rise) ? 0 : burn.rise;
-            means[2] += burn.outdoor;
-            means[3] += burn.wind;
+            counts[0]++;
+            if (!Double.isNaN(burn.rise)) {
+                means[1] += burn.rise;
+                counts[1]++;
+            }
+            if (!Double.isNaN(burn.outdoor)) {
+                means[2] += burn.outdoor;
+                counts[2]++;
+            }
+            if (!Double.isNaN(burn.wind)) {
+                means[3] += burn.wind;
+                counts[3]++;
+            }
             means[4] += burn.drift;
+            counts[4]++;
             means[5] += burn.draws;
-            count++;
+            counts[5]++;
         }
-        if (count == 0) {
-            return means;
-        }
+        // Hvert felt deles med det antal, der faktisk havde en værdi, så et
+        // manglende vejr ikke trækker gennemsnittet mod nul.
         for (int i = 0; i < means.length; i++) {
-            means[i] /= count;
+            if (counts[i] > 0) {
+                means[i] /= counts[i];
+            }
         }
         return means;
     }
@@ -320,8 +341,7 @@ final class WoodModel {
         double[] y = new double[p];
         int count = 0;
         for (Burn burn : burns) {
-            if (Double.isNaN(burn.peak) || Double.isNaN(burn.outdoor)
-                    || Double.isNaN(burn.wind) || Double.isNaN(burn.drift)) {
+            if (Double.isNaN(burn.peak) || Double.isNaN(burn.drift)) {
                 continue;
             }
             double[] x = features(burn.peak, burn.rise, burn.outdoor, burn.wind,

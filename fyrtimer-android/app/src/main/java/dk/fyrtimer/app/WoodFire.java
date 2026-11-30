@@ -257,7 +257,7 @@ final class WoodFire {
             // gang, temperaturen krydsede op over tom-temperaturen, og det er
             // det bedste holdepunkt: et brændefyr holder temperaturen oppe,
             // mens det brænder, og falder først, når brændet slipper op.
-            learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind);
+            learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind, true);
             List<WoodModel.Burn> burns = WoodModel.load(context);
             // Brændet regnes fra optændingen, ikke fra hver påfyldning: en top,
             // der bliver mindre, er ikke en ny optænding, men netop tegnet på,
@@ -543,6 +543,7 @@ final class WoodFire {
             // Tallene bag buddet skrives med, så et skævt estimat kan forklares
             // bagefter i stedet for at gætte.
             out.put("burns", burns.size());
+            out.put("complete", WoodModel.completeCount(burns));
             out.put("learned", learned ? 1 : 0);
             out.put("peak", round(peakNow, 1));
             out.put("draws", draws);
@@ -783,13 +784,31 @@ final class WoodFire {
         return -1;
     }
 
+    /** Sorterer to lister efter tid, så historikken altid er i rækkefølge. */
+    private static void sortPairs(List<Long> times, List<Double> values) {
+        for (int i = 1; i < times.size(); i++) {
+            long sec = times.get(i);
+            double value = values.get(i);
+            int j = i - 1;
+            while (j >= 0 && times.get(j) > sec) {
+                times.set(j + 1, times.get(j));
+                values.set(j + 1, values.get(j));
+                j--;
+            }
+            times.set(j + 1, sec);
+            values.set(j + 1, value);
+        }
+    }
+
     /**
      * Gemmer alle optændinger i historikken, der er brændt ud, og som appen
      * ikke kender. Kaldes både for egne målinger og for grafen fra StokerCloud,
-     * så modellen kan lære af flere optændinger på én gang.
+     * så modellen kan lære af flere optændinger på én gang. Returnerer hvor
+     * mange der blev gemt.
      */
-    private static void learnHistory(Context context, List<Long> times, List<Double> values,
-            int threshold, double outdoor, double wind) {
+    private static int learnHistory(Context context, List<Long> times, List<Double> values,
+            int threshold, double outdoor, double wind, boolean prediction) {
+        int added = 0;
         List<WoodModel.Burn> known = WoodModel.load(context);
         // Optænding og udbrændthed findes på den udjævnede kurve, så en enkelt
         // svingning i et brændefyr ikke bliver lært som en ny optænding.
@@ -834,15 +853,18 @@ final class WoodFire {
                 continue;
             }
             WoodModel.Burn burn = buildBurn(context, times, values, begin, down, threshold,
-                    outdoor, wind);
+                    outdoor, wind, prediction);
             if (burn == null) {
                 continue;
             }
-            if (!Double.isNaN(burn.predicted) && burn.predicted >= 20) {
+            // Kun et bud, appen faktisk gav, maa rette skaevheden - ellers
+            // laerer den af sine egne efterregninger.
+            if (prediction && !Double.isNaN(burn.predicted) && burn.predicted >= 20) {
                 TimerStore.learnWoodBias(context, burn.minutes / burn.predicted);
             }
             WoodModel.add(context, burn);
             known.add(burn);
+            added++;
             // Buddet kontra det faktiske udfald er det, modellen laerer af.
             Diag.log(context, "optænding;udfald=" + Math.round(burn.minutes)
                     + ";bud=" + Math.round(burn.predicted)
@@ -851,12 +873,20 @@ final class WoodFire {
                     + ";fald1t=" + Math.round(burn.drift)
                     + ";aftapninger=" + burn.draws);
         }
+        if (added > 0) {
+            // Et fast sted i loggen at se, om historikken vokser, saa det ikke
+            // skal gaettes ud fra de enkelte linjer.
+            List<WoodModel.Burn> stored = WoodModel.load(context);
+            Diag.log(context, "braende;laert;ny=" + added + ";komplet="
+                    + WoodModel.completeCount(stored) + ";gemt=" + stored.size());
+        }
+        return added;
     }
 
     /** Bygger en målt optænding ud fra historikken. */
     private static WoodModel.Burn buildBurn(Context context, List<Long> times,
             List<Double> values, int up, int down, int threshold,
-            double outdoor, double wind) {
+            double outdoor, double wind, boolean prediction) {
         WoodModel.Burn burn = new WoodModel.Burn();
         long start = times.get(up);
         long end = times.get(down);
@@ -905,8 +935,10 @@ final class WoodFire {
             }
         }
         burn.draws = TimerStore.woodDhwSince(context, start);
-        burn.predicted = WoodModel.predict(WoodModel.load(context), burn.peak, burn.rise,
-                burn.outdoor, burn.wind, burn.drift, burn.draws);
+        if (prediction) {
+            burn.predicted = WoodModel.predict(WoodModel.load(context), burn.peak, burn.rise,
+                    burn.outdoor, burn.wind, burn.drift, burn.draws);
+        }
         return burn;
     }
 
@@ -914,7 +946,9 @@ final class WoodFire {
     static JSONObject chart(String user, String password) {
         JSONObject series = null;
         try {
-            series = Stoker.chartSeries(user, password, 72);
+            // getchartv2.php kender kun 1/3/6/12/24/48 timer; 72 falder tilbage
+            // til serverens standard paa tre timer.
+            series = Stoker.chartSeries(user, password, 48);
         } catch (Exception ignored) {
             // Prøver det seneste døgn i stedet.
         }
@@ -941,7 +975,10 @@ final class WoodFire {
         // StokerCloud gemmer op til tre døgn, mens telefonen kun har sine egne
         // 24 timer. Hentes grafen igen med mellemrum, kan appen lære af de
         // optændinger, den ikke selv var med til.
-        if (burns.size() < WoodModel.LEARN_COUNT && now - seeded >= 3 * 3600L) {
+        // Samme optaelling som den laerte model bruger - ellers holder importen
+        // op, mens modellen stadig mangler optaendinger.
+        if (WoodModel.completeCount(burns) < WoodModel.LEARN_COUNT
+                && now - seeded >= 3 * 3600L) {
             return true;
         }
         // Bliver historikken tynd igen, hentes den fra StokerCloud paany - ogsaa selv om
@@ -1007,6 +1044,32 @@ final class WoodFire {
                 Diag.log(context, "froe;forskudt=" + (shift / 60L) + "min;raa=" + delta + "s");
             }
         }
+        // Lær af hele grafserien, også det der er ældre end telefonens døgn.
+        // Uden det kan en fyring, der varede over et døgn, aldrig læres, og
+        // StokerClouds historik bliver aldrig brugt til noget.
+        List<Long> chartAt = new ArrayList<>();
+        List<Double> chartTemp = new ArrayList<>();
+        for (int i = 0; i < points.length(); i++) {
+            JSONArray point = points.optJSONArray(i);
+            if (point == null || point.length() < 2) {
+                continue;
+            }
+            long sec = point.optLong(0, 0L) - shift;
+            double value = scale(point.optDouble(1, Double.NaN));
+            if (sec <= 0 || sec > now + 900L || Double.isNaN(value) || value < 5 || value > 110) {
+                continue;
+            }
+            chartAt.add(sec);
+            chartTemp.add(value);
+        }
+        sortPairs(chartAt, chartTemp);
+        int taught = learnHistory(context, chartAt, chartTemp,
+                TimerStore.woodEmptyTemp(context), Double.NaN, Double.NaN, false);
+        // Hvor langt grafen faktisk rakte, saa det kan ses, om kaldet giver det,
+        // der blev bedt om.
+        Diag.log(context, "froe;laert=" + taught + ";serie=" + chartAt.size()
+                + ";fra=" + (chartAt.isEmpty() ? 0 : (now - chartAt.get(0)) / 60L) + "min");
+
         Samples existing = Samples.load(context);
         List<Long> at = new ArrayList<>(existing.at);
         List<Double> temp = new ArrayList<>(existing.temp);
@@ -1031,19 +1094,7 @@ final class WoodFire {
         if (added < 4) {
             return false;
         }
-        // Sorter efter tid, så historikken bliver ved med at være i rækkefølge.
-        for (int i = 1; i < at.size(); i++) {
-            long sec = at.get(i);
-            double value = temp.get(i);
-            int j = i - 1;
-            while (j >= 0 && at.get(j) > sec) {
-                at.set(j + 1, at.get(j));
-                temp.set(j + 1, temp.get(j));
-                j--;
-            }
-            at.set(j + 1, sec);
-            temp.set(j + 1, value);
-        }
+        sortPairs(at, temp);
         Samples merged = new Samples();
         for (int i = 0; i < at.size(); i++) {
             int last = merged.at.size() - 1;
@@ -1067,9 +1118,9 @@ final class WoodFire {
         // Skriver og læser med det samme, så det kan ses, om skrivningen holder.
         Diag.log(context, "froe;gemt=" + merged.at.size() + ";laest="
                 + Diag.count(TimerStore.woodSamples(context)));
-        // Lær af alle de optændinger, grafen rummer - ikke kun den seneste.
+        // Lær også af det merged historik, saa egne maalinger taeller med.
         learnHistory(context, merged.at, merged.temp, TimerStore.woodEmptyTemp(context),
-                Double.NaN, Double.NaN);
+                Double.NaN, Double.NaN, false);
         return true;
     }
 
