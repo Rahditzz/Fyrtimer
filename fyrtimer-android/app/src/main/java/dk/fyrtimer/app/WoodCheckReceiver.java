@@ -32,14 +32,17 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                                 JSONObject chart = WoodFire.chart(
                                         TimerStore.user(appContext),
                                         TimerStore.password(appContext));
-                                if (chart != null && WoodFire.seed(
-                                        appContext, chart.optJSONArray("series"), temp)) {
-                                    TimerStore.setWoodSeededAt(appContext,
-                                            System.currentTimeMillis() / 1000L);
+                                if (chart != null) {
+                                    WoodFire.seed(appContext,
+                                            chart.optJSONArray("series"), temp);
                                 }
                             } catch (Exception ignored) {
                                 // Uden historik regnes der paa egne maalinger.
                             }
+                            // Ogsaa et mislykket forsoeg taeler, saa grafen ikke
+                            // hentes ved hvert eneste tjek.
+                            TimerStore.setWoodSeededAt(appContext,
+                                    System.currentTimeMillis() / 1000L);
                         }
                         WoodFire.sample(appContext, temp, true,
                                 kw == null ? Double.NaN : kw,

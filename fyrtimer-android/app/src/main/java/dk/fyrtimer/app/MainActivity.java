@@ -551,14 +551,16 @@ public class MainActivity extends Activity {
                             try {
                                 JSONObject chart = WoodFire.chart(user,
                                         TimerStore.password(this));
-                                if (chart != null && WoodFire.seed(
-                                        this, chart.optJSONArray("series"), boilerTemp)) {
-                                    TimerStore.setWoodSeededAt(this,
-                                            System.currentTimeMillis() / 1000L);
+                                if (chart != null) {
+                                    WoodFire.seed(this, chart.optJSONArray("series"), boilerTemp);
                                 }
                             } catch (Exception ignored) {
                                 // Uden grafen regnes der på egne målinger.
                             }
+                            // Også et mislykket forsøg tæller, så grafen ikke
+                            // hentes ved hvert eneste statuskald.
+                            TimerStore.setWoodSeededAt(this,
+                                    System.currentTimeMillis() / 1000L);
                         }
                         WoodFire.sample(this, boilerTemp, false,
                                 effectKw == null ? Double.NaN : effectKw,

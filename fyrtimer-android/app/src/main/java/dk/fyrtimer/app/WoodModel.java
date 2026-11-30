@@ -44,9 +44,9 @@ final class WoodModel {
     }
 
     /** Så mange optændinger huskes. */
-    private static final int KEEP = 20;
+    private static final int KEEP = 40;
     /** Så mange komplette optændinger kræver den lærte model. */
-    private static final int LEARNED = 15;
+    static final int LEARN_COUNT = 15;
     /** En optænding regnes for ramt, hvis buddet er inden for dette. */
     private static final int HIT_MINUTES = 20;
     private static final double HIT_SHARE = 0.2;
@@ -154,7 +154,7 @@ final class WoodModel {
 
     /** Er der målt nok til, at den lærte model kan bruges? */
     static boolean learned(List<Burn> burns) {
-        return complete(burns).size() >= LEARNED && linearWins(burns);
+        return complete(burns).size() >= LEARN_COUNT && linearWins(burns);
     }
 
     private static List<Burn> complete(List<Burn> burns) {
@@ -173,7 +173,7 @@ final class WoodModel {
             double wind, double drift, int draws) {
         double weighted = weighted(burns, peak, rise, outdoor, wind);
         List<Burn> usable = complete(burns);
-        if (usable.size() >= LEARNED) {
+        if (usable.size() >= LEARN_COUNT) {
             double[] means = means(usable);
             double[] coef = fit(usable, means);
             if (coef != null) {
@@ -239,7 +239,7 @@ final class WoodModel {
      */
     private static boolean linearWins(List<Burn> burns) {
         List<Burn> usable = complete(burns);
-        if (usable.size() < LEARNED) {
+        if (usable.size() < LEARN_COUNT) {
             return false;
         }
         double linearError = 0;
@@ -269,7 +269,7 @@ final class WoodModel {
             weightedError += Math.abs(simple - test.minutes) / test.minutes;
             count++;
         }
-        return count >= LEARNED && linearError < weightedError;
+        return count >= LEARN_COUNT && linearError < weightedError;
     }
 
     private static double[] means(List<Burn> burns) {
