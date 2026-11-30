@@ -3,8 +3,8 @@ plugins {
 }
 
 // Versionen staar kun her: den bruges til pakken og i User-Agent mod DMI.
-def appVersionCode = 112
-def appVersionName = '4.85'
+def appVersionCode = 113
+def appVersionName = '4.86'
 
 android {
     namespace 'dk.fyrtimer.app'

@@ -653,6 +653,59 @@ window.onNative = function (id, payload) {
 
 window.onResume = function () { refresh(); };
 
+/* --- hvad der bliver trykket på --------------------------------------- */
+/* Loggen skal kunne forklare et skævt estimat uden at nogen gætter på, hvad
+   der blev trykket: hvert tryk giver en linje som "tryk;chartCard>24 timer". */
+function tapText(el) {
+  let text = (el.getAttribute("aria-label") || "").trim();
+  if (!text && el.tagName === "INPUT") {
+    text = (el.getAttribute("placeholder") || el.id || el.name || el.type || "").trim();
+  }
+  if (!text) text = (el.innerText || el.textContent || "").trim();
+  return text.replace(/\s+/g, " ").slice(0, 40);
+}
+
+function tapWhere(el) {
+  const section = el.closest("#calRun, #blowFields, .card");
+  if (!section) return "";
+  if (section.id) return section.id;
+  const head = section.querySelector("h2, h3, .card-title");
+  return head ? tapText(head).slice(0, 24) : "";
+}
+
+function tapNote(kind, el, value) {
+  if (!el || el.tagName === "CANVAS" || !el.closest) return;
+  const target = el.closest("label, .chart-row, button, a, li, h2, h3") || el;
+  const what = tapText(target) || target.tagName.toLowerCase();
+  const where = tapWhere(target);
+  let line = where && what.indexOf(where) !== 0 ? where + ">" + what : what;
+  if (value !== undefined) line += "=" + value;
+  try {
+    if (window.Native && typeof window.Native.note === "function") {
+      window.Native.note(kind + ";" + line);
+    }
+  } catch (err) {
+    // Uden log bliver appen ved med at virke.
+  }
+}
+
+document.addEventListener("click", (event) => {
+  tapNote("tryk", event.target);
+}, true);
+
+document.addEventListener("change", (event) => {
+  const el = event.target;
+  if (!el || !el.tagName) return;
+  // Adgangskoder og fritekst skrives aldrig i loggen - kun valg og tal.
+  if (el.tagName === "SELECT") {
+    tapNote("valg", el, el.value);
+  } else if (el.type === "checkbox" || el.type === "radio") {
+    tapNote("valg", el, el.checked ? "til" : "fra");
+  } else if (el.type === "number" || el.type === "range") {
+    tapNote("valg", el, el.value);
+  }
+}, true);
+
 /* --- formatering ------------------------------------------------------ */
 function fmtTime(seconds) {
   if (seconds <= 0) return "0:00";

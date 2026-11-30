@@ -205,6 +205,28 @@ public class MainActivity extends Activity {
             background(id, MainActivity.this::status);
         }
 
+        /**
+         * Hvad der blev trykket på i appen. Skrives i loggen, så et skævt
+         * estimat kan forklares uden at gætte på, hvad der blev trykket først.
+         */
+        @JavascriptInterface
+        public void note(String what) {
+            if (what == null || what.isEmpty()) {
+                return;
+            }
+            StringBuilder clean = new StringBuilder(what.length());
+            for (int i = 0; i < what.length() && clean.length() < 90; i++) {
+                char c = what.charAt(i);
+                // Semikolon skiller loggens felter, og et tryk må ikke kunne
+                // skrive en linje, der ser ud som noget andet.
+                clean.append(c == ';' || c == '\n' || c == '\r' || c < ' ' ? ' ' : c);
+            }
+            String line = clean.toString().trim();
+            if (!line.isEmpty()) {
+                Diag.log(MainActivity.this, line);
+            }
+        }
+
         @JavascriptInterface
         public void start(int id, int minutes) {
             background(id, () -> startTimer(minutes));
