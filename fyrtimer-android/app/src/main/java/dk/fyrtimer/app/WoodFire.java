@@ -173,9 +173,13 @@ final class WoodFire {
             long lastUp = lastUpCross(historyTimes, historySmooth, threshold);
             // Er ilden ved at gå ud, falder temperaturen, og udsvingene bliver
             // små. Det må ikke ligne et pillefyr, der har overtaget, så længe
-            // der er en optænding, der er ved at ebbe ud.
-            boolean burningOut = lastUp > 0 && now - lastUp < 12 * 3600L
-                    && trend * 60.0 < -0.5;
+            // der er en optænding, der er ved at ebbe ud. Loftet skal være
+            // lige så langt som den længste fyring, appen kan lære: med 12 timer
+            // blev en fyring på 22 timer kaldt "pellet", netop mens den ebbede
+            // ud, og estimatet forsvandt. Tæt på tom-grænsen tælles den også
+            // som ebende ud, uanset hvor fladt temperaturen ligger.
+            boolean burningOut = lastUp > 0 && now - lastUp < MAX_MINUTES * 60L
+                    && (trend * 60.0 < -0.5 || current - threshold < 8);
 
             out.put("now", round(current, 1));
             out.put("trend", round(trend * 60.0, 1));
