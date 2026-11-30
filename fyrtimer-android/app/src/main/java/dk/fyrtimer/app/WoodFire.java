@@ -266,8 +266,26 @@ final class WoodFire {
             // Paafyldninger undervejs findes som et spring op i temperaturen -
             // ikke som en ny top. Springet skal vaere stoerre end svingningerne,
             // saa en almindelig pumpecyklus ikke bliver laest som braende.
-            long fillAt = lastFill(historyTimes, historyValues,
-                    WoodModel.fillRate(burns), swing(times, values));
+            double fillRateNow = WoodModel.fillRate(burns);
+            double swingFill = swing(times, values);
+            long fillAt = lastFill(historyTimes, historyValues, fillRateNow, swingFill);
+            // Hvor stort springet var ved den fundne påfyldning, og hvor stort
+            // det skulle være. Står de to tal i loggen, kan en rigtig påfyldning
+            // kendes fra et almindeligt sving i fyret.
+            double fillRise = Double.NaN;
+            if (fillAt > 0) {
+                for (int i = 0; i < historyTimes.size(); i++) {
+                    if (historyTimes.get(i) == fillAt) {
+                        double fillLow = historyValues.get(i);
+                        for (int j = i - 1; j >= 0
+                                && historyTimes.get(i) - historyTimes.get(j) <= 20 * 60L; j--) {
+                            fillLow = Math.min(fillLow, historyValues.get(j));
+                        }
+                        fillRise = historyValues.get(i) - fillLow;
+                        break;
+                    }
+                }
+            }
             long burnStart = lastUp;
             if (burnStart <= 0) {
                 burnStart = fillAt;
@@ -549,6 +567,10 @@ final class WoodFire {
             out.put("draws", draws);
             out.put("burn_start", burnStart);
             out.put("fill_at", lastFillAt);
+            if (!Double.isNaN(fillRise)) {
+                out.put("fill_rise", round(fillRise, 1));
+                out.put("fill_jump", round(fillJump(fillRateNow, swingFill), 1));
+            }
             if (!Double.isNaN(rise)) {
                 out.put("rise", round(rise, 1));
             }
@@ -766,12 +788,7 @@ final class WoodFire {
      */
     private static int lastRiseBetween(List<Long> times, List<Double> values,
             int from, int to, double fillRate, double swing) {
-        // Hvor stort springet skal være, læres af tidligere påfyldninger.
-        double jump = Double.isNaN(fillRate)
-                ? 10.0 : Math.max(6.0, Math.min(20.0, fillRate * 12.0));
-        if (!Double.isNaN(swing) && swing > 0) {
-            jump = Math.min(40.0, Math.max(jump, 1.5 * swing));
-        }
+        double jump = fillJump(fillRate, swing);
         for (int i = Math.min(to, values.size() - 1); i > from; i--) {
             double low = values.get(i);
             for (int j = i - 1; j >= from && times.get(i) - times.get(j) <= 20 * 60L; j--) {
@@ -782,6 +799,22 @@ final class WoodFire {
             }
         }
         return -1;
+    }
+
+    /**
+     * Hvor stort et spring skal være for at tælle som påfyldning. Et brændefyr
+     * svinger selv et par grader, når pumpen kører, og med en grænse på 6 K blev
+     * et almindeligt sving midt i en rolig fyring læst som påfyldning - så
+     * flyttede nedtællingen sig med flere timer. Grænsen skal derfor ligge
+     * klart over fyrets egen bølge.
+     */
+    private static double fillJump(double fillRate, double swing) {
+        double jump = Double.isNaN(fillRate)
+                ? 10.0 : Math.max(8.0, Math.min(20.0, fillRate * 12.0));
+        if (!Double.isNaN(swing) && swing > 0) {
+            jump = Math.min(40.0, Math.max(jump, 3.5 * swing));
+        }
+        return jump;
     }
 
     /** Sorterer to lister efter tid, så historikken altid er i rækkefølge. */
