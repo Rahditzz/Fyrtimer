@@ -935,6 +935,9 @@ function woodText(est) {
   if (reason === "unknown") {
     return "Brændet brænder stadig — temperaturen holder sig oppe, og fyret har brændt længere, end appen har målt en optænding til at vare. Tiden kan regnes ud, når temperaturen begynder at falde.";
   }
+  if (reason === "unstable") {
+    return "Buddet venter — temperaturfaldet er for kort til at kunne stoles på endnu, for det kan være pumpen, der lige har taget varme.";
+  }
   if (reason === "below") {
     return "Temperaturen er allerede under grænsen på " + (est.threshold || "–") + " °C.";
   }

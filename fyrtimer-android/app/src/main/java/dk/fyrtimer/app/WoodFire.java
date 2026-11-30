@@ -85,13 +85,22 @@ final class WoodFire {
             // Uden vejr regnes der på den målte hældning alene.
         }
 
+        JSONObject previous = TimerStore.woodEstimateJson(context);
+        // Flere tjek kan falde i samme sekund, fx naar appen og baggrunden
+        // spoerger samtidig. Foer regnede hvert af dem et nyt bud, saa tallet
+        // sprang, selv om fyret stod stille. Der regnes derfor hoejst én gang i
+        // minuttet; maalingen gemmes stadig hver gang.
+        long made = previous.optLong("updated", 0L);
+        if (made > 0 && now - made < 55
+                && previous.optInt("threshold", -1) == TimerStore.woodEmptyTemp(context)) {
+            return previous;
+        }
         JSONObject estimate = estimate(context, samples, weather, effectKw, boilerTemp);
         try {
             estimate.put("updated", now);
         } catch (JSONException ignored) {
             // Kan ikke ske med disse typer.
         }
-        JSONObject previous = TimerStore.woodEstimateJson(context);
         TimerStore.setWoodEstimate(context, estimate.toString());
         logTransition(context, previous, estimate, boilerTemp, effectKw, weather);
         if (TimerStore.woodNotifyOn(context)) {
@@ -317,7 +326,9 @@ final class WoodFire {
             // når den udjævnede kurve faktisk falder: ellers bliver et almindeligt
             // pumpesving læst som et fald, og både buddet og den lærte
             // varmetabskoefficient bliver alt for store.
-            boolean falling = trend * 60.0 <= -1.0;
+            // Et svagt fald er ogsaa et fald: holder fyret temperaturen og kun
+            // synker en halv grad i timen, kan fremskrivningen stadig sige noget.
+            boolean falling = trend * 60.0 <= -0.3;
             double measured = Double.NaN;
             if (raw != null && falling) {
                 double coefficient = hasWeather
@@ -353,11 +364,12 @@ final class WoodFire {
             // varede - det er den tid, der faktisk er brænde til.
             double minutes;
             boolean provisional = false;
+            // Hvor længe temperaturen har været på vej ned fra den nyeste top.
+            double decline = (now - peakAt(times, values)) / 60.0;
             if (!Double.isNaN(measured) && !Double.isNaN(byDuration)) {
                 // Lige efter toppen tælles der ned fra varigheden; jo længere
                 // faldet har varet, jo mere vægter fremskrivningen. Så springer
                 // tallet ikke, når faldet begynder.
-                double decline = (now - peakAt(times, values)) / 60.0;
                 double share = Math.max(0, Math.min(1, (decline - 15) / 45.0));
                 minutes = byDuration * (1 - share) + measured * share;
             } else if (!Double.isNaN(measured)) {
@@ -390,6 +402,13 @@ final class WoodFire {
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
+            }
+            // Uden en maalt optaending at taelle ned fra, er et kort bud let et
+            // pumpesving, der allerede er ved at rejse sig igen - og saa holder
+            // braendet i timer endnu. Et kort bud skal derfor foerst staa, naar
+            // faldet har holdt ved i en halv time.
+            if (!learned && minutes < 45 && decline < 30) {
+                return reason(out, "unstable");
             }
             // Flere varmtvandsaftapninger end sædvanligt forkorter optændingen,
             // så længe den lærte model ikke selv tager dem med.

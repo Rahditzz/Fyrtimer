@@ -128,7 +128,11 @@ langt en optænding typisk er nået, når temperaturen står et bestemt sted. De
 bruges kun, hvis den er bedre end den simple vægtning på de optændinger, den ikke selv har
 set. Tom-temperaturen er stadig den, du selv sætter. Er der
 endnu ikke målt en hel optænding, tælles der ned fra tre timer, så længe fyret ikke har
-brændt længere end det; derefter bruges medianen af de målte varigheder. Et foreløbigt bud kaldes aldrig »sikkert«, og det gør et tal, der
+brændt længere end det; derefter bruges medianen af de målte varigheder. Et kort bud — under
+45 minutter — vises først, når faldet i temperaturen har holdt ved i en halv time, så en
+pumpesvingning ikke bliver til »20 minutter tilbage« midt i en fyring, der varer timer endnu.
+Fremskrivningen bruges også ved et svagt fald (fra 0,3 °C i timen), og der regnes højst et nyt
+bud i minuttet, så samtidige tjek ikke får tallet til at springe. Et foreløbigt bud kaldes aldrig »sikkert«, og det gør et tal, der
 springer mere end 20 % fra tjek til tjek, heller ikke. Under *Status* vises tiden i timer og minutter,
 klokkeslættet og hvornår den sidst blev opdateret. Der regnes frem til den temperatur, hvor **du** regner
 brændefyret for tomt; den sætter du selv under *Brændefyr* (standard 60 °C).
