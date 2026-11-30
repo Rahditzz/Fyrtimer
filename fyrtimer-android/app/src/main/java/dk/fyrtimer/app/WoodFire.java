@@ -221,10 +221,16 @@ final class WoodFire {
             }
             JSONArray forecast = weather == null ? null : weather.optJSONArray("fc");
 
+            // Toppen findes paa den udjævnede kurve. Den raa kurve laver en ny
+            // lille top for hver pumpesving, og saa flyttede baade faldets
+            // laengde og hældningen sig fra tjek til tjek.
+            int topIndex = peakIndex(smooth);
+            // Hvor længe temperaturen har været på vej ned fra den nyeste top.
+            double decline = (now - times.get(topIndex)) / 60.0;
             // Haeldningen fittes paa de raa maalinger fra den nyeste top og frem,
             // saa svingningerne ikke traekker den, og varmetabet korrigeres for
             // hvor meget kedlen er varmere end udeluften og for vinden.
-            double[] raw = rawTrend(times, values);
+            double[] raw = rawTrend(times, values, topIndex);
             double factor = windFactor(wind);
             boolean hasWeather = !Double.isNaN(outdoor) && !Double.isNaN(wind);
 
@@ -364,13 +370,23 @@ final class WoodFire {
             // varede - det er den tid, der faktisk er brænde til.
             double minutes;
             boolean provisional = false;
-            // Hvor længe temperaturen har været på vej ned fra den nyeste top.
-            double decline = (now - peakAt(times, values)) / 60.0;
+            JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
             if (!Double.isNaN(measured) && !Double.isNaN(byDuration)) {
                 // Lige efter toppen tælles der ned fra varigheden; jo længere
-                // faldet har varet, jo mere vægter fremskrivningen. Så springer
-                // tallet ikke, når faldet begynder.
-                double share = Math.max(0, Math.min(1, (decline - 15) / 45.0));
+                // faldet har varet, jo mere vægter fremskrivningen. Vægten må
+                // kun flytte sig lidt ad gangen: skiftede den fra tjek til tjek,
+                // sprang buddet ca. 70 minutter, hver gang pumpen lavede en ny
+                // lille top.
+                double target = Math.max(0, Math.min(1, (decline - 15) / 45.0));
+                double share = target;
+                double before = previousEstimate.optDouble("share", Double.NaN);
+                if (!Double.isNaN(before)
+                        && previousEstimate.optLong("burn_start", -1L) == burnStart) {
+                    share = before + Math.max(-0.2, Math.min(0.2, target - before));
+                }
+                // Gemmes med, saa vægten kan fortsætte fra den ved næste tjek.
+                out.put("share", round(share, 2));
+                out.put("burn_start", burnStart);
                 minutes = byDuration * (1 - share) + measured * share;
             } else if (!Double.isNaN(measured)) {
                 minutes = measured;
@@ -471,8 +487,7 @@ final class WoodFire {
             }
             // Springer tallet fra tjek til tjek, er det ikke sikkert, uanset hvor
             // lang historikken er.
-            double previousMin = TimerStore.woodEstimateJson(context)
-                    .optDouble("min", Double.NaN);
+            double previousMin = previousEstimate.optDouble("min", Double.NaN);
             if ("sikkert".equals(conf) && !Double.isNaN(previousMin) && previousMin > 0
                     && Math.abs(minutes - previousMin) > Math.max(15, 0.2 * previousMin)) {
                 conf = "forel\u00f8bigt";
@@ -900,15 +915,15 @@ final class WoodFire {
         return sum / count;
     }
 
-    /** Tidspunktet for den nyeste top i de rå målinger. */
-    private static long peakAt(List<Long> times, List<Double> values) {
+    /** Indeks for den nyeste top i en kurve. */
+    private static int peakIndex(double[] values) {
         int peak = 0;
-        for (int i = 1; i < values.size(); i++) {
-            if (values.get(i) >= values.get(peak)) {
+        for (int i = 1; i < values.length; i++) {
+            if (values[i] >= values[peak]) {
                 peak = i;
             }
         }
-        return times.get(peak);
+        return peak;
     }
 
     /** Hældning i °C pr. time mellem to tidspunkter. */
@@ -949,15 +964,10 @@ final class WoodFire {
      * Hældning (°C pr. minut) og middeltemperatur ud fra de rå målinger, fra
      * den nyeste top og frem. Så tæller en optænding midt i historikken ikke
      * med i faldet, og svingningerne udligner hinanden over hele forløbet.
+     * Toppen er den udjævnede kurves, så et pumpesving ikke flytter fittet.
      * Returnerer null, hvis der ikke er mindst et kvarter efter toppen.
      */
-    private static double[] rawTrend(List<Long> times, List<Double> values) {
-        int peak = 0;
-        for (int i = 1; i < values.size(); i++) {
-            if (values.get(i) >= values.get(peak)) {
-                peak = i;
-            }
-        }
+    private static double[] rawTrend(List<Long> times, List<Double> values, int peak) {
         int count = values.size() - peak;
         if (count < 4 || times.get(times.size() - 1) - times.get(peak) < 12 * 60L) {
             return null;

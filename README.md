@@ -107,15 +107,17 @@ nyeste optændinger vejer tungest, og hver optænding gemmes med top, stigning f
 påfyldningen, vejr, fald i den første time og antal varmtvandsaftapninger. En ny optænding
 vejes efter, hvor meget den ligner de tidligere, så et halvt fyld og en kold, blæsende dag
 får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, men bruges kun,
-når den udjævnede kurve falder med mindst 1 grad i timen — ellers ville et pumpesving blive
+når den udjævnede kurve falder med mindst 0,3 grad i timen — ellers ville et pumpesving blive
 læst som et fald og give et alt for kort bud. Falder temperaturen hurtigere end ved de
 tidligere optændinger sættes tiden ned. Små udsving bruges
 ikke som tegn på, at brændet er brugt: et fyr, der lige er fyldt op, brænder også jævnt, og
 det gav falske "snart brugt"-beskeder. Tiden kommer i stedet fra fremskrivningen og fra
 forløbskurven, som er lært af målte optændinger. Et ekstra
 varmtvandsforbrug forkorter optændingen, og både den første og den sidste time måles
-temperaturen hvert minut. Fremskrivningen og nedtællingen blandes blødt, så tallet ikke
-springer, når faldet begynder, og mens faldet varer, bruges en kortere udjævning. Efter 15
+temperaturen hvert minut. Fremskrivningen og nedtællingen blandes blødt, og vægten mellem
+dem må kun flytte sig lidt ad gangen, så tallet ikke springer, når faldet begynder; toppen,
+faldet måles fra, findes på den udjævnede kurve, så pumpens små toppe ikke flytter det. Mens
+faldet varer, bruges en kortere udjævning. Efter 15
 optændinger skifter vægtningen til en lille lært model, hvor faldet i den første time indgår
 som en egenskab. Appen gemmer også det bud, den gav ved hver optænding: spændet kalibreres
 efter de faktiske fejl, og der vises, hvor mange af de seneste bud der ramte inden for 20
