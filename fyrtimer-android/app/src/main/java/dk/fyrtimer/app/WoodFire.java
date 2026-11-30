@@ -584,6 +584,36 @@ final class WoodFire {
             out.put("draws", draws);
             out.put("burn_start", burnStart);
             out.put("fill_at", lastFillAt);
+            // De to tal, der ellers kun kan gaettes: hvor meget skaevheden
+            // flytter buddet, og hvor hurtigt fyret koles. Uden dem kan et
+            // skaevt bud ikke forklares ud fra loggen alene.
+            out.put("bias", round(TimerStore.woodBias(context), 2));
+            double cooling = TimerStore.woodCooling(context);
+            if (!Double.isNaN(cooling)) {
+                out.put("cooling", cooling);
+            }
+            // Hvad fremskrivningen regner med af vejr hen over natten. Et bud,
+            // der flytter sig uden at fyret gor det, skyldes ofte prognosen.
+            if (forecast != null) {
+                double fcLow = Double.NaN;
+                double fcHigh = Double.NaN;
+                for (int i = 0; i < forecast.length(); i++) {
+                    JSONArray point = forecast.optJSONArray(i);
+                    if (point == null || point.length() < 3) {
+                        continue;
+                    }
+                    double temp = point.optDouble(1, Double.NaN);
+                    if (Double.isNaN(temp)) {
+                        continue;
+                    }
+                    fcLow = Double.isNaN(fcLow) ? temp : Math.min(fcLow, temp);
+                    fcHigh = Double.isNaN(fcHigh) ? temp : Math.max(fcHigh, temp);
+                }
+                if (!Double.isNaN(fcLow)) {
+                    out.put("fc_low", round(fcLow, 1));
+                    out.put("fc_high", round(fcHigh, 1));
+                }
+            }
             if (!Double.isNaN(fillRise)) {
                 out.put("fill_rise", round(fillRise, 1));
                 out.put("fill_jump", round(fillJump(fillRateNow, swingFill, fillRange), 1));
