@@ -71,7 +71,21 @@ final class WoodFire {
      */
     static synchronized JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
             double effectKw, double dhwTemp) {
+        return sample(context, boilerTemp, allowNetwork, effectKw, dhwTemp, "", null, null, null);
+    }
+
+    /**
+     * Samme, men med fyrets egen tilstand og pilleforbruget med. De skrives kun
+     * i loggen endnu - afgørelsen af, hvem der varmer, er uændret, så dagens
+     * målinger kan sammenlignes med de foregående.
+     */
+    static synchronized JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
+            double effectKw, double dhwTemp, String state, Double pct, Double hopper,
+            Double hopper24) {
         long now = System.currentTimeMillis() / 1000L;
+        double pctValue = pct == null ? Double.NaN : pct;
+        double hopperValue = hopper == null ? Double.NaN : hopper;
+        double hopper24Value = hopper24 == null ? Double.NaN : hopper24;
         if (!Double.isNaN(dhwTemp)) {
             double previous = TimerStore.woodDhwLast(context);
             if (!Double.isNaN(previous) && dhwTemp < previous - 2) {
@@ -108,7 +122,8 @@ final class WoodFire {
                 && previous.optInt("threshold", -1) == TimerStore.woodEmptyTemp(context)) {
             return previous;
         }
-        JSONObject estimate = estimate(context, samples, weather, effectKw, boilerTemp);
+        JSONObject estimate = estimate(context, samples, weather, effectKw, boilerTemp, state,
+                pctValue, hopperValue, hopper24Value);
         // Et tjek uden bud maa ikke smide den laaste laengde og paafyldningen
         // vaek - saa ville det samme paafyld blive talt med igen ved næste tjek.
         keepState(previous, estimate);
@@ -118,7 +133,8 @@ final class WoodFire {
             // Kan ikke ske med disse typer.
         }
         TimerStore.setWoodEstimate(context, estimate.toString());
-        logTransition(context, previous, estimate, boilerTemp, effectKw, weather);
+        logTransition(context, previous, estimate, boilerTemp, effectKw, weather, state,
+                pctValue, hopperValue);
         if (TimerStore.woodNotifyOn(context)) {
             maybeNotify(context, estimate, boilerTemp);
         }
@@ -126,7 +142,8 @@ final class WoodFire {
     }
 
     private static JSONObject estimate(Context context, Samples samples, JSONObject weather,
-            double effectKw, double boilerTemp) {
+            double effectKw, double boilerTemp, String state, double pct, double hopper,
+            double hopper24) {
         JSONObject out = new JSONObject();
         int threshold = TimerStore.woodEmptyTemp(context);
         long now = System.currentTimeMillis() / 1000L;
@@ -190,6 +207,20 @@ final class WoodFire {
             out.put("samples", times.size());
             if (!Double.isNaN(effectKw)) {
                 out.put("kw", round(effectKw, 1));
+            }
+            // Pillefyrets egen tilstand og forbrug. De afgør endnu ikke noget,
+            // men uden dem kan et bud ikke forklares ud fra, hvem der varmede.
+            if (state != null && !state.isEmpty()) {
+                out.put("state", state);
+            }
+            if (!Double.isNaN(pct)) {
+                out.put("pct", Math.round(pct));
+            }
+            if (!Double.isNaN(hopper)) {
+                out.put("hopper", round(hopper, 1));
+            }
+            if (!Double.isNaN(hopper24)) {
+                out.put("hopper24", round(hopper24, 1));
             }
 
             // Pillefyret melder sin effekt i kW. Står den på 0, er det brændet,
@@ -1545,7 +1576,8 @@ final class WoodFire {
      * vigtige linjer i gentagelser.
      */
     private static void logTransition(Context context, JSONObject previous, JSONObject estimate,
-            double boilerTemp, double effectKw, JSONObject weather) {
+            double boilerTemp, double effectKw, JSONObject weather, String state, double pct,
+            double hopper) {
         String was = previous.optString("reason", previous.optBoolean("ok", false) ? "ok" : "tom");
         String now = estimate.optString("reason", estimate.optBoolean("ok", false) ? "ok" : "tom");
         boolean wasProv = previous.optBoolean("prov", false);
@@ -1558,6 +1590,9 @@ final class WoodFire {
                 + ";prov=" + (nowProv ? 1 : 0)
                 + ";temp=" + Math.round(boilerTemp)
                 + ";kw=" + (Double.isNaN(effectKw) ? "?" : Math.round(effectKw))
+                + ";state=" + (state == null || state.isEmpty() ? "?" : state)
+                + ";pct=" + (Double.isNaN(pct) ? "?" : Math.round(pct))
+                + ";hopper=" + (Double.isNaN(hopper) ? "?" : round(hopper, 1))
                 + ";vejr=" + (weather != null));
     }
 

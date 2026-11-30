@@ -586,7 +586,11 @@ public class MainActivity extends Activity {
                         }
                         WoodFire.sample(this, boilerTemp, false,
                                 effectKw == null ? Double.NaN : effectKw,
-                                dhwTemp == null ? Double.NaN : dhwTemp);
+                                dhwTemp == null ? Double.NaN : dhwTemp,
+                                controller.optString("state_code", ""),
+                                number(controller, "output_pct"),
+                                number(controller, "hopper"),
+                                number(controller, "hopper_consumption_24h"));
                     }
                 }
                 // Beskeden med kedeltemperaturen faar samme friske vaerdi.
