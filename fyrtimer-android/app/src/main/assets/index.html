@@ -82,6 +82,7 @@
     border: 1px solid rgba(255, 255, 255, .3); border-radius: 7px;
   }
 
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .chart-wrap { position: relative; margin-top: 12px; touch-action: pan-y; }
   /* Samme stil som StokerClouds eget tooltip: lys boks med tynd kant. */
   .chart-tip {
@@ -425,14 +426,17 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
   <!-- Grafer -->
   <details class="card" data-card="grafer">
     <summary>Grafer</summary>
-    <label for="chartHours" class="hint" style="margin:0 0 6px">Historik</label>
+    <div class="chart-head">
+      <label for="chartHours" class="hint" style="margin:0">Historik</label>
+      <button class="btn small ghost" id="chartRefresh" type="button">Opdater</button>
+    </div>
     <select id="chartHours">
       <option value="1">1 time</option>
       <option value="3">3 timer</option>
       <option value="6">6 timer</option>
       <option value="12">12 timer</option>
-      <option value="24" selected>24 timer</option>
-      <option value="48">48 timer</option>
+              <option value="24">24 timer</option>
+        <option value="48" selected>48 timer</option>
     </select>
     <div class="chart-wrap" id="chartWrap">
       <canvas id="chartCanvas" height="170" style="width:100%;height:170px"></canvas>
@@ -2384,6 +2388,21 @@ $("controllerType").addEventListener("change", async () => {
 
 $("chartHours").addEventListener("change", () => {
   loadCharts(Number($("chartHours").value) || 24);
+});
+
+/* Henter grafen og estimatet igen, naar tallene ser ud til at hænge. */
+$("chartRefresh").addEventListener("click", async () => {
+  const button = $("chartRefresh");
+  if (button.disabled) return;
+  button.disabled = true;
+  button.textContent = "Henter…";
+  try {
+    await loadCharts(Number($("chartHours").value) || 24);
+    await refresh();
+  } finally {
+    button.disabled = false;
+    button.textContent = "Opdater";
+  }
 });
 
 const chartCanvasEl = $("chartCanvas");

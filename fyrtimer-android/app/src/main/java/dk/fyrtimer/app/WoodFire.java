@@ -244,19 +244,6 @@ final class WoodFire {
             }
             JSONArray forecast = weather == null ? null : weather.optJSONArray("fc");
 
-            // Toppen findes paa den udjævnede kurve. Den raa kurve laver en ny
-            // lille top for hver pumpesving, og saa flyttede baade faldets
-            // laengde og hældningen sig fra tjek til tjek.
-            int topIndex = peakIndex(smooth);
-            // Hvor længe temperaturen har været på vej ned fra den nyeste top.
-            double decline = (now - times.get(topIndex)) / 60.0;
-            // Haeldningen fittes paa de raa maalinger fra den nyeste top og frem,
-            // saa svingningerne ikke traekker den, og varmetabet korrigeres for
-            // hvor meget kedlen er varmere end udeluften og for vinden.
-            double[] raw = rawTrend(times, values, topIndex);
-            double factor = windFactor(wind);
-            boolean hasWeather = !Double.isNaN(outdoor) && !Double.isNaN(wind);
-
             // Hvor lang tid siden er det, der blev fyldt på? Det er sidste
             // gang, temperaturen krydsede op over tom-temperaturen, og det er
             // det bedste holdepunkt: et brændefyr holder temperaturen oppe,
@@ -298,6 +285,22 @@ final class WoodFire {
             if (burnStart <= 0) {
                 burnStart = fillAt;
             }
+            // Toppen findes paa den udjævnede kurve, men kun inden for den fyring,
+            // der er i gang. Foer blev der ledt i hele historikken, og saa var
+            // "den nyeste top" den foregaaende fyrings top, som kunne vaere
+            // flere timer gammel: et fald paa faa minutter blev regnet som
+            // mange timers fald, fremskrivningen fik al vaegten med det samme,
+            // og et fyr, der lige var taendt, fik et bud paa 25 minutter, mens
+            // det var ved at varme op (log 30/11 kl. 20:45: proj=25, by=927).
+            int topIndex = peakIndex(smooth, times, burnStart);
+            // Hvor længe temperaturen har været på vej ned fra den nyeste top.
+            double decline = (now - times.get(topIndex)) / 60.0;
+            // Haeldningen fittes paa de raa maalinger fra den nyeste top og frem,
+            // saa svingningerne ikke trækker den, og varmetabet korrigeres for
+            // hvor meget kedlen er varmere end udeluften og for vinden.
+            double[] raw = rawTrend(times, values, topIndex);
+            double factor = windFactor(wind);
+            boolean hasWeather = !Double.isNaN(outdoor) && !Double.isNaN(wind);
             double peakNow = 0;
             double beforeFill = Double.NaN;
             if (burnStart > 0) {
@@ -564,6 +567,12 @@ final class WoodFire {
 
             long span = times.get(times.size() - 1) - times.get(0);
             out.put("ok", true);
+            // Et lige så vigtigt tal som buddet: hvor længe faldet har varet.
+            // Et langt, ens fald er det bedste bevis for, at brændet slipper op.
+            out.put("decline", Math.round(decline));
+            if (burningOut && decline >= 45 && current - threshold <= 12) {
+                out.put("empty", 1);
+            }
             out.put("min", Math.round(minutes));
             out.put("clock", now + Math.round(minutes) * 60L);
             // Tallene bag buddet skrives med, så et skævt estimat kan forklares
@@ -883,6 +892,7 @@ final class WoodFire {
         double[] smoothed = smooth(times, values, SMOOTH_MINUTES);
         double fillRate = WoodModel.fillRate(known);
         double swingNow = swing(times, values);
+        int flat = 0;
         for (int i = 1; i < values.size(); i++) {
             if (!(smoothed[i] > threshold + 1 && smoothed[i - 1] <= threshold + 1)) {
                 continue;
@@ -896,7 +906,15 @@ final class WoodFire {
                 }
             }
             if (down < 0) {
-                continue;
+                // Et fyr, der ebber ud, flader ud over tom-graensen og krydser
+                // den maaske aldrig. Saa blev en hel nat aldrig laert. Ligger
+                // det stille taet paa graensen efter et fald, slutter fyringen
+                // der, hvor faldet stoppede.
+                down = flatEnd(smoothed, times, i, threshold);
+                if (down < 0) {
+                    continue;
+                }
+                flat = 1;
             }
             int begin = i;
             int minutes = (int) Math.round((times.get(down) - start) / 60.0);
@@ -910,7 +928,6 @@ final class WoodFire {
                     begin = fill;
                     start = times.get(fill);
                     minutes = (int) Math.round((times.get(down) - start) / 60.0);
-                    Diag.log(context, "optaending;delt;min=" + minutes);
                 }
             }
             if (minutes < 30 || minutes > MAX_LEARN_MINUTES
@@ -939,7 +956,8 @@ final class WoodFire {
                     + ";top=" + Math.round(burn.peak)
                     + ";stigning=" + Math.round(burn.rise)
                     + ";fald1t=" + Math.round(burn.drift)
-                    + ";aftapninger=" + burn.draws);
+                    + ";aftapninger=" + burn.draws
+                    + ";flad=" + flat);
         }
         if (added > 0) {
             // Et fast sted i loggen at se, om historikken vokser, saa det ikke
@@ -1303,6 +1321,71 @@ final class WoodFire {
             }
         }
         return peak;
+    }
+
+    /**
+     * Toppen inden for den fyring, der er i gang - altså den højeste måling
+     * efter et givet tidspunkt. Er der ingen målinger efter det, bruges hele
+     * serien.
+     */
+    private static int peakIndex(double[] values, List<Long> times, long from) {
+        int count = Math.min(values.length, times.size());
+        if (count == 0) {
+            return 0;
+        }
+        int first = 0;
+        if (from > 0) {
+            for (int i = 0; i < count; i++) {
+                if (times.get(i) >= from) {
+                    first = i;
+                    break;
+                }
+            }
+        }
+        int peak = first;
+        for (int i = first + 1; i < count; i++) {
+            if (values[i] >= values[peak]) {
+                peak = i;
+            }
+        }
+        return peak;
+    }
+
+    /**
+     * Indeks for det sted, hvor et fald stoppede tæt på tom-grænsen - altså
+     * der, hvor brændet slap op, selv om temperaturen aldrig kom under
+     * grænsen. -1 hvis det stadig falder, eller stadig er for højt oppe.
+     */
+    private static int flatEnd(double[] smoothed, List<Long> times, int up, int threshold) {
+        int last = smoothed.length - 1;
+        if (last <= up || smoothed[last] > threshold + 8) {
+            return -1;
+        }
+        int back = last;
+        while (back > up && times.get(last) - times.get(back) < 45 * 60L) {
+            back--;
+        }
+        if (times.get(last) - times.get(back) < 45 * 60L
+                || times.get(back) - times.get(up) < 60 * 60L) {
+            return -1;
+        }
+        double high = Double.NEGATIVE_INFINITY;
+        double low = Double.POSITIVE_INFINITY;
+        for (int i = back; i <= last; i++) {
+            high = Math.max(high, smoothed[i]);
+            low = Math.min(low, smoothed[i]);
+        }
+        // Skal have ligget stille i 45 minutter...
+        if (high - low > 2.0) {
+            return -1;
+        }
+        // ...og der skal have været et fald før det. Ellers er det en pause
+        // midt i en fyring, hvor der stadig er brænde tilbage.
+        double before = Double.NEGATIVE_INFINITY;
+        for (int i = up; i <= back; i++) {
+            before = Math.max(before, smoothed[i]);
+        }
+        return before >= high + 5 ? back : -1;
     }
 
     /** Hældning i °C pr. time mellem to tidspunkter. */
