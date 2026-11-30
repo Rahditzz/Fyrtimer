@@ -268,6 +268,14 @@ final class WoodFire {
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
             double byDuration = !Double.isNaN(burnMinutes) && !Double.isNaN(elapsed)
                     ? Math.max(1, burnMinutes - elapsed) : Double.NaN;
+            // Er der fyldt på undervejs, brænder fyret længere end de målte
+            // optændinger — så er varigheden allerede brugt op, og der kan ikke
+            // tælles ned fra den. Så må fremskrivningen svare, og ellers står
+            // den sædvanlige længde som foreløbigt bud i stedet for "1 min".
+            if (!Double.isNaN(elapsed) && !Double.isNaN(burnMinutes)
+                    && elapsed > burnMinutes) {
+                byDuration = Double.NaN;
+            }
             if (!Double.isNaN(byDuration) && !learned) {
                 // Indtil den lærte model selv tager faldet med som en egenskab,
                 // rettes der efter det: hurtigere fald, hurtigere brugt brænde.

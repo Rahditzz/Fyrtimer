@@ -96,7 +96,10 @@ holder det temperaturen oppe, så der tælles også ned fra, hvor længe de sene
 varede: fra den udjævnede temperatur krydsede op over tom-grænsen, til den var under den
 igen. Optændingen findes på den udjævnede kurve, for et brændefyr svinger op og ned, mens
 der er ild i det: hver top er **ikke** en ny optænding, og en påfyldning midt i ilden
-starter ikke tiden forfra. Er
+starter ikke tiden forfra. Er fyret fyldt op, mens der stadig var brænde, brænder det
+længere end de målte optændinger — så tælles der ikke ned fra varigheden (den er allerede
+brugt op), men fremskrivningen svarer, og ellers står den sædvanlige længde som
+foreløbigt bud. Er
 temperaturen begyndt at falde, bruges den fremskrevne tid i stedet, hvis den er kortere.
 Varigheden gemmes for de fem seneste optændinger, så der også er et estimat, lige når der er
 fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. De
