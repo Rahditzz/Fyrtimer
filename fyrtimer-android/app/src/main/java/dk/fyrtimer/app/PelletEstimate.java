@@ -67,6 +67,12 @@ final class PelletEstimate {
             if (!Double.isNaN(kw)) {
                 out.put("kw", round(kw, 1));
             }
+            // Brænder brændefyret, er det ikke pillefyret, der er på vej. Så
+            // skjules pillefyrstiden, indtil brændet er brændt ud og
+            // temperaturen igen falder mod grænsen.
+            if (woodBurning(context, now)) {
+                return store(context, reason(out, "wood"));
+            }
             double setpoint = number(controller, "boiler_temp_wanted");
             double diff = diffUnder(context, controller);
             if (Double.isNaN(setpoint) || Double.isNaN(diff)) {
@@ -149,6 +155,23 @@ final class PelletEstimate {
             // Kan ikke ske med disse typer.
         }
         return out;
+    }
+
+    /**
+     * Brænder brændefyret lige nu? Brændefyr-estimatet skriver "burn", når det
+     * har fundet en optænding, og gør det kun, mens det regner på et brændefyr.
+     * Et gammelt svar må ikke skjule pillefyrstiden, så det skal være friskt.
+     */
+    private static boolean woodBurning(Context context, long now) {
+        if (!TimerStore.woodOn(context)) {
+            return false;
+        }
+        JSONObject wood = TimerStore.woodEstimateJson(context);
+        long updated = wood.optLong("updated", 0L);
+        if (updated <= 0 || now - updated > 30 * 60L) {
+            return false;
+        }
+        return wood.has("burn") && !wood.isNull("burn");
     }
 
     /** Styringens "differens under", som den står lige nu. */

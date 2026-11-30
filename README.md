@@ -147,7 +147,9 @@ sidste time og regner ud, hvornår grænsen nås; brænder pillefyret allerede, 
 stedet, og estimatet vises også i kedeltemperaturbeskeden. Er der endnu ikke målinger
 nok, fremskrives tiden med fyrets eget varmetab (lært ved hver brændefyr-optænding) og
 udeluften, og buddet markeres som **foreløbigt**, så der altid står en tid — også lige
-når brændet er brændt ud.
+når brændet er brændt ud. Brænder brændefyret, vises pillefyrstiden slet ikke — den
+hører til, når det er pillefyret, der skal tage over, og dukker først op igen, når
+brændet er brændt ud og temperaturen falder mod grænsen.
 
 **Kedeltemperatur som besked** — appen viser fyrets aktuelle kedeltemperatur som en
 almindelig, stille besked i notifikationslisten. Temperaturen står først, med fyrets

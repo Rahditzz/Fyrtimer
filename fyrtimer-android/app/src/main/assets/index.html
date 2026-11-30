@@ -981,6 +981,8 @@ function renderWood(config) {
 
 function pelletText(est) {
   if (!est) return "";
+  // Brænder brændefyret, er der ingen pillefyrstid at vise.
+  if (est.reason === "wood") return "";
   if (est.ok) {
     const at = est.threshold === undefined ? ""
       : " (ved " + String(Number(est.threshold)).replace(".", ",") + " °C)";
