@@ -141,7 +141,11 @@ final class WoodFire {
             List<Long> historyTimes = new ArrayList<>();
             List<Double> historyValues = new ArrayList<>();
             samples.copyBetween(now - KEEP_SECONDS, now, historyTimes, historyValues);
-            long lastUp = lastUpCross(historyTimes, historyValues, threshold);
+            // Optændingen findes på den udjævnede historik. Et brændefyr svinger
+            // op og ned, mens der er ild i det, og på den rå kurve ville hver
+            // svingning se ud som en ny optænding.
+            double[] historySmooth = smooth(historyTimes, historyValues, SMOOTH_MINUTES);
+            long lastUp = lastUpCross(historyTimes, historySmooth, threshold);
             // Er ilden ved at gå ud, falder temperaturen, og udsvingene bliver
             // små. Det må ikke ligne et pillefyr, der har overtaget, så længe
             // der er en optænding, der er ved at ebbe ud.
@@ -222,8 +226,15 @@ final class WoodFire {
             // mens det brænder, og falder først, når brændet slipper op.
             learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind);
             List<WoodModel.Burn> burns = WoodModel.load(context);
-            long burnStart = Math.max(lastUp,
-                    lastFill(historyTimes, historyValues, WoodModel.fillRate(burns)));
+            // Brændet regnes fra optændingen, ikke fra hver påfyldning: en top,
+            // der bliver mindre, er ikke en ny optænding, men netop tegnet på,
+            // at brændet er ved at slippe op. Kun når der slet ikke er nogen
+            // krydsning i historikken, bruges en påfyldning som holdepunkt.
+            long burnStart = lastUp;
+            if (burnStart <= 0) {
+                burnStart = lastFill(historyTimes, historyValues,
+                        WoodModel.fillRate(burns), swing(times, values));
+            }
             double peakNow = 0;
             double beforeFill = Double.NaN;
             if (burnStart > 0) {
@@ -247,9 +258,11 @@ final class WoodFire {
             boolean learned = WoodModel.learned(burns);
             double burnMinutes = WoodModel.predict(burns, peakNow, rise, outdoor, wind,
                     driftNow, draws);
-            if (burnStart > 0 && !Double.isNaN(burnMinutes)
-                    && (now - burnStart) / 60.0 > burnMinutes + 120) {
-                // Krydsningen er for gammel til at være den optænding, der er i gang.
+            // Krydsningen må ikke smides væk, fordi den foreløbige længde er sat
+            // for lavt — et brændefyr kan brænde mange timer længere end det tal.
+            // Først når der er målte optændinger, kan en for gammel krydsning kendes.
+            if (burnStart > 0 && learned && !Double.isNaN(burnMinutes)
+                    && (now - burnStart) / 60.0 > burnMinutes * 1.5 + 60) {
                 burnStart = 0L;
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
@@ -266,7 +279,10 @@ final class WoodFire {
                 // Forløbskurven: hvor langt er en optænding typisk nået, når
                 // temperaturen står her? Den læres gennem hele optændingen.
                 if (burnStart > 0 && peakNow > threshold + 3) {
-                    double level = (current - threshold) / (peakNow - threshold);
+                    // Niveauet læses på den udjævnede kurve: det er toppene, der
+                    // bliver mindre, der viser, hvor meget brænde der er tilbage.
+                    double level = (smooth[smooth.length - 1] - threshold)
+                            / (peakNow - threshold);
                     double progress = WoodModel.progressAt(burns, level);
                     if (!Double.isNaN(progress) && progress > 0.05 && progress < 0.95) {
                         byDuration = (byDuration
@@ -288,11 +304,21 @@ final class WoodFire {
             // Bliver udsvingene markant mindre end tidligere i optændingen, er
             // ilden ved at gå ud, og så kan der ikke være lang tid tilbage.
             double cap = Double.NaN;
-            if (!rising && burnStart > 0) {
+            if (!rising && burnStart > 0 && peakNow > threshold + 3) {
+                // Toppene bliver mindre og mindre, efterhånden som brændet
+                // slipper op. Er udsvingene halveret i forhold til den første
+                // time, følger tiden tilbage af, hvor højt fyret stadig står i
+                // forhold til optændingens top — ikke af et fast tal, der
+                // springer frem og tilbage fra tjek til tjek.
                 double early = amplitudeBetween(historyTimes, historyValues, burnStart,
                         burnStart + 3600L);
-                if (early > 1.0 && amplitude > 0 && amplitude < 0.5 * early) {
-                    cap = 30;
+                double recent = amplitudeBetween(historyTimes, historyValues,
+                        now - 3600L, now);
+                double level = (smooth[smooth.length - 1] - threshold)
+                        / (peakNow - threshold);
+                if (early > 1.0 && recent >= 0 && recent < 0.5 * early
+                        && level > 0 && level < 1) {
+                    cap = Math.max(10, Math.min(60, 60 * level));
                 }
             }
             double measured = Double.NaN;
@@ -446,21 +472,34 @@ final class WoodFire {
         return out;
     }
 
-    /** Sidste gang temperaturen krydsede op over tom-temperaturen. */
-    private static long lastUpCross(List<Long> times, List<Double> values, int threshold) {
-        for (int i = values.size() - 1; i > 0; i--) {
-            if (values.get(i) > threshold + 5 && values.get(i - 1) <= threshold + 5) {
+    /**
+     * Sidste gang den udjævnede temperatur krydsede op over tom-grænsen — altså
+     * den optænding, der er i gang. Den rå kurve bruges ikke: et brændefyr
+     * svinger op og ned, mens det brænder, og hver svingning ville ellers blive
+     * læst som en ny optænding.
+     */
+    private static long lastUpCross(List<Long> times, double[] values, int threshold) {
+        for (int i = values.length - 1; i > 0; i--) {
+            if (values[i] > threshold + 1 && values[i - 1] <= threshold + 1) {
                 return times.get(i);
             }
         }
         return 0L;
     }
 
-    /** Sidste gang temperaturen steg hurtigt - det er der, der blev fyldt på. */
-    private static long lastFill(List<Long> times, List<Double> values, double fillRate) {
+    /**
+     * Sidste gang temperaturen steg hurtigt - det er der, der blev fyldt på.
+     * Et brændefyr svinger selv op igen, når pumpen har taget varme, så springet
+     * skal være større end svingningerne for at tælle som en påfyldning.
+     */
+    private static long lastFill(List<Long> times, List<Double> values, double fillRate,
+            double swing) {
         // Hvor stort springet skal være, læres af tidligere påfyldninger.
         double jump = Double.isNaN(fillRate)
                 ? 10.0 : Math.max(6.0, Math.min(20.0, fillRate * 12.0));
+        if (!Double.isNaN(swing) && swing > 0) {
+            jump = Math.min(40.0, Math.max(jump, 1.5 * swing));
+        }
         for (int i = values.size() - 1; i > 0; i--) {
             double low = values.get(i);
             for (int j = i - 1; j >= 0 && times.get(i) - times.get(j) <= 20 * 60L; j--) {
@@ -481,14 +520,17 @@ final class WoodFire {
     private static void learnHistory(Context context, List<Long> times, List<Double> values,
             int threshold, double outdoor, double wind) {
         List<WoodModel.Burn> known = WoodModel.load(context);
+        // Optænding og udbrændthed findes på den udjævnede kurve, så en enkelt
+        // svingning i et brændefyr ikke bliver lært som en ny optænding.
+        double[] smoothed = smooth(times, values, SMOOTH_MINUTES);
         for (int i = 1; i < values.size(); i++) {
-            if (!(values.get(i) > threshold + 5 && values.get(i - 1) <= threshold + 5)) {
+            if (!(smoothed[i] > threshold + 1 && smoothed[i - 1] <= threshold + 1)) {
                 continue;
             }
             long start = times.get(i);
             int down = -1;
             for (int j = i + 1; j < values.size(); j++) {
-                if (values.get(j) <= threshold && values.get(j - 1) > threshold) {
+                if (smoothed[j] <= threshold - 1 && smoothed[j - 1] > threshold - 1) {
                     down = j;
                     break;
                 }

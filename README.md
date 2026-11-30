@@ -93,7 +93,10 @@ glidende gennemsnit og en hældning fittet fra den nyeste top og frem. »Nu« er
 temperatur fra føleren, og punkter fra grafen, der ligger efter nu — fx fordi StokerClouds ur
 går foran — kasseres, så de hverken flytter »nu« eller hældningen. Mens fyret brænder,
 holder det temperaturen oppe, så der tælles også ned fra, hvor længe de seneste optændinger
-varede: fra temperaturen krydsede op over tom-grænsen, til den var under den igen. Er
+varede: fra den udjævnede temperatur krydsede op over tom-grænsen, til den var under den
+igen. Optændingen findes på den udjævnede kurve, for et brændefyr svinger op og ned, mens
+der er ild i det: hver top er **ikke** en ny optænding, og en påfyldning midt i ilden
+starter ikke tiden forfra. Er
 temperaturen begyndt at falde, bruges den fremskrevne tid i stedet, hvis den er kortere.
 Varigheden gemmes for de fem seneste optændinger, så der også er et estimat, lige når der er
 fyldt på, og temperaturen igen er på vej mod de 80 grader — også før faldet er begyndt. De
@@ -102,7 +105,9 @@ påfyldningen, vejr, fald i den første time og antal varmtvandsaftapninger. En 
 vejes efter, hvor meget den ligner de tidligere, så et halvt fyld og en kold, blæsende dag
 får deres eget bud. Fremskrivningen starter allerede et kvarter efter toppen, falder
 temperaturen hurtigere end ved de tidligere optændinger sættes tiden ned, og bliver udsvingene
-markant mindre end tidligere, sættes tiden til højst en halv time. Et ekstra
+markant mindre end tidligere, sættes tiden til højst en time — og kortere, jo lavere fyret
+står i forhold til optændingens top, så toppene, der bliver mindre og mindre, bliver brugt
+som tegn på, at brændet er ved at slippe op. Et ekstra
 varmtvandsforbrug forkorter optændingen, og både den første og den sidste time måles
 temperaturen hvert minut. Fremskrivningen og nedtællingen blandes blødt, så tallet ikke
 springer, når faldet begynder, og mens faldet varer, bruges en kortere udjævning. Efter 15
