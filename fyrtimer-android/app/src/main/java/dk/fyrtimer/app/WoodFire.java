@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
@@ -48,6 +49,14 @@ final class WoodFire {
      * første optænding fra påfyldning til udbrændt.
      */
     private static final int FIRST_BURN_MINUTES = 180;
+    /** Saa laenge de seneste bud huskes, og hvor ofte de skrives. */
+    private static final int HISTORY_KEEP_MINUTES = 60;
+    private static final long HISTORY_STEP_SECONDS = 240L;
+    /** Et bud er kun sikkert, hvis det har ligget stille i dette vindue. */
+    private static final int STEADY_WINDOW_MINUTES = 30;
+    private static final int STEADY_TOLERANCE_MINUTES = 15;
+    /** Saa taet paa tom-graensen skal fyret vaere, foer der advares. */
+    private static final double NOTIFY_MARGIN = 12;
 
     private WoodFire() {
     }
@@ -56,7 +65,7 @@ final class WoodFire {
      * Gemmer en måling og regner et nyt estimat. Pillefyrets effekt i kW
      * afgør, hvem der varmer: 0 kW betyder, at det er brændet.
      */
-    static JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
+    static synchronized JSONObject sample(Context context, double boilerTemp, boolean allowNetwork,
             double effectKw, double dhwTemp) {
         long now = System.currentTimeMillis() / 1000L;
         if (!Double.isNaN(dhwTemp)) {
@@ -272,22 +281,54 @@ final class WoodFire {
             boolean learned = WoodModel.learned(burns);
             double burnMinutes = WoodModel.predict(burns, peakNow, rise, outdoor, wind,
                     driftNow, draws);
+            JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
+            // Den forventede længde af optændingen låses, når den er begyndt.
+            // Før blev den regnet forfra ved hvert tjek, så tiden voksede, hver
+            // gang toppen blev højere - buddet gik fra 20 minutter til flere
+            // timer i samme fyring, uden at der var fyldt på. Låses den op igen,
+            // når toppen stiger mærkbart, er der fyldt på, og brændet brænder
+            // fra nu og en optænding frem.
+            double total = Double.NaN;
+            if (burnStart > 0 && !Double.isNaN(burnMinutes)) {
+                boolean sameBurn = previousEstimate.optLong("burn_start", -1L) == burnStart
+                        && previousEstimate.optInt("threshold", -1)
+                        == TimerStore.woodEmptyTemp(context);
+                double wasTotal = previousEstimate.optDouble("total", Double.NaN);
+                double wasPeak = previousEstimate.optDouble("peak", Double.NaN);
+                double wasElapsed = previousEstimate.optDouble("burn", Double.NaN);
+                boolean settled = sameBurn && !Double.isNaN(wasTotal)
+                        && !Double.isNaN(wasElapsed) && wasElapsed >= 45;
+                boolean refilled = sameBurn && !Double.isNaN(wasPeak)
+                        && peakNow > wasPeak + 3 && !Double.isNaN(wasElapsed)
+                        && wasElapsed > 45;
+                if (!settled) {
+                    // Den første tid efter optændingen er toppen ikke sat endnu,
+                    // så længden regnes forfra, til billedet har sat sig.
+                    total = (now - burnStart) / 60.0 + burnMinutes;
+                } else if (refilled) {
+                    total = (now - burnStart) / 60.0 + burnMinutes;
+                    Diag.log(context, "braende;paafyldt;top=" + Math.round(peakNow)
+                            + ";var=" + Math.round(wasPeak));
+                } else {
+                    total = wasTotal;
+                }
+            }
             // Krydsningen må ikke smides væk, fordi den foreløbige længde er sat
             // for lavt — et brændefyr kan brænde mange timer længere end det tal.
             // Først når der er målte optændinger, kan en for gammel krydsning kendes.
-            if (burnStart > 0 && learned && !Double.isNaN(burnMinutes)
-                    && (now - burnStart) / 60.0 > burnMinutes * 1.5 + 60) {
+            if (burnStart > 0 && learned && !Double.isNaN(total)
+                    && (now - burnStart) / 60.0 > total * 1.5 + 60) {
                 burnStart = 0L;
+                total = Double.NaN;
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
-            double byDuration = !Double.isNaN(burnMinutes) && !Double.isNaN(elapsed)
-                    ? Math.max(1, burnMinutes - elapsed) : Double.NaN;
-            // Er der fyldt på undervejs, brænder fyret længere end de målte
-            // optændinger — så er varigheden allerede brugt op, og der kan ikke
-            // tælles ned fra den. Så må fremskrivningen svare, og ellers står
-            // den sædvanlige længde som foreløbigt bud i stedet for "1 min".
-            if (!Double.isNaN(elapsed) && !Double.isNaN(burnMinutes)
-                    && elapsed > burnMinutes) {
+            double byDuration = !Double.isNaN(total) && !Double.isNaN(elapsed)
+                    ? Math.max(1, total - elapsed) : Double.NaN;
+            // Er der fyldt på undervejs, brænder fyret længere end den låste
+            // længde — så er den brugt op, og der kan ikke tælles ned fra den.
+            // Så må fremskrivningen svare, og ellers står den sædvanlige længde
+            // som foreløbigt bud i stedet for "1 min".
+            if (!Double.isNaN(elapsed) && !Double.isNaN(total) && elapsed > total) {
                 byDuration = Double.NaN;
             }
             if (!Double.isNaN(byDuration) && !learned) {
@@ -370,7 +411,6 @@ final class WoodFire {
             // varede - det er den tid, der faktisk er brænde til.
             double minutes;
             boolean provisional = false;
-            JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
             if (!Double.isNaN(measured) && !Double.isNaN(byDuration)) {
                 // Lige efter toppen tælles der ned fra varigheden; jo længere
                 // faldet har varet, jo mere vægter fremskrivningen. Vægten må
@@ -401,10 +441,13 @@ final class WoodFire {
                 }
                 if (!Double.isNaN(elapsed) && elapsed < typical) {
                     minutes = typical - elapsed;
-                } else if (trend * 60.0 < -1.0) {
+                } else if (trend * 60.0 < -1.0 && current - threshold <= 12) {
                     // Fyret har brændt længere end nogen målt optænding, men
-                    // temperaturen er begyndt at falde, så faldet må svare.
-                    minutes = (current - threshold) / -trend;
+                    // temperaturen er begyndt at falde, så faldet må svare. Et
+                    // svagt fald over en stor afstand gav alt for lange tal (op
+                    // til 15 timer), så det bruges kun tæt på grænsen og højst
+                    // det dobbelte af en sædvanlig optænding.
+                    minutes = Math.min(2.0 * typical, (current - threshold) / -trend);
                 } else if (!Double.isNaN(elapsed)) {
                     // Fyret har brændt længere, end nogen målt optænding varede,
                     // og temperaturen holder sig oppe. Så er der intet grundlag
@@ -479,25 +522,156 @@ final class WoodFire {
             out.put("ok", true);
             out.put("min", Math.round(minutes));
             out.put("clock", now + Math.round(minutes) * 60L);
+            // Tallene bag buddet skrives med, så et skævt estimat kan forklares
+            // bagefter i stedet for at gætte.
+            out.put("margin", round(current - threshold, 1));
+            out.put("burns", burns.size());
+            out.put("learned", learned ? 1 : 0);
+            out.put("peak", round(peakNow, 1));
+            out.put("draws", draws);
+            out.put("burn_start", burnStart);
+            if (!Double.isNaN(rise)) {
+                out.put("rise", round(rise, 1));
+            }
+            if (!Double.isNaN(driftNow)) {
+                out.put("drift", round(driftNow, 1));
+            }
+            if (!Double.isNaN(total)) {
+                out.put("total", Math.round(total));
+            }
+            if (!Double.isNaN(byDuration)) {
+                out.put("by", Math.round(byDuration));
+            }
+            if (!Double.isNaN(measured)) {
+                out.put("proj", Math.round(measured));
+            }
             String conf = span >= 120 * 60L && amplitude < 4 ? "sikkert"
                     : span >= 70 * 60L ? "forel\u00f8bigt" : "meget forel\u00f8bigt";
             // Et forel\u00f8bigt bud bygger p\u00e5 en antagelse og kan ikke v\u00e6re sikkert.
             if (provisional && "sikkert".equals(conf)) {
                 conf = "forel\u00f8bigt";
             }
-            // Springer tallet fra tjek til tjek, er det ikke sikkert, uanset hvor
-            // lang historikken er.
-            double previousMin = previousEstimate.optDouble("min", Double.NaN);
-            if ("sikkert".equals(conf) && !Double.isNaN(previousMin) && previousMin > 0
-                    && Math.abs(minutes - previousMin) > Math.max(15, 0.2 * previousMin)) {
+            // Et bud, der har flyttet sig inden for den sidste halve time, er
+            // ikke sikkert. Før slap et langsomt, forkert bud igennem, fordi
+            // hvert enkelt spring var mindre end grænsen.
+            JSONArray history = pushHistory(previousEstimate, now, minutes);
+            boolean steady = isSteady(history, now, minutes);
+            out.put("hist", history);
+            out.put("steady", steady ? 1 : 0);
+            if (!steady && "sikkert".equals(conf)) {
                 conf = "forel\u00f8bigt";
-                out.put("jump", Math.round(previousMin));
+            }
+            // Springer tallet i forhold til for en halv time siden, er det ikke
+            // sikkert, uanset hvor lang historikken er.
+            double older = oldestMinute(history, now, 20 * 60L);
+            if (!Double.isNaN(older) && older > 0
+                    && Math.abs(minutes - older) > Math.max(15, 0.2 * older)) {
+                if ("sikkert".equals(conf)) {
+                    conf = "forel\u00f8bigt";
+                }
+                out.put("jump", Math.round(older));
             }
             out.put("conf", conf);
             return out;
         } catch (JSONException exc) {
             return reason(out, "nodata");
         }
+    }
+
+    /** De seneste bud, så det kan ses, om tallet står stille. */
+    private static JSONArray pushHistory(JSONObject previous, long now, double minutes) {
+        JSONArray history = new JSONArray();
+        JSONArray was = previous == null ? null : previous.optJSONArray("hist");
+        long newest = 0L;
+        if (was != null) {
+            for (int i = 0; i < was.length(); i++) {
+                JSONArray pair = was.optJSONArray(i);
+                if (pair == null || pair.length() < 2) {
+                    continue;
+                }
+                long at = pair.optLong(0, 0L);
+                if (at <= 0 || now - at > HISTORY_KEEP_MINUTES * 60L) {
+                    continue;
+                }
+                history.put(pair);
+                newest = Math.max(newest, at);
+            }
+        }
+        if (now - newest >= HISTORY_STEP_SECONDS) {
+            JSONArray pair = new JSONArray();
+            pair.put(now);
+            pair.put(Math.round(minutes));
+            history.put(pair);
+        }
+        return history;
+    }
+
+    /**
+     * Har buddet ligget stille det sidste stykke tid? Et tal, der har flyttet
+     * sig, er ikke sikkert - uanset hvor lang historikken er.
+     */
+    private static boolean isSteady(JSONArray history, long now, double minutes) {
+        if (history == null) {
+            return false;
+        }
+        int seen = 0;
+        for (int i = 0; i < history.length(); i++) {
+            JSONArray pair = history.optJSONArray(i);
+            if (pair == null || pair.length() < 2
+                    || now - pair.optLong(0, 0L) > STEADY_WINDOW_MINUTES * 60L) {
+                continue;
+            }
+            double value = pair.optDouble(1, Double.NaN);
+            if (Double.isNaN(value)) {
+                continue;
+            }
+            seen++;
+            if (Math.abs(value - minutes) > Math.max(STEADY_TOLERANCE_MINUTES, 0.2 * minutes)) {
+                return false;
+            }
+        }
+        return seen >= 3;
+    }
+
+    /** Det ældste bud i vinduet - det, et spring skal måles imod. */
+    private static double oldestMinute(JSONArray history, long now, long within) {
+        double value = Double.NaN;
+        long oldest = Long.MAX_VALUE;
+        if (history == null) {
+            return value;
+        }
+        for (int i = 0; i < history.length(); i++) {
+            JSONArray pair = history.optJSONArray(i);
+            if (pair == null || pair.length() < 2) {
+                continue;
+            }
+            long at = pair.optLong(0, 0L);
+            if (now - at > within || at >= oldest) {
+                continue;
+            }
+            oldest = at;
+            value = pair.optDouble(1, Double.NaN);
+        }
+        return value;
+    }
+
+    /** Estimatet som det skrives i loggen - uden den interne historik. */
+    static JSONObject forLog(Context context) {
+        JSONObject estimate = TimerStore.woodEstimateJson(context);
+        JSONObject out = new JSONObject();
+        Iterator<String> keys = estimate.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if ("hist".equals(key)) {
+                continue;
+            }
+            try {
+                out.put(key, estimate.opt(key));
+            } catch (JSONException ignored) {
+                // En enkelt værdi må ikke stoppe logningen.
+            }
+        }
+        return out;
     }
 
     private static JSONObject reason(JSONObject out, String reason) {
@@ -578,6 +752,12 @@ final class WoodFire {
             }
             int minutes = (int) Math.round((times.get(down) - start) / 60.0);
             if (minutes < 30 || minutes > 12 * 60 || WoodModel.known(known, start)) {
+                if (minutes > 12 * 60) {
+                    // En optænding over 12 timer er ikke til at lære af - typisk
+                    // fordi der er fyldt på undervejs uden at temperaturen først
+                    // faldt under tom-grænsen.
+                    Diag.log(context, "optaending;springes;grund=lang;min=" + minutes);
+                }
                 continue;
             }
             WoodModel.Burn burn = buildBurn(context, times, values, i, down, threshold,
@@ -744,7 +924,7 @@ final class WoodFire {
             long hours = Math.round(delta / 3600.0);
             if (hours != 0 && Math.abs(delta - hours * 3600L) <= 600L) {
                 shift = hours * 3600L;
-                Diag.log(context, "froe;forskudt=" + (shift / 60L) + "min");
+                Diag.log(context, "froe;forskudt=" + (shift / 60L) + "min;raa=" + delta + "s");
             }
         }
         Samples existing = Samples.load(context);
@@ -1085,8 +1265,13 @@ final class WoodFire {
             return;
         }
         // Beskeden kræver en målt optænding, så den ikke kommer på et
-        // tilfældigt gæt lige efter, der er fyldt på.
-        if (!ok || !estimate.optBoolean("measured", false)
+        // tilfældigt gæt lige efter, der er fyldt på. Fyret skal også være tæt
+        // på tom-grænsen: et bud på 30 minutter, mens kedlen står tyve grader
+        // over grænsen, er en regnefejl og ikke en besked værd.
+        int threshold = estimate.optInt("threshold", -1);
+        boolean nearThreshold = threshold <= 0 || Double.isNaN(boilerTemp)
+                || boilerTemp - threshold <= NOTIFY_MARGIN;
+        if (!ok || !estimate.optBoolean("measured", false) || !nearThreshold
                 || Double.isNaN(minutes) || minutes > 30) {
             TimerStore.setWoodNearSince(context, 0L);
             return;

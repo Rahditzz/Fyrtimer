@@ -659,7 +659,7 @@ public class MainActivity extends Activity {
                 // Saa udelades alderen bare.
             }
         }
-        line.append(";braende=").append(TimerStore.woodEstimateJson(this));
+        line.append(";braende=").append(WoodFire.forLog(this));
         Diag.log(this, line.toString());
     }
 

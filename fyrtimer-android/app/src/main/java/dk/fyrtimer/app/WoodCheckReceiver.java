@@ -53,7 +53,7 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         // Loggen daekker ogsaa de tjek, der koerer uden appen aaben.
                         Diag.log(appContext, "baggrund;temp=" + Math.round(temp)
                                 + ";kw=" + (kw == null ? "?" : Math.round(kw))
-                                + ";braende=" + TimerStore.woodEstimateJson(appContext));
+                                + ";braende=" + WoodFire.forLog(appContext));
                     }
                 }
             } catch (Exception exc) {
