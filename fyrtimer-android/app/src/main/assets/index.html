@@ -981,8 +981,11 @@ function renderWood(config) {
 
 function pelletText(est) {
   if (!est) return "";
-  // Brænder brændefyret, er der ingen pillefyrstid at vise.
-  if (est.reason === "wood") return "";
+  // Brænder brændefyret, er der ingen pillefyrstid at vise — men linjen skal
+  // stadig stå og forklare hvorfor, så kortet ikke ser tomt ud.
+  if (est.reason === "wood") {
+    return "Brændefyret brænder, så pillefyret starter ikke lige nu.";
+  }
   if (est.ok) {
     const at = est.threshold === undefined ? ""
       : " (ved " + String(Number(est.threshold)).replace(".", ",") + " °C)";

@@ -68,8 +68,9 @@ final class PelletEstimate {
                 out.put("kw", round(kw, 1));
             }
             // Brænder brændefyret, er det ikke pillefyret, der er på vej. Så
-            // skjules pillefyrstiden, indtil brændet er brændt ud og
-            // temperaturen igen falder mod grænsen.
+            // vises ingen pillefyrstid, men i stedet en linje om, at pillefyret
+            // ikke starter, indtil brændet er brændt ud og temperaturen igen
+            // falder mod grænsen.
             if (woodBurning(context, now)) {
                 return store(context, reason(out, "wood"));
             }
