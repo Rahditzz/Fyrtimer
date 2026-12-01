@@ -463,7 +463,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void copyLog(int id) {
             background(id, () -> {
-                final String text = Diag.read(MainActivity.this);
+                // Kun de sidste 24 timer, med en linje om hvor meget der blev
+                // udeladt - et uddrag maa ikke ligne hele loggen.
+                final String text = Diag.readLast(MainActivity.this, 24);
                 if (text.isEmpty()) {
                     return failure("Loggen er tom endnu");
                 }
@@ -672,7 +674,16 @@ public class MainActivity extends Activity {
             line.append(";temp=").append(controller.opt("boiler_temp"));
             line.append(";oensket=").append(controller.opt("boiler_temp_wanted"));
             line.append(";kw=").append(controller.opt("output_kw"));
+            line.append(";pct=").append(controller.opt("output_pct"));
             line.append(";vand=").append(controller.opt("dhw_temp"));
+            // Pillefyrets tilstand baade som kode og som tekst, saa de to altid
+            // kan laeses sammen, og forbrug og differencer med det samme.
+            line.append(";tilstand=").append(controller.opt("state_code"));
+            line.append(";tekst=").append(controller.opt("state"));
+            line.append(";hopper=").append(controller.opt("hopper"));
+            line.append(";hopper24=").append(controller.opt("hopper_consumption_24h"));
+            line.append(";diff=").append(controller.opt("diff_under"));
+            line.append(";over=").append(controller.opt("diff_over"));
         }
         String samples = TimerStore.woodSamples(this);
         line.append(";maalinger=").append(Diag.count(samples));

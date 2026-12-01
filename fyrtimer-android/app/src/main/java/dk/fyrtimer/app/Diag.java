@@ -7,6 +7,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -18,15 +19,20 @@ import java.util.Locale;
  * Loggen ligger i appens eget område, har et loft, og forlader aldrig telefonen
  * af sig selv - den bliver kun sendt, når man selv kopierer eller deler den.
  * Adgangskoden skrives aldrig i loggen.
+ *
+ * Når loftet nås, flyttes filen til fyrtimer-log.1.txt og en ny startes. Der
+ * slettes altså intet: den ældste halvdel forsvandt før, og det var altid
+ * optændingen, der lå der.
  */
 final class Diag {
 
     private static final String FILE_NAME = "fyrtimer-log.txt";
-    /** Loft for filen; den ældste halvdel smides væk, når det nås. */
-    private static final long MAX_BYTES = 200L * 1024L;
-    private static final long KEEP_BYTES = 100L * 1024L;
+    /** Den forrige fil efter en rotation. Der findes aldrig mere end to. */
+    private static final String OLD_NAME = "fyrtimer-log.1.txt";
+    /** Loft for den aktuelle fil; når det nås, roteres der i stedet for at slette. */
+    private static final long MAX_BYTES = 1024L * 1024L;
     private static final Object LOCK = new Object();
-    /** Sidste linje, så gentagne kald i samme sekund ikke skrives flere gange. */
+    /** Sidste linje, så gentagne statuskald i samme sekund ikke skrives flere gange. */
     private static String lastLine;
     private static long lastAt;
     private static final long REPEAT_MS = 30000L;
@@ -38,6 +44,10 @@ final class Diag {
 
     static File file(Context context) {
         return new File(context.getFilesDir(), FILE_NAME);
+    }
+
+    private static File oldFile(Context context) {
+        return new File(context.getFilesDir(), OLD_NAME);
     }
 
     /** Skriver én linje: tidsstempel og så det, der blev besluttet. */
@@ -53,9 +63,9 @@ final class Diag {
                 .getBytes(StandardCharsets.UTF_8);
         long now = System.currentTimeMillis();
         synchronized (LOCK) {
-            // Status hentes baade fra intervallet og naar appen kommer frem; naar
-            // svaret er det samme, skal loggen ikke have fire ens linjer.
-            if (line.equals(lastLine) && now - lastAt < REPEAT_MS) {
+            // Kun status og tryk gentages i samme sekund. En begivenhed må ikke
+            // forsvinde, fordi den tilfældigvis ligner den foregående linje.
+            if (repeated(line) && line.equals(lastLine) && now - lastAt < REPEAT_MS) {
                 return;
             }
             File file = file(context);
@@ -66,49 +76,116 @@ final class Diag {
                 return;
             }
             if (file.length() > MAX_BYTES) {
-                trim(file);
+                rotate(context, file);
             }
             lastLine = line;
             lastAt = now;
         }
     }
 
-    /** Beholder den nyeste del af filen, startende ved en hel linje. */
-    private static void trim(File file) {
-        byte[] kept;
-        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
-            long start = Math.max(0, in.length() - KEEP_BYTES);
-            in.seek(start);
-            if (start > 0) {
-                in.readLine();
-            }
-            int size = (int) (in.length() - in.getFilePointer());
-            kept = new byte[Math.max(0, size)];
-            in.readFully(kept);
-        } catch (IOException | RuntimeException ignored) {
+    /** De linjer, der godt må afdubles, fordi de er tilstande og ikke hændelser. */
+    private static boolean repeated(String line) {
+        return line.startsWith("status;") || line.startsWith("tryk;");
+    }
+
+    /**
+     * Flytter den fulde log til .1 og starter en ny fil med en linje om, hvad
+     * der blev flyttet. Lykkes flytningen ikke, bliver filen liggende og der
+     * prøves igen ved næste linje - intet går tabt af den grund.
+     */
+    private static void rotate(Context context, File file) {
+        long size = file.length();
+        String started = firstStamp(file);
+        File old = oldFile(context);
+        //noinspection ResultOfMethodCallIgnored
+        old.delete();
+        if (!file.renameTo(old)) {
             return;
         }
-        try (FileOutputStream out = new FileOutputStream(file, false)) {
-            out.write(kept);
+        lastLine = null;
+        log(context, "log;roteret;fil=" + OLD_NAME + ";til=" + (size / 1024L) + "kB"
+                + (started.isEmpty() ? "" : ";startet=" + started));
+        log(context, "log;start;fil=2;fra=" + nowStamp());
+    }
+
+    /** Tidsstempelet på filens første linje, eller tom tekst. */
+    private static String firstStamp(File file) {
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            String line = in.readLine();
+            if (line != null && line.length() >= 19) {
+                return line.substring(0, 19);
+            }
         } catch (IOException | RuntimeException ignored) {
-            // Så bliver filen bare trimmet næste gang.
+            // Uden tidsstempel skrives rotationen bare uden.
+        }
+        return "";
+    }
+
+    private static String nowStamp() {
+        synchronized (STAMP) {
+            return STAMP.format(new Date());
         }
     }
 
-    /** Hele loggen som tekst, eller tom hvis der ikke er noget endnu. */
+    /** Sammenhængende tekst: den roterede fil først, så den aktuelle. */
     static String read(Context context) {
         synchronized (LOCK) {
-            File file = file(context);
-            if (!file.exists() || file.length() == 0) {
-                return "";
+            return text(oldFile(context)) + text(file(context));
+        }
+    }
+
+    /**
+     * Uddraget til "Kopiér log": kun de sidste timer, og med en linje der
+     * fortæller, hvor mange linjer der blev udeladt. Linjen skrives ikke i
+     * filen, så den ikke ligger og gentager sig selv.
+     */
+    static String readLast(Context context, long hours) {
+        String all = read(context);
+        long since = System.currentTimeMillis() - hours * 3600000L;
+        StringBuilder kept = new StringBuilder();
+        int omitted = 0;
+        int count = 0;
+        for (String line : all.split("\n")) {
+            if (line.isEmpty()) {
+                continue;
             }
-            try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
-                byte[] data = new byte[(int) in.length()];
-                in.readFully(data);
-                return new String(data, StandardCharsets.UTF_8);
-            } catch (IOException | RuntimeException ignored) {
-                return "";
+            long at = stamp(line);
+            if (at > 0 && at < since) {
+                omitted++;
+                continue;
             }
+            kept.append(line).append('\n');
+            count++;
+        }
+        kept.append(nowStamp()).append(";log;vist=").append(hours).append("t;linjer=")
+                .append(count).append(";udeladt=").append(omitted).append('\n');
+        return kept.toString();
+    }
+
+    /** Tidsstempelet i starten af en linje, i millisekunder. */
+    private static long stamp(String line) {
+        if (line.length() < 19) {
+            return 0L;
+        }
+        try {
+            synchronized (STAMP) {
+                return STAMP.parse(line.substring(0, 19)).getTime();
+            }
+        } catch (ParseException ignored) {
+            return 0L;
+        }
+    }
+
+    private static String text(File file) {
+        if (!file.exists() || file.length() == 0) {
+            return "";
+        }
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            byte[] data = new byte[(int) in.length()];
+            in.readFully(data);
+            return new String(data, StandardCharsets.UTF_8);
+        } catch (IOException | RuntimeException ignored) {
+            return "";
         }
     }
 
@@ -116,6 +193,8 @@ final class Diag {
         synchronized (LOCK) {
             //noinspection ResultOfMethodCallIgnored
             file(context).delete();
+            //noinspection ResultOfMethodCallIgnored
+            oldFile(context).delete();
         }
     }
 
@@ -147,8 +226,11 @@ final class Diag {
         return count;
     }
 
+    /** Begge filer lagt sammen, saa tallet foelger det, der faktisk ligger. */
     static long size(Context context) {
         File file = file(context);
-        return file.exists() ? file.length() : 0L;
+        File old = oldFile(context);
+        return (file.exists() ? file.length() : 0L)
+                + (old.exists() ? old.length() : 0L);
     }
 }

@@ -71,6 +71,12 @@ final class Controller {
                 diff = numberOrValue(deepFind(root, "diff_under"));
             }
             putNumber(out, "diff_under", diff);
+            // "Differens over" er pillefyrets egen stoplinje: setpunkt + denne.
+            Double over = numberOrValue(deepFind(root, "boiler.diff_over"));
+            if (over == null) {
+                over = numberOrValue(deepFind(root, "diff_over"));
+            }
+            putNumber(out, "diff_over", over);
             out.put("pump", pump(root));
         } catch (JSONException ignored) {
             // Delvist resultat er stadig brugbart i UI'et.

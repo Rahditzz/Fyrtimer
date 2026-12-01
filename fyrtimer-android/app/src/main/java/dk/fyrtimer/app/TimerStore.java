@@ -318,6 +318,52 @@ final class TimerStore {
         prefs(context).edit().putFloat("last_output_kw", (float) kw).apply();
     }
 
+    /** Pillefyrets tilstand ved forrige statuskald, saa skift kan skrives i loggen. */
+    static String lastStateCode(Context context) {
+        String value = prefs(context).getString("last_state_code", "");
+        return value == null ? "" : value;
+    }
+
+    static void setLastStateCode(Context context, String code) {
+        prefs(context).edit().putString("last_state_code", code == null ? "" : code).apply();
+    }
+
+    /** Tidspunkt (sekunder) da pillefyret gik i drift, eller 0. */
+    static long driftAt(Context context) {
+        return prefs(context).getLong("pellet_drift_at", 0L);
+    }
+
+    static void setDriftAt(Context context, long at) {
+        prefs(context).edit().putLong("pellet_drift_at", at).apply();
+    }
+
+    /** Pillebeholdningen da driften startede; -1 betyder ikke maalt. */
+    static double driftLevel(Context context) {
+        return prefs(context).getFloat("pellet_drift_level", -1f);
+    }
+
+    static void setDriftLevel(Context context, double level) {
+        prefs(context).edit().putFloat("pellet_drift_level", (float) level).apply();
+    }
+
+    /** Forbruget sidste doegn da driften startede; -1 betyder ikke maalt. */
+    static double driftUsed(Context context) {
+        return prefs(context).getFloat("pellet_drift_used", -1f);
+    }
+
+    static void setDriftUsed(Context context, double used) {
+        prefs(context).edit().putFloat("pellet_drift_used", (float) used).apply();
+    }
+
+    /** Sand naar der er skrevet en fejl om manglende forbrug i denne drift. */
+    static boolean driftWarned(Context context) {
+        return prefs(context).getBoolean("pellet_drift_warned", false);
+    }
+
+    static void setDriftWarned(Context context, boolean warned) {
+        prefs(context).edit().putBoolean("pellet_drift_warned", warned).apply();
+    }
+
     /** Den valgte alarmtone som URI; tom betyder systemets egen alarm. */
     static String alarmToneUri(Context context) {
         String value = prefs(context).getString("alarm_tone", "");

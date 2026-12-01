@@ -223,12 +223,25 @@ final class WoodFire {
                 out.put("hopper24", round(hopper24, 1));
             }
 
-            // Pillefyret melder sin effekt i kW. Står den på 0, er det brændet,
-            // der varmer; er der effekt på, kører pillefyret.
-            boolean pelletEffect = !Double.isNaN(effectKw) && effectKw > EFFECT_LIMIT;
+            // Pillefyrets egen tilstand er det sikreste svar, derefter effekten.
+            // Står tilstanden på optænding eller drift, kører pillefyret, uanset
+            // hvad effekten viser - og saa er det ikke braendet, der varmer.
+            boolean pelletState = isPelletState(state);
+            boolean pelletEffect = pelletState
+                    || (!Double.isNaN(effectKw) && effectKw > EFFECT_LIMIT);
             boolean woodRise = !Double.isNaN(effectKw) && effectKw <= EFFECT_LIMIT
                     && recentRise > RISE_LIMIT;
             double swingLimit = TimerStore.woodSwingLimit(context);
+            // Graensen og alderen paa "ligner pillefyr" skrives med, saa et
+            // forkert svar kan forklares ud fra tallene i stedet for at gaettes.
+            out.put("swing", round(swingLimit, 3));
+            long pelletSince = TimerStore.woodPelletSince(context);
+            if (pelletSince > 0) {
+                out.put("pellet_since", Math.round((now - pelletSince) / 60.0));
+            }
+            if (state != null && !state.isEmpty()) {
+                out.put("state", state);
+            }
             if (!Double.isNaN(effectKw) && amplitude >= 0) {
                 // Effekten er et sikkert svar, så grænsen kan læres af den.
                 if (pelletEffect) {
@@ -842,6 +855,16 @@ final class WoodFire {
      * svinger op og ned, mens det brænder, og hver svingning ville ellers blive
      * læst som en ny optænding.
      */
+    /** Tilstande hvor pillefyret selv er i gang: optænding, drift og varmt vand. */
+    private static boolean isPelletState(String state) {
+        if (state == null || state.isEmpty()) {
+            return false;
+        }
+        String code = state.replace("lng_state_", "state_");
+        return "state_2".equals(code) || "state_4".equals(code)
+                || "state_5".equals(code) || "state_7".equals(code);
+    }
+
     private static long lastUpCross(List<Long> times, double[] values, int threshold) {
         for (int i = values.length - 1; i > 0; i--) {
             if (values[i] > threshold + 1 && values[i - 1] <= threshold + 1) {
@@ -1001,6 +1024,15 @@ final class WoodFire {
             WoodModel.Burn burn = buildBurn(context, times, values, begin, down, threshold,
                     outdoor, wind, prediction);
             if (burn == null) {
+                continue;
+            }
+            // Pillefyret kan kun loefte kedlen til sin egen stoplinje, som er den
+            // samme som toem-graensen. En "fyring", der aldrig kom mere end 8 K
+            // over den, kan pillefyret forklare - og saa maa den ikke laeres som
+            // braende. Ellers blev en pillefyring talt med som en brændefyring.
+            if (burn.peak < threshold + 8) {
+                Diag.log(context, "laert;nej;grund=pille;top=" + Math.round(burn.peak)
+                        + ";taerskel=" + threshold);
                 continue;
             }
             // Kun et bud, appen faktisk gav, maa rette skaevheden - ellers

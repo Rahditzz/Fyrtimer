@@ -7,6 +7,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Estimat for, hvornår pillefyret starter med at brænde piller.
@@ -67,6 +68,12 @@ final class PelletEstimate {
             if (!Double.isNaN(kw)) {
                 out.put("kw", round(kw, 1));
             }
+            // Kører pillefyret, er svaret pillefyret - ogsaa selv om brændefyret
+            // lige har brændt. Tjekket staar bevidst foer brændefyret, saa et
+            // gammelt brændefyrssvar ikke kan skjule, at pillefyret er i gang.
+            if (pelletRunning(controller)) {
+                return store(context, reason(out, "burning"));
+            }
             // Brænder brændefyret, er det ikke pillefyret, der er på vej. Så
             // vises ingen pillefyrstid, men i stedet en linje om, at pillefyret
             // ikke starter, indtil brændet er brændt ud og temperaturen igen
@@ -83,10 +90,6 @@ final class PelletEstimate {
             out.put("setpoint", round(setpoint, 1));
             out.put("diff", round(diff, 1));
             out.put("threshold", round(threshold, 1));
-            // Brænder pillefyret allerede, er der ingen ventetid at vise.
-            if (!Double.isNaN(kw) && kw > RUNNING_KW) {
-                return store(context, reason(out, "burning"));
-            }
             if (temp <= threshold) {
                 out.put("ok", true);
                 out.put("min", 0);
@@ -145,7 +148,41 @@ final class PelletEstimate {
 
     private static JSONObject store(Context context, JSONObject estimate) {
         TimerStore.setPelletEstimate(context, estimate.toString());
+        logEstimate(context, estimate);
         return estimate;
+    }
+
+    /** Sidste grund og tidspunkt, saa loggen ikke skrives ved hvert eneste kald. */
+    private static String lastReason;
+    private static long lastLogged;
+
+    /** Skriver grunden i loggen - naar den skifter, eller hvert tiende minut. */
+    private static void logEstimate(Context context, JSONObject estimate) {
+        String reason = estimate.optBoolean("ok", false)
+                ? "ok" : estimate.optString("reason", "");
+        long now = System.currentTimeMillis();
+        synchronized (PelletEstimate.class) {
+            if (reason.equals(lastReason) && now - lastLogged < 10 * 60L * 1000L) {
+                return;
+            }
+            lastReason = reason;
+            lastLogged = now;
+        }
+        Diag.log(context, "pille;min=" + value(estimate, "min")
+                + ";taerskel=" + value(estimate, "threshold")
+                + ";setpunkt=" + value(estimate, "setpoint")
+                + ";diff=" + value(estimate, "diff")
+                + ";fald=" + value(estimate, "cooling")
+                + ";grund=" + reason);
+    }
+
+    private static String value(JSONObject json, String key) {
+        if (json == null || !json.has(key) || json.isNull(key)) {
+            return "-";
+        }
+        double number = json.optDouble(key, Double.NaN);
+        return Double.isNaN(number)
+                ? json.optString(key, "-") : String.format(Locale.US, "%.1f", number);
     }
 
     private static JSONObject reason(JSONObject out, String reason) {
@@ -173,6 +210,29 @@ final class PelletEstimate {
             return false;
         }
         return wood.has("burn") && !wood.isNull("burn");
+    }
+
+    /**
+     * Kører pillefyret? Der kræves kun ét af tegnene, fordi de ikke altid
+     * rapporteres samtidig: tilstanden under optænding og drift, en effekt over
+     * nul, eller en fyldningsgrad over nul.
+     */
+    static boolean pelletRunning(JSONObject controller) {
+        if (controller == null) {
+            return false;
+        }
+        String code = controller.optString("state_code", "")
+                .replace("lng_state_", "state_");
+        if ("state_2".equals(code) || "state_4".equals(code)
+                || "state_5".equals(code) || "state_7".equals(code)) {
+            return true;
+        }
+        double pct = number(controller, "output_pct");
+        if (!Double.isNaN(pct) && pct > 0) {
+            return true;
+        }
+        double kw = number(controller, "output_kw");
+        return !Double.isNaN(kw) && kw > RUNNING_KW;
     }
 
     /** Styringens "differens under", som den står lige nu. */
