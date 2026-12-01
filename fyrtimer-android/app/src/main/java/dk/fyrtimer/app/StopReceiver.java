@@ -38,6 +38,8 @@ public class StopReceiver extends BroadcastReceiver {
                 boolean confirmed = Stoker.restoreDiffUnder(TimerStore.user(context),
                         TimerStore.password(context), original);
                 TimerStore.clearTimer(context);
+                Diag.log(context, "tving;slut;grund=tid;stop=nej;diff=0\u2192" + original
+                        + ";bekraeftet=" + (confirmed ? "ja" : "nej"));
                 TimerStore.addEvent(context, confirmed
                         ? "Tiden er gået - tving-tilstanden er slut"
                         : "Tiden er gået - tving-tilstanden er slut (vaerdien kunne ikke bekraeftes)");
@@ -55,6 +57,7 @@ public class StopReceiver extends BroadcastReceiver {
         try {
             Stoker.stop(TimerStore.user(context), TimerStore.password(context));
             TimerStore.clearTimer(context);
+            Diag.log(context, "stop;grund=tid");
             TimerStore.addEvent(context, "Tiden er gået - fyret er slukket");
             Notify.showStatus(context, "Fyret er slukket", "Fyrtimeren stoppede fyret efter planen.");
         } catch (Stoker.StokerException exc) {

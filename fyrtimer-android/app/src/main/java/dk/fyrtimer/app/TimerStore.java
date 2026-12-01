@@ -337,6 +337,18 @@ final class TimerStore {
         prefs(context).edit().putLong("pellet_drift_at", at).apply();
     }
 
+    /**
+     * Foerste maaling hvor effekten var over graensen, eller 0. En start meldes
+     * foerst, naar den holder ved den naeste maaling ogsaa.
+     */
+    static long pelletPendingAt(Context context) {
+        return prefs(context).getLong("pellet_pending_at", 0L);
+    }
+
+    static void setPelletPendingAt(Context context, long at) {
+        prefs(context).edit().putLong("pellet_pending_at", at).apply();
+    }
+
     /** Pillebeholdningen da driften startede; -1 betyder ikke maalt. */
     static double driftLevel(Context context) {
         return prefs(context).getFloat("pellet_drift_level", -1f);

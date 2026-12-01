@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void endForce(int id, boolean alsoStop) {
-            background(id, () -> finishForce(alsoStop));
+            background(id, () -> finishForce(alsoStop, alsoStop ? "stop" : "annuller"));
         }
 
         @JavascriptInterface
@@ -745,7 +745,7 @@ public class MainActivity extends Activity {
         }
         if (TimerStore.forceMode(this)) {
             // Manuel stop under en tving-tilstand: sæt differensen tilbage først.
-            return finishForce(true);
+            return finishForce(true, "stop");
         }
         boolean hadTimer = TimerStore.stopAt(this) > 0;
         boolean wasManual = TimerStore.manual(this);
@@ -754,6 +754,8 @@ public class MainActivity extends Activity {
         AlarmScheduler.cancel(this);
         Notify.clearStatus(this);
         VerifyReceiver.scheduleStop(this);
+        Diag.log(this, "stop;grund=tryk;timer=" + (hadTimer ? "ja" : "nej")
+                + ";manuel=" + (wasManual ? "ja" : "nej"));
         TimerStore.addEvent(this, hadTimer
                 ? "Stoppet manuelt"
                 : (wasManual ? "Fyret er slukket manuelt" : "Stoppet manuelt (ingen aktiv timer)"));
@@ -764,7 +766,7 @@ public class MainActivity extends Activity {
         if (TimerStore.forceMode(this)) {
             // Ellers ville den forhøjede differens blive stående på fyret.
             try {
-                return finishForce(false);
+                return finishForce(false, "annuller");
             } catch (Exception exc) {
                 return failure(message(exc));
             }
@@ -820,6 +822,11 @@ public class MainActivity extends Activity {
         long now = System.currentTimeMillis();
         long stopAt = now + selected * 60000L;
         TimerStore.saveForce(this, now, stopAt, selected, original, forced);
+        // Hele indgrebet skrives i loggen: hvad differensen blev sat fra og til,
+        // og om fyret selv blev taendt. Uden den linje kunne et manuelt indgreb
+        // kun ses som et tryk, ikke som det, det gjorde ved fyret.
+        Diag.log(this, "tving;start;min=" + selected + ";diff=" + original + "\u2192"
+                + forced + ";taendt=" + (started ? "ja" : "nej"));
         AlarmScheduler.schedule(this, stopAt);
         VerifyReceiver.scheduleStart(this);
         TimerStore.addEvent(this, "Tvang fyret i gang i " + selected + " min"
@@ -829,7 +836,7 @@ public class MainActivity extends Activity {
     }
 
     /** Afslutter tving-tilstanden med det samme og sætter differensen tilbage. */
-    private JSONObject finishForce(boolean alsoStop) throws Exception {
+    private JSONObject finishForce(boolean alsoStop, String grund) throws Exception {
         String original = TimerStore.forceOriginal(this);
         String user = TimerStore.user(this);
         String password = TimerStore.password(this);
@@ -848,6 +855,10 @@ public class MainActivity extends Activity {
         String base = alsoStop ? "Tving-tilstand afsluttet - fyret stoppet"
                 : "Tving-tilstand afsluttet";
         TimerStore.addEvent(this, confirmed ? base : base + " (vaerdien kunne ikke bekraeftes)");
+        // Slutningen skal staa i loggen lige saa tydeligt som starten: hvem der
+        // afsluttede den, om fyret blev stoppet, og om differensen kom tilbage.
+        Diag.log(this, "tving;slut;grund=" + grund + ";stop=" + (alsoStop ? "ja" : "nej")
+                + ";diff=0\u2192" + original + ";bekraeftet=" + (confirmed ? "ja" : "nej"));
         return status();
     }
 

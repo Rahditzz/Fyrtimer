@@ -20,6 +20,12 @@ final class PelletWatch {
     private static final double RUNNING_KW = 0.1;
     /** Så længe i drift før et forbrug, der ikke stiger, er en fejl. */
     private static final long CONSUMPTION_WAIT = 15 * 60L;
+    /**
+     * Saa laenge en effekt over graensen skal holde, foer starten meldes. Et
+     * fyr, der netop er stoppet, kan give en enkelt maaling med effekt paa,
+     * og den maa ikke blive til "Pillefyret er taendt" i telefonen.
+     */
+    private static final long CONFIRM_WAIT = 45L;
 
     private PelletWatch() {
     }
@@ -65,14 +71,35 @@ final class PelletWatch {
             return;
         }
         String value = String.format(Locale.getDefault(), "%.1f", kw);
-        if (previous <= RUNNING_KW && kw > RUNNING_KW) {
-            Diag.log(context, "pille;start;kw=" + value);
-            Notify.show(context, "Pillefyret er tændt",
-                    "Fyret brænder nu piller - effekten er " + value + " kW.");
-            TimerStore.addEvent(context, "Pillefyret begyndte at brænde (" + value + " kW)");
-        } else if (previous > RUNNING_KW && kw <= RUNNING_KW) {
-            Diag.log(context, "pille;stop;");
+        long now = System.currentTimeMillis() / 1000L;
+        boolean running = kw > RUNNING_KW;
+        boolean wasRunning = previous > RUNNING_KW;
+        if (!running) {
+            // En maaling under graensen afslutter en start, der ikke blev bekraeftet.
+            TimerStore.setPelletPendingAt(context, 0L);
+            if (wasRunning) {
+                Diag.log(context, "pille;stop;kw=" + value);
+            }
+            return;
         }
+        if (wasRunning && TimerStore.pelletPendingAt(context) == 0L) {
+            // Fyret koerer allerede, og starten er meldt.
+            return;
+        }
+        long since = TimerStore.pelletPendingAt(context);
+        if (since == 0L) {
+            TimerStore.setPelletPendingAt(context, now);
+            Diag.log(context, "pille;venter;kw=" + value + ";bekraeft=" + CONFIRM_WAIT + "s");
+            return;
+        }
+        if (now - since < CONFIRM_WAIT) {
+            return;
+        }
+        TimerStore.setPelletPendingAt(context, 0L);
+        Diag.log(context, "pille;start;kw=" + value + ";ventet=" + (now - since) + "s");
+        Notify.show(context, "Pillefyret er tændt",
+                "Fyret brænder nu piller - effekten er " + value + " kW.");
+        TimerStore.addEvent(context, "Pillefyret begyndte at brænde (" + value + " kW)");
     }
 
     /**

@@ -254,6 +254,12 @@ Appen skriver en kort log over det, den beslutter: hvert statuskald med kedeltem
 og brændefyr-estimat, hver optænding med bud kontra faktisk udfald, hver besked og alarm der blev
 sendt, og de fejl der opstod. Adgangskoden står aldrig i loggen.
 
+Manuelle indgreb skrives med, så de kan ses bagefter: `tving;start` og `tving;slut` med
+`grund` (`stop`, `annuller` eller `tid`), differensen før og efter, og om skrivningen blev
+bekræftet — og `stop` når fyret slukkes. Pillefyrets start meldes først, når effekten har
+været over grænsen to målinger i træk; den første måling skrives som `pille;venter`, så en
+enkeltstående måling ikke bliver til "Pillefyret er tændt" i telefonen.
+
 Under *Status* findes **Kopiér log**, som lægger de sidste 24 timer af loggen i udklipsholderen,
 så den kan sættes ind i en besked, og **Del**, som åbner Androids delingsmenu. **Ryd** tømmer den.
 Filen fylder højst 1 MB; når loftet nås, flyttes den til `fyrtimer-log.1.txt` og en ny startes, så
