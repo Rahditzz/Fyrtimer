@@ -7,6 +7,12 @@ To udgaver af samme app:
 
 ## Husk
 
+- **Loggen må ikke ryddes endnu.** `Ryd` under *Log* sletter både
+  `fyrtimer-log.txt` og `fyrtimer-log.1.txt`, altså hele historikken. Sig
+  først til, når 4.96 er set i en rigtig fyring: `fyr;diff_over=` og et
+  `over=` uden `null`, `braende;start;temp=;stigning=;pellet=`, `start=` i
+  `optaending;udfald` og gerne `pille;kort;sek=`/`sek=` i `pille;stop`. Indtil
+  da skal loggen blive liggende, så de linjer kan læses.
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
