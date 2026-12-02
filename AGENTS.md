@@ -13,6 +13,10 @@ To udgaver af samme app:
   `over=` uden `null`, `braende;start;temp=;stigning=;pellet=`, `start=` i
   `optænding;udfald` og gerne `pille;kort;sek=`/`sek=` i `pille;stop`. Indtil
   da skal loggen blive liggende, så de linjer kan læses.
+- **Før hver build: skriv først, hvad der er under test lige nu, og om
+  ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
+  venter på. Rører den ved noget, der måles, skal den vente eller deles op.
+  Svaret skal komme før byggeriet, ikke bagefter.
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
