@@ -62,6 +62,21 @@ fx som `tryk …`, og et tilstandsskift som `pille;tilstand=a→b`.
 skrives — så er det en fejl i logningen, ikke et frit slag for gæt. Spørg Thomas,
 hvad der skete, og skriv den manglende linje bagefter.
 
+## Links, ikke klikveje
+
+Skal der laves et token, en nøgle eller en konto, så send et **direkte link med
+felterne udfyldt** i stedet for en trin-for-trin-klikvej. Det gælder alle
+tjenester — kan et link forudfylde felterne, så gør det altid.
+
+GitHub udfylder fine-grained PAT'er via URL: `name`, `description`,
+`target_name` (ejeren), `expires_in` (1–366 dage eller `none`) og én parameter
+pr. tilladelse, fx `contents=write`. Selve reposvalget kan ikke udfyldes — det
+skal vælges i hånden (Only select repositories → `Rahditzz/Fyrtimer`).
+
+Fyrtimer-loggens token:
+
+<https://github.com/settings/personal-access-tokens/new?name=Fyrtimer+log&description=Log-upload+fra+Fyrtimer-appen&target_name=Rahditzz&expires_in=365&contents=write>
+
 ## Udgivelse af Android-appen
 
 **Efter enhver ændring i `fyrtimer-android/` skal den nye APK med i `releases/`.**
