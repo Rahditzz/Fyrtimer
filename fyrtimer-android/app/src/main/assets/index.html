@@ -313,6 +313,8 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
     </label>
     <button class="btn ghost" id="saveWood" style="margin-top:14px">Gem</button>
     <div class="hint" id="woodState">–</div>
+    <button class="btn ghost" id="woodForget" style="margin-top:10px">Slet sidste fyring</button>
+    <div class="hint">Fjerner den nyeste målte optænding, hvis den blev målt forkert. Den bliver ikke lært igen fra historikken.</div>
     <div class="hint">Appen regner kun, når det er brændefyret, der varmer — pillefyret kører med effekt på over 0 kW. Tiden tælles ned fra de seneste optændingers varighed og rettes hele tiden efter temperaturen, så den følger, hvor meget der er fyldt på, og hvor hurtigt det brænder.</div>
   </details>
 
@@ -2559,6 +2561,18 @@ async function saveWoodSettings() {
 }
 
 $("saveWood").addEventListener("click", saveWoodSettings);
+
+$("woodForget").addEventListener("click", async () => {
+  const result = await call("deleteLastBurn");
+  if (result && result.error) {
+    setError(result.error);
+    return;
+  }
+  setError(null);
+  $("woodState").textContent = "Den sidste målte optænding er slettet.";
+  woodPrefilled = false;
+  render(result);
+});
 
 /* Kontakten gemmer med det samme: slaaet fra forsvinder tiden fra Status og
    beskeden, slaaet til kommer den igen - uden at man skal trykke Gem. */

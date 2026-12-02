@@ -325,9 +325,28 @@ final class WoodFire {
                     }
                 }
             }
-            long burnStart = lastUp;
+            // Optændingen tælles fra det spring, hvor temperaturen pludselig
+            // stiger - ikke fra den krydsning af tom-grænsen, der kan ligge
+            // midt i en fyring. Et brændefyr kan stå og syde omkring grænsen
+            // længe, og så blev både starttemperaturen og stigningen målt
+            // midt i optændingen (1/12: ankeret lå ~17 min for sent, og et
+            // spring på 53 K blev målt til 40).
+            long jumpAt = jumpStart(historyTimes, historyValues);
+            long burnStart = jumpAt > 0 ? jumpAt : lastUp;
             if (burnStart <= 0) {
                 burnStart = fillAt;
+            }
+            JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
+            if (burnStart > 0 && burnStart != previousEstimate.optLong("burn_start", 0L)) {
+                int newest = historyTimes.size() - 1;
+                int back = newest > 0 ? indexBefore(historyTimes, newest, 5) : -1;
+                double jumpRate = back >= 0 && historyTimes.get(newest) > historyTimes.get(back)
+                        ? (historyValues.get(newest) - historyValues.get(back))
+                        / ((historyTimes.get(newest) - historyTimes.get(back)) / 60.0)
+                        : 0;
+                Diag.log(context, "braende;start;temp=" + round(boilerTemp, 1)
+                        + ";stigning=" + round(jumpRate, 2)
+                        + ";pellet=" + (state == null || state.isEmpty() ? "nej" : state));
             }
             // Toppen findes paa den udjævnede kurve, men kun inden for den fyring,
             // der er i gang. Foer blev der ledt i hele historikken, og saa var
@@ -366,9 +385,12 @@ final class WoodFire {
             int draws = burnStart > 0 ? TimerStore.woodDhwSince(context, burnStart) : 0;
             double driftNow = trendPerMinute(times, smooth, now - 60 * 60L) * 60.0;
             boolean learned = WoodModel.learned(burns);
-            double burnMinutes = WoodModel.predict(burns, peakNow, rise, outdoor, wind,
-                    driftNow, draws);
-            JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
+            // Temperaturen lige før springet - altså hvor koldt fyret stod, da
+            // der blev fyldt på. Et koldt fyr skal varme huset op og brænder
+            // kortere end et, der kun vedligeholder.
+            double startTemp = beforeFill;
+            double burnMinutes = WoodModel.predict(burns, peakNow, rise, startTemp,
+                    outdoor, wind, driftNow, draws);
             // Den forventede længde af optændingen låses, når den er begyndt, og
             // låses kun op når der faktisk fyldes på. Før blev den regnet forfra
             // ved hvert tjek, så tiden voksede, hver gang toppen blev højere -
@@ -541,9 +563,15 @@ final class WoodFire {
                     minutes = Math.min(2.0 * typical, (current - threshold) / -trend);
                 } else if (!Double.isNaN(elapsed)) {
                     // Fyret har brændt længere, end nogen målt optænding varede,
-                    // og temperaturen holder sig oppe. Så er der intet grundlag
-                    // for et tal, og et opfundet »tre timer« ville være forkert.
-                    return reason(out, "unknown");
+                    // og temperaturen holder sig oppe. Der er ingen målt varighed
+                    // at tælle fra, så der gives et foreløbigt bud i stedet for
+                    // at lade svaret stå tomt: faldet må svare, og ellers et
+                    // forsigtigt halvt optænding mere, tydeligt markeret.
+                    minutes = coolingProjection(TimerStore.woodCooling(context),
+                            current, threshold, outdoor);
+                    if (Double.isNaN(minutes)) {
+                        minutes = Math.max(10, 1.5 * typical - elapsed);
+                    }
                 } else {
                     minutes = typical;
                 }
@@ -614,7 +642,14 @@ final class WoodFire {
             // Et lige så vigtigt tal som buddet: hvor længe faldet har varet.
             // Et langt, ens fald er det bedste bevis for, at brændet slipper op.
             out.put("decline", Math.round(decline));
-            if (burningOut && decline >= 45 && current - threshold <= 12) {
+            // "Tomt" betyder, at appen selv forventer, at brændet er brugt:
+            // både at faldet har varet ved, at fyret er tæt på grænsen, og at
+            // nedtællingen faktisk er løbet ud. Før blev et hvil som helst tæt
+            // på grænsen kaldt tomt, også midt i en fyring.
+            boolean usedUp = (!Double.isNaN(minutes) && minutes <= 15)
+                    || (!Double.isNaN(elapsed) && !Double.isNaN(total)
+                    && elapsed >= total - 10);
+            if (burningOut && decline >= 45 && current - threshold <= 12 && usedUp) {
                 out.put("empty", 1);
             }
             out.put("min", Math.round(minutes));
@@ -667,6 +702,9 @@ final class WoodFire {
             }
             if (!Double.isNaN(rise)) {
                 out.put("rise", round(rise, 1));
+            }
+            if (!Double.isNaN(startTemp)) {
+                out.put("start", round(startTemp, 1));
             }
             if (!Double.isNaN(driftNow)) {
                 out.put("drift", round(driftNow, 1));
@@ -805,19 +843,89 @@ final class WoodFire {
     }
 
     /**
-     * Er optændingen allerede gemt? Baade start og slutning sammenlignes, saa en
-     * delt fyring ikke bliver gemt igen, fordi påfyldningen bliver fundet et
-     * andet sted i kurven næste gang.
+     * Det sted i historikken, hvor temperaturen begyndte at stige drastisk -
+     * altså den rigtige optænding. Et brændefyr kan ligge og syde omkring
+     * tom-grænsen i lang tid, og før blev optændingen talt fra den krydsning,
+     * så både starttemperaturen og stigningen blev målt midt i fyringen.
+     * Der ledes efter en stigning på mindst RISE_LIMIT grader pr. minut over
+     * fem minutter, og ankeret lægges, hvor stigningen begyndte.
      */
-    private static boolean knownNear(List<WoodModel.Burn> burns, long start, long end) {
-        for (WoodModel.Burn burn : burns) {
-            long burnEnd = burn.at + Math.round(burn.minutes * 60.0);
-            if (Math.abs(burn.at - start) <= 30 * 60L
-                    || Math.abs(burnEnd - end) <= 15 * 60L) {
-                return true;
+    private static long jumpStart(List<Long> times, List<Double> values) {
+        if (values.size() < 4) {
+            return 0L;
+        }
+        int last = values.size() - 1;
+        int trigger = -1;
+        for (int i = last; i >= 1; i--) {
+            int back = indexBefore(times, i, 5);
+            if (back < 0 || times.get(i) - times.get(back) < 4 * 60L) {
+                break;
+            }
+            double rate = (values.get(i) - values.get(back))
+                    / ((times.get(i) - times.get(back)) / 60.0);
+            if (rate >= RISE_LIMIT) {
+                trigger = i;
+                break;
             }
         }
-        return false;
+        if (trigger < 0) {
+            return 0L;
+        }
+        // Gå tilbage til det sted, hvor stigningen begyndte.
+        int begin = trigger;
+        for (int i = trigger; i >= 1 && times.get(trigger) - times.get(i) <= 180 * 60L; i--) {
+            int back = indexBefore(times, i, 5);
+            if (back < 0) {
+                begin = i;
+                break;
+            }
+            double rate = (values.get(i) - values.get(back))
+                    / ((times.get(i) - times.get(back)) / 60.0);
+            if (rate < RISE_LIMIT / 3.0) {
+                begin = i;
+                break;
+            }
+            begin = back;
+        }
+        // Et spring, der ikke løftede fyret ret langt, er et pumpesving og ikke
+        // en optænding.
+        double low = values.get(begin);
+        double high = low;
+        for (int i = begin; i <= last; i++) {
+            high = Math.max(high, values.get(i));
+        }
+        if (high - low < 8.0) {
+            return 0L;
+        }
+        return times.get(begin);
+    }
+
+    /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */
+    private static int indexBefore(List<Long> times, int index, int minutes) {
+        long want = times.get(index) - minutes * 60L;
+        for (int i = index - 1; i >= 0; i--) {
+            if (times.get(i) <= want) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Foreløbig fremskrivning med fyrets eget varmetab: kølingen går som en
+     * eksponentiel kurve mod udeluften. Returnerer NaN, hvis varmetabet ikke
+     * er målt endnu.
+     */
+    private static double coolingProjection(double coefficient, double temp, int threshold,
+            double outdoor) {
+        if (Double.isNaN(coefficient) || Double.isNaN(outdoor)) {
+            return Double.NaN;
+        }
+        double air = Math.min(outdoor, threshold - 5);
+        if (temp <= air || threshold <= air) {
+            return Double.NaN;
+        }
+        return Math.log((temp - air) / (threshold - air)) / coefficient;
     }
 
     /** Estimatet som det skrives i loggen - uden den interne historik. */
@@ -915,11 +1023,31 @@ final class WoodFire {
             for (int j = i - 1; j >= from && times.get(i) - times.get(j) <= 20 * 60L; j--) {
                 low = Math.min(low, values.get(j));
             }
-            if (values.get(i) - low >= jump) {
+            if (values.get(i) - low >= jump && sustained(times, values, i, low, jump)) {
                 return i;
             }
         }
         return -1;
+    }
+
+    /**
+     * Holder springet ved? Et pumpesving rejser sig og falder igen med det
+     * samme, mens en rigtig påfyldning bliver liggende på det nye niveau. Uden
+     * dette tjek blev to helt almindelige pumpesving 1/12 læst som
+     * påfyldninger, og nedtællingen sprang flere timer.
+     */
+    private static boolean sustained(List<Long> times, List<Double> values, int index,
+            double low, double jump) {
+        int later = index;
+        for (int i = index; i < values.size()
+                && times.get(i) - times.get(index) <= 10 * 60L; i++) {
+            later = i;
+        }
+        if (later <= index) {
+            // Så nyt at det ikke kan afgøres endnu.
+            return true;
+        }
+        return values.get(later) >= low + 0.6 * jump;
     }
 
     /**
@@ -982,6 +1110,9 @@ final class WoodFire {
                 continue;
             }
             long start = times.get(i);
+            // Hver fyring har sin egen slutning: en flad slutning må ikke
+            // smitte af på den næste.
+            flat = 0;
             int down = -1;
             for (int j = i + 1; j < values.size(); j++) {
                 if (smoothed[j] <= threshold - 1 && smoothed[j - 1] > threshold - 1) {
@@ -1014,17 +1145,40 @@ final class WoodFire {
                     minutes = (int) Math.round((times.get(down) - start) / 60.0);
                 }
             }
-            if (minutes < 30 || minutes > MAX_LEARN_MINUTES
-                    || knownNear(known, start, times.get(down))) {
+            // En fyring, der er slettet i hånden, må ikke blive lært igen fra
+            // den samme historik ved næste tjek.
+            if (TimerStore.ignoredBurn(context, start)) {
+                Diag.log(context, "laert;nej;grund=slettet;start=" + start);
+                continue;
+            }
+            if (minutes < 30 || minutes > MAX_LEARN_MINUTES) {
                 if (minutes > MAX_LEARN_MINUTES) {
                     Diag.log(context, "optaending;springes;grund=lang;min=" + minutes);
                 }
                 continue;
             }
             WoodModel.Burn burn = buildBurn(context, times, values, begin, down, threshold,
-                    outdoor, wind, prediction);
+                    outdoor, wind, prediction, flat == 1);
             if (burn == null) {
                 continue;
+            }
+            // Samme fyring må ikke læres to gange. Ligger den der allerede,
+            // erstattes den, hvis den nye måling er bedre: en fyring, der blev
+            // afsluttet, fordi kurven fladede ud, er ikke låst fast, og en
+            // varighed, der er målt helt anderledes, er den rigtige.
+            WoodModel.Burn near = WoodModel.findNear(known, start, times.get(down));
+            if (near != null) {
+                boolean better = flat == 0 && (near.flat
+                        || Math.abs(near.minutes - burn.minutes)
+                        > Math.max(20, 0.15 * near.minutes));
+                Diag.log(context, "laert;nej;grund=dublet;gammel=" + Math.round(near.minutes)
+                        + ";ny=" + Math.round(burn.minutes) + ";flad=" + near.flat
+                        + ";erstat=" + (better ? "ja" : "nej"));
+                if (!better) {
+                    continue;
+                }
+                WoodModel.remove(context, near);
+                known.remove(near);
             }
             // Pillefyret kan kun loefte kedlen til sin egen stoplinje, som er den
             // samme som toem-graensen. En "fyring", der aldrig kom mere end 8 K
@@ -1047,6 +1201,7 @@ final class WoodFire {
             Diag.log(context, "optænding;udfald=" + Math.round(burn.minutes)
                     + ";bud=" + Math.round(burn.predicted)
                     + ";top=" + Math.round(burn.peak)
+                    + ";start=" + Math.round(burn.start)
                     + ";stigning=" + Math.round(burn.rise)
                     + ";fald1t=" + Math.round(burn.drift)
                     + ";aftapninger=" + burn.draws
@@ -1065,7 +1220,7 @@ final class WoodFire {
     /** Bygger en målt optænding ud fra historikken. */
     private static WoodModel.Burn buildBurn(Context context, List<Long> times,
             List<Double> values, int up, int down, int threshold,
-            double outdoor, double wind, boolean prediction) {
+            double outdoor, double wind, boolean prediction, boolean flat) {
         WoodModel.Burn burn = new WoodModel.Burn();
         long start = times.get(up);
         long end = times.get(down);
@@ -1087,6 +1242,8 @@ final class WoodFire {
         }
         burn.peak = peak;
         burn.rise = peak > 0 && !Double.isNaN(before) ? Math.max(0, peak - before) : Double.NaN;
+        burn.start = before;
+        burn.flat = flat;
         burn.outdoor = outdoor;
         burn.wind = wind;
         if (peakAt >= 0) {
@@ -1116,7 +1273,7 @@ final class WoodFire {
         burn.draws = TimerStore.woodDhwSince(context, start);
         if (prediction) {
             burn.predicted = WoodModel.predict(WoodModel.load(context), burn.peak, burn.rise,
-                    burn.outdoor, burn.wind, burn.drift, burn.draws);
+                    burn.start, burn.outdoor, burn.wind, burn.drift, burn.draws);
         }
         return burn;
     }

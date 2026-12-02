@@ -75,10 +75,20 @@ final class PelletWatch {
         boolean running = kw > RUNNING_KW;
         boolean wasRunning = previous > RUNNING_KW;
         if (!running) {
-            // En maaling under graensen afslutter en start, der ikke blev bekraeftet.
+            // En maaling under graensen afslutter en start, der ikke blev
+            // bekraeftet. Ogsaa en helt kort koersel skal staa i loggen - ellers
+            // forsvinder den sporloest mellem to tjek.
+            long pendingAt = TimerStore.pelletPendingAt(context);
             TimerStore.setPelletPendingAt(context, 0L);
+            if (pendingAt > 0L) {
+                Diag.log(context, "pille;kort;sek=" + Math.max(0, now - pendingAt)
+                        + ";kw=" + value + ";start=nej");
+            }
             if (wasRunning) {
-                Diag.log(context, "pille;stop;kw=" + value);
+                long runAt = TimerStore.pelletRunAt(context);
+                Diag.log(context, "pille;stop;kw=" + value
+                        + (runAt > 0L ? ";sek=" + Math.max(0, now - runAt) : ""));
+                TimerStore.setPelletRunAt(context, 0L);
             }
             return;
         }
@@ -96,6 +106,7 @@ final class PelletWatch {
             return;
         }
         TimerStore.setPelletPendingAt(context, 0L);
+        TimerStore.setPelletRunAt(context, now);
         Diag.log(context, "pille;start;kw=" + value + ";ventet=" + (now - since) + "s");
         Notify.show(context, "Pillefyret er tændt",
                 "Fyret brænder nu piller - effekten er " + value + " kW.");
@@ -110,7 +121,14 @@ final class PelletWatch {
     private static void consumption(Context context, JSONObject controller, String code) {
         double level = number(controller, "hopper");
         double used = number(controller, "hopper_consumption_24h");
-        boolean drift = "state_5".equals(code) || "state_7".equals(code);
+        // Drift kendes ikke altid af tilstanden: fyret meldte state_14, mens det
+        // koerte. Effekten og fyldningsgraden er ogsaa et svar, og fyldningen
+        // skal med, saa et forbrug kan ses selv naar tilstanden er ukendt.
+        double pct = number(controller, "output_pct");
+        double kw = number(controller, "output_kw");
+        boolean drift = "state_5".equals(code) || "state_7".equals(code)
+                || (!Double.isNaN(pct) && pct > 0)
+                || (!Double.isNaN(kw) && kw > RUNNING_KW);
         long now = System.currentTimeMillis() / 1000L;
         if (drift) {
             if (TimerStore.driftAt(context) == 0L) {

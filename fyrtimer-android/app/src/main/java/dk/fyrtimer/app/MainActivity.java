@@ -331,6 +331,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void deleteLastBurn(int id) {
+            background(id, MainActivity.this::deleteLastBurn);
+        }
+
+        @JavascriptInterface
         public void pickAlarmTone(int id) {
             // Vaelgeren er en almindelig Android-skærm og aabnes fra UI-traaden.
             runOnUiThread(() -> startTonePicker(id));
@@ -561,6 +566,9 @@ public class MainActivity extends Activity {
                 // Tjek temperaturen med det samme, naar data alligevel er hentet.
                 TempAlarm.check(this, number(controller, "boiler_temp"));
                 PelletWatch.check(this, controller);
+                // Differens over står ikke i driftsdataene (der stod over=null),
+                // så den hentes fra fyrets indstillinger og huskes.
+                useDiffOver(controller);
                 // Samme friske tal giver tiden til pillefyret starter.
                 PelletEstimate.sample(this, controller);
                 // Braendefyr-estimatet bruger den samme friske temperatur.
@@ -683,7 +691,13 @@ public class MainActivity extends Activity {
             line.append(";hopper=").append(controller.opt("hopper"));
             line.append(";hopper24=").append(controller.opt("hopper_consumption_24h"));
             line.append(";diff=").append(controller.opt("diff_under"));
-            line.append(";over=").append(controller.opt("diff_over"));
+            // Differens over kommer ikke altid med i driftsdataene. Den kendte
+            // værdi fra menuen skrives i stedet, så den ikke står som null.
+            String over = controller.optString("diff_over", "");
+            if (over == null || over.isEmpty() || "null".equals(over)) {
+                over = TimerStore.knownDiffOver(this);
+            }
+            line.append(";over=").append(over.isEmpty() ? "?" : over);
         }
         String samples = TimerStore.woodSamples(this);
         line.append(";maalinger=").append(Diag.count(samples));
@@ -1256,6 +1270,54 @@ public class MainActivity extends Activity {
         return status();
     }
 
+    /**
+     * Læser differens over fra fyrets indstillinger, hvis driftsdataene ikke
+     * har den. Det gøres højst hvert sjette time, så et statuskald ikke giver
+     * et ekstra netværkskald hele tiden.
+     */
+    private void useDiffOver(JSONObject controller) {
+        String over = controller.optString("diff_over", "");
+        if (over != null && !over.isEmpty() && !"null".equals(over)) {
+            TimerStore.setKnownDiffOver(this, over);
+            return;
+        }
+        long at = TimerStore.knownDiffOverAt(this);
+        long now = System.currentTimeMillis() / 1000L;
+        if (at > 0 && now - at < 6 * 3600L) {
+            return;
+        }
+        TimerStore.markDiffOverRead(this);
+        try {
+            String read = Stoker.settingValue("boiler", "boiler.diff_over",
+                    TimerStore.user(this), TimerStore.password(this));
+            if (read != null && !read.trim().isEmpty() && !isZero(read)) {
+                String before = TimerStore.knownDiffOver(this);
+                TimerStore.setKnownDiffOver(this, read);
+                if (!read.trim().equals(before)) {
+                    Diag.log(this, "fyr;diff_over=" + read.trim()
+                            + ";diff_under=" + TimerStore.knownDiff(this));
+                }
+            }
+        } catch (Exception ignored) {
+            // Uden svaret bliver den kendte værdi stående.
+        }
+    }
+
+    /** Sletter den nyeste målte optænding, så en forkert måling kan fjernes. */
+    private JSONObject deleteLastBurn() {
+        WoodModel.Burn burn = WoodModel.removeLast(this);
+        if (burn == null) {
+            return failure("Der er ingen gemte optændinger at slette");
+        }
+        // Historikken må ikke lære den samme fyring igen ved næste tjek.
+        TimerStore.addIgnoredBurn(this, burn.at);
+        Diag.log(this, "braende;slettet;min=" + Math.round(burn.minutes)
+                + ";start=" + burn.at + ";gemt=" + WoodModel.load(this).size());
+        TimerStore.addEvent(this, "Slettede en målt optænding på "
+                + Math.round(burn.minutes) + " min");
+        return status();
+    }
+
     private JSONObject saveWoodSettings(boolean enabled, String lat, String lon, boolean notify,
                                         int empty) {
         double latitude = coordinate(lat);
@@ -1468,6 +1530,13 @@ public class MainActivity extends Activity {
         }
         if (!isZero(diff)) {
             TimerStore.setKnownDiff(this, diff);
+        }
+        String over = values.optString("boiler.diff_over", "");
+        if (over.isEmpty()) {
+            over = values.optString("diff_over", "");
+        }
+        if (!isZero(over)) {
+            TimerStore.setKnownDiffOver(this, over);
         }
         JSONObject out = new JSONObject();
         out.put("ok", true);

@@ -110,8 +110,24 @@ final class PelletEstimate {
                 return store(context, reason(out, "slow"));
             }
             if (!Double.isNaN(slope)) {
-                minutes = (temp - threshold) / -slope;
+                // Kølingen går ikke lige hurtigt hele vejen: jo tættere kedlen
+                // kommer på udeluften, jo langsommere falder den. En ret linje
+                // gjorde 2/12-natten til 132 minutter, hvor fyret i
+                // virkeligheden startede 448 minutter senere. Kurven regnes
+                // derfor eksponentielt mod udeluften.
                 out.put("cooling", round(-slope * 60.0, 2));
+                double outdoor = outdoor(context);
+                if (Double.isNaN(outdoor)) {
+                    outdoor = 10.0;
+                }
+                double air = Math.min(outdoor, threshold - 5);
+                double coefficient = temp - air > 0.5 ? -slope / (temp - air) : Double.NaN;
+                if (!Double.isNaN(coefficient) && coefficient > 0 && threshold > air) {
+                    minutes = Math.log((temp - air) / (threshold - air)) / coefficient;
+                    out.put("k", round(coefficient, 5));
+                } else {
+                    minutes = (temp - threshold) / -slope;
+                }
             } else {
                 // Uden egne målinger bruges det fald, brændefyr-estimatet har
                 // regnet ud, og ellers fyret eget varmetab og udeluften. Så står

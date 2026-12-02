@@ -39,6 +39,10 @@ final class WoodModel {
         long at;
         /** Hvor hurtigt temperaturen steg ved påfyldningen, °C pr. minut. */
         double fill = Double.NaN;
+        /** Temperaturen lige før optændingen - altså hvor koldt fyret stod. */
+        double start = Double.NaN;
+        /** Slutningen blev fundet, fordi kurven fladede ud - ikke ved et fald. */
+        boolean flat;
         /** Temperaturen ved 10, 20 ... 90 % af optændingen, 0-1 af faldet. */
         final double[] progress = new double[9];
     }
@@ -103,6 +107,12 @@ final class WoodModel {
                             burn.progress[i] = Double.parseDouble(curve[i]);
                         }
                     }
+                    if (fields.length >= 12) {
+                        burn.start = Double.parseDouble(fields[11]);
+                    }
+                    if (fields.length >= 13) {
+                        burn.flat = Integer.parseInt(fields[12]) != 0;
+                    }
                 } else if (text.contains(":")) {
                     String[] old = text.split(":");
                     burn.minutes = Double.parseDouble(old[0]);
@@ -147,9 +157,61 @@ final class WoodModel {
             }
             curve.append(String.format(Locale.US, "%.2f", burn.progress[i]));
         }
-        return String.format(Locale.US, "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s",
+        return String.format(Locale.US,
+                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d",
                 burn.minutes, burn.peak, burn.rise, burn.outdoor, burn.wind,
-                burn.drift, burn.draws, burn.predicted, burn.at, burn.fill, curve);
+                burn.drift, burn.draws, burn.predicted, burn.at, burn.fill, curve,
+                burn.start, burn.flat ? 1 : 0);
+    }
+
+    /**
+     * Den gemte optænding, der dækker samme fyring - eller null. Baade start
+     * og slutning sammenlignes, saa en delt fyring ikke bliver gemt som to.
+     */
+    static Burn findNear(List<Burn> burns, long start, long end) {
+        for (Burn burn : burns) {
+            long burnEnd = burn.at + Math.round(burn.minutes * 60.0);
+            if (Math.abs(burn.at - start) <= 30 * 60L
+                    || Math.abs(burnEnd - end) <= 15 * 60L) {
+                return burn;
+            }
+        }
+        return null;
+    }
+
+    /** Fjerner en målt optænding, fx når den er målt forkert. */
+    static boolean remove(Context context, Burn burn) {
+        List<Burn> burns = load(context);
+        for (int i = 0; i < burns.size(); i++) {
+            if (burns.get(i).at == burn.at && burns.get(i).minutes == burn.minutes) {
+                burns.remove(i);
+                StringBuilder text = new StringBuilder();
+                for (Burn kept : burns) {
+                    if (text.length() > 0) {
+                        text.append(';');
+                    }
+                    text.append(record(kept));
+                }
+                TimerStore.setWoodBurns(context, text.toString());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Fjerner den nyeste målte optænding og returnerer den, eller null. */
+    static Burn removeLast(Context context) {
+        List<Burn> burns = load(context);
+        if (burns.isEmpty()) {
+            return null;
+        }
+        Burn newest = burns.get(0);
+        for (Burn burn : burns) {
+            if (burn.at > newest.at) {
+                newest = burn;
+            }
+        }
+        return remove(context, newest) ? newest : null;
     }
 
     /** Er der målt nok til, at den lærte model kan bruges? */
@@ -179,15 +241,15 @@ final class WoodModel {
     }
 
     /** Sandsynlig varighed for en optænding med disse egenskaber. */
-    static double predict(List<Burn> burns, double peak, double rise, double outdoor,
-            double wind, double drift, int draws) {
-        double weighted = weighted(burns, peak, rise, outdoor, wind);
+    static double predict(List<Burn> burns, double peak, double rise, double start,
+            double outdoor, double wind, double drift, int draws) {
+        double weighted = weighted(burns, peak, rise, start, outdoor, wind);
         List<Burn> usable = complete(burns);
         if (usable.size() >= LEARN_COUNT) {
             double[] means = means(usable);
             double[] coef = fit(usable, means);
             if (coef != null) {
-                double[] x = features(peak, rise, outdoor, wind, drift, draws, means);
+                double[] x = features(peak, rise, start, outdoor, wind, drift, draws, means);
                 double log = 0;
                 for (int i = 0; i < coef.length; i++) {
                     log += coef[i] * x[i];
@@ -203,12 +265,13 @@ final class WoodModel {
 
     /** Vægtet gennemsnit af de tidligere optændinger, der ligner mest. */
     private static double weighted(List<Burn> burns, double peak, double rise,
-            double outdoor, double wind) {
+            double start, double outdoor, double wind) {
         long now = System.currentTimeMillis() / 1000L;
         double sum = 0;
         double weight = 0;
         for (Burn burn : burns) {
-            double w = recency(burn, now) * similarity(burn, peak, rise, outdoor, wind);
+            double w = recency(burn, now)
+                    * similarity(burn, peak, rise, start, outdoor, wind);
             sum += burn.minutes * w;
             weight += w;
         }
@@ -225,7 +288,7 @@ final class WoodModel {
     }
 
     /** Hvor meget en tidligere optænding ligner den, der er i gang. */
-    private static double similarity(Burn burn, double peak, double rise,
+    private static double similarity(Burn burn, double peak, double rise, double start,
             double outdoor, double wind) {
         double score = 1.0;
         if (!Double.isNaN(burn.peak) && burn.peak > 0 && !Double.isNaN(peak)) {
@@ -233,6 +296,11 @@ final class WoodModel {
         }
         if (!Double.isNaN(burn.rise) && burn.rise > 0 && !Double.isNaN(rise)) {
             score *= Math.exp(-Math.abs(burn.rise - rise) / 10.0);
+        }
+        // Hvor varmt fyret stod ved optændingen. Et koldt fyr skal varme hele
+        // huset op og brænder derfor kortere end et, der kun vedligeholder.
+        if (!Double.isNaN(burn.start) && !Double.isNaN(start)) {
+            score *= Math.exp(-Math.abs(burn.start - start) / 10.0);
         }
         if (!Double.isNaN(burn.outdoor) && !Double.isNaN(outdoor)) {
             score *= Math.exp(-Math.abs(burn.outdoor - outdoor) / 10.0);
@@ -264,14 +332,15 @@ final class WoodModel {
             if (coef == null) {
                 return false;
             }
-            double[] x = features(test.peak, test.rise, test.outdoor, test.wind,
-                    test.drift, test.draws, means);
+            double[] x = features(test.peak, test.rise, test.start, test.outdoor,
+                    test.wind, test.drift, test.draws, means);
             double log = 0;
             for (int k = 0; k < coef.length; k++) {
                 log += coef[k] * x[k];
             }
             double linear = Math.exp(log);
-            double simple = weighted(others, test.peak, test.rise, test.outdoor, test.wind);
+            double simple = weighted(others, test.peak, test.rise, test.start,
+                    test.outdoor, test.wind);
             if (!(linear >= 20) || Double.isNaN(simple)) {
                 return false;
             }
@@ -283,8 +352,8 @@ final class WoodModel {
     }
 
     private static double[] means(List<Burn> burns) {
-        double[] means = new double[6];
-        int[] counts = new int[6];
+        double[] means = new double[7];
+        int[] counts = new int[7];
         for (Burn burn : burns) {
             if (Double.isNaN(burn.peak) || Double.isNaN(burn.drift)) {
                 continue;
@@ -307,6 +376,10 @@ final class WoodModel {
             counts[4]++;
             means[5] += burn.draws;
             counts[5]++;
+            if (!Double.isNaN(burn.start)) {
+                means[6] += burn.start;
+                counts[6]++;
+            }
         }
         // Hvert felt deles med det antal, der faktisk havde en værdi, så et
         // manglende vejr ikke trækker gennemsnittet mod nul.
@@ -318,16 +391,18 @@ final class WoodModel {
         return means;
     }
 
-    private static double[] features(double peak, double rise, double outdoor,
+    private static double[] features(double peak, double rise, double start, double outdoor,
             double wind, double drift, int draws, double[] means) {
         double p = Double.isNaN(peak) || peak <= 0 ? means[0] : peak;
         double r = Double.isNaN(rise) || rise <= 0 ? means[1] : rise;
+        double s = Double.isNaN(start) ? means[6] : start;
         double o = Double.isNaN(outdoor) ? means[2] : outdoor;
         double w = Double.isNaN(wind) ? means[3] : wind;
         double d = Double.isNaN(drift) ? means[4] : drift;
         return new double[]{1,
                 (p - means[0]) / 10.0,
                 (r - means[1]) / 10.0,
+                (s - means[6]) / 10.0,
                 (o - means[2]) / 10.0,
                 (w - means[3]) / 5.0,
                 (d - means[4]) / 10.0,
@@ -336,7 +411,7 @@ final class WoodModel {
 
     /** Mindste kvadraters tilpasning af log-varigheden med en let regularisering. */
     private static double[] fit(List<Burn> burns, double[] means) {
-        int p = 7;
+        int p = 8;
         double[][] a = new double[p][p];
         double[] y = new double[p];
         int count = 0;
@@ -344,8 +419,8 @@ final class WoodModel {
             if (Double.isNaN(burn.peak) || Double.isNaN(burn.drift)) {
                 continue;
             }
-            double[] x = features(burn.peak, burn.rise, burn.outdoor, burn.wind,
-                    burn.drift, burn.draws, means);
+            double[] x = features(burn.peak, burn.rise, burn.start, burn.outdoor,
+                    burn.wind, burn.drift, burn.draws, means);
             double target = Math.log(Math.max(20, burn.minutes));
             for (int i = 0; i < p; i++) {
                 for (int j = 0; j < p; j++) {

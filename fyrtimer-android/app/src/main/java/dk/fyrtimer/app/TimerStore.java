@@ -136,6 +136,71 @@ final class TimerStore {
         prefs(context).edit().putString("known_diff", value.trim()).apply();
     }
 
+    /**
+     * Differens over setpunkt, som den står i fyrets indstillinger. Den kom
+     * ikke med i driftsdataene (der stod `over=null`), så den læses fra menuen
+     * og huskes her.
+     */
+    static String knownDiffOver(Context context) {
+        String value = prefs(context).getString("known_diff_over", "");
+        return value == null ? "" : value;
+    }
+
+    static void setKnownDiffOver(Context context, String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return;
+        }
+        prefs(context).edit()
+                .putString("known_diff_over", value.trim())
+                .putLong("known_diff_over_at", System.currentTimeMillis() / 1000L)
+                .apply();
+    }
+
+    /** Hvornår differens over sidst blev læst, i sekunder. */
+    static long knownDiffOverAt(Context context) {
+        return prefs(context).getLong("known_diff_over_at", 0L);
+    }
+
+    /** Marker, at der er forsøgt læst, også når svaret udebliver. */
+    static void markDiffOverRead(Context context) {
+        prefs(context).edit()
+                .putLong("known_diff_over_at", System.currentTimeMillis() / 1000L)
+                .apply();
+    }
+
+    /**
+     * Optændinger, der er slettet i hånden. Uden dem ville historikken lære
+     * den samme fyring igen ved næste tjek.
+     */
+    static boolean ignoredBurn(Context context, long at) {
+        String raw = prefs(context).getString("wood_ignored", "");
+        if (raw == null || raw.isEmpty() || at <= 0) {
+            return false;
+        }
+        for (String part : raw.split(";")) {
+            try {
+                if (Long.parseLong(part.trim()) == at) {
+                    return true;
+                }
+            } catch (NumberFormatException ignored) {
+                // Spring et ødelagt tal over.
+            }
+        }
+        return false;
+    }
+
+    static void addIgnoredBurn(Context context, long at) {
+        if (at <= 0 || ignoredBurn(context, at)) {
+            return;
+        }
+        String raw = prefs(context).getString("wood_ignored", "");
+        String next = at + (raw == null || raw.isEmpty() ? "" : ";" + raw);
+        if (next.length() > 400) {
+            next = next.substring(0, next.lastIndexOf(';'));
+        }
+        prefs(context).edit().putString("wood_ignored", next).apply();
+    }
+
     static boolean forceMode(Context context) {
         return prefs(context).getBoolean("force_mode", false);
     }
@@ -335,6 +400,15 @@ final class TimerStore {
 
     static void setDriftAt(Context context, long at) {
         prefs(context).edit().putLong("pellet_drift_at", at).apply();
+    }
+
+    /** Tidspunkt (sekunder) da pillefyret sidst blev bekræftet tændt, eller 0. */
+    static long pelletRunAt(Context context) {
+        return prefs(context).getLong("pellet_run_at", 0L);
+    }
+
+    static void setPelletRunAt(Context context, long at) {
+        prefs(context).edit().putLong("pellet_run_at", at).apply();
     }
 
     /**
@@ -760,6 +834,7 @@ final class TimerStore {
                 .remove("wood_weather")
                 .remove("wood_notified")
                 .remove("wood_burns")
+                .remove("wood_ignored")
                 .remove("wood_dhw")
                 .remove("wood_dhw_last")
                 .remove("wood_bias")

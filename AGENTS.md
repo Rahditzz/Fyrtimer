@@ -11,24 +11,37 @@ To udgaver af samme app:
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
 
-## Næste version (4.96)
+## 4.96 (i drift)
 
-1. Optænding tælles fra springet — stigning over 0,9 K/min i fem minutter og
-   pillefyret ikke i drift — ikke fra 60 °C. Log: `braende;start;temp=;stigning=;pellet=`.
-2. Ét ur: grafen trækker samme forskydning fra som historikken, og forskydningen
-   skrives som `froe;offset=…;brugt=…` (punkt 23).
-3. Dobbelt-læring: overlap erstatter, en `flad` slutning må ikke låses, og
-   `laert;nej;grund=dublet` logges (punkt 1 og 3). Afventer nattens log.
-4. `empty` sættes kun, når appen selv forventer, at det er slut (punkt 2).
-5. `unknown` erstattes af et foreløbigt bud (`prov=1`).
-6. `diff_over` læses fra fyrindstillingerne — nu står der `over=null`.
-7. `pille;drift` og `pille;forbrug` skal også tænde på effekt og `hopper`
-   (punkt 16 gjorde ingenting, da fyret meldte `state_14` under drift).
-8. `pille;kort;sek=` for korte kørsler.
-9. "Slet sidste fyring", så posten på 677 min kan fjernes (punkt 26).
+1. Optændingen tælles fra springet — stigning over 0,9 K/min i fem minutter —
+   ikke fra 60 °C. Log: `braende;start;temp=;stigning=;pellet=`.
+2. Starttemperaturen er temperaturen lige før springet. Den skrives som
+   `start=` i estimatet og i `optaending;udfald`, og indgår i modellen som
+   syvende egenskab (et koldt fyr brænder kortere end et, der vedligeholder).
+3. Falske påfyldninger: et spring skal blive liggende på det nye niveau i ti
+   minutter. To pumpesving 1/12 blev ellers læst som påfyldninger.
+4. Pillefyret tælles ned eksponentielt mod udeluften i stedet for på en ret
+   linje (natten var 132 min mod reelt 448).
+5. `empty` sættes kun, når nedtællingen også er løbet ud.
+6. `unknown` er erstattet af et foreløbigt bud (`prov=1`).
+7. `diff_over` hentes fra fyrindstillingerne og skrives som `over=` og
+   `fyr;diff_over=` (der stod `over=null`).
+8. `pille;drift` og `pille;forbrug` tænder også på effekt og fyldningsgrad.
+9. `pille;kort;sek=` skrives, når en kørsel er for kort til at blive bekræftet,
+   og `pille;stop` får `sek=`.
+10. Dobbelt-læring: `laert;nej;grund=dublet` logges, en flad slutning kan
+    erstattes af en bedre måling, og en slettet fyring læres ikke igen.
+11. "Slet sidste fyring" i Brændefyr-kortet.
+
+## Næste version (4.97)
+
+1. Ét ur: grafen trækker samme forskydning fra som historikken, og forskydningen
+   skrives som `froe;offset=…;brugt=…` (punkt 23). Kræver at Thomas stiller
+   pillefyrets ur fysisk først.
 
 Ikke planlagt endnu: 17 (`graf;timer=`), 18 og 19 (`besked;`), 20 (`baggrund;hul=`),
-22 (`tryk` med element), 24 (én stavemåde), 28 (bekræftelse før tving), 29 (gammel
+22 (`tryk` med element), 24 (én stavemåde), 26 (sletning er lavet, men posten på
+677 min skal stadig fjernes i appen), 28 (bekræftelse før tving), 29 (gammel
 data som frisk nedtælling; punkt 31 `froe;rest=` og 32 rå-serie hører sammen med den).
 
 ## Arbejdsgang
