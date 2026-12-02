@@ -78,8 +78,10 @@ aldrig afdubber. `baggrund;temp` skrives af `WoodCheckReceiver`, altså når app
 er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
 
 1. Afdub `braende={…}`: drop `"updated"` fra `WoodFire.forLog`, og skriv kun
-   blokken, når den er ændret siden sidste linje (ellers `braende=uændret`).
-   Samme oplysninger, 5-10 gange mindre log. Rører hverken model eller bud.
+   blokken, når den er ændret siden sidste linje. Er den uændret, skrives
+   `braende=uændret;gentaget=<antal>`, og næste ændring skriver den fulde blok
+   med `gentaget=` med. Intet forsvinder - kun gentagelser. Rører hverken model
+   eller bud.
 2. Støj: `pille;min=…;grund=ok` (130 linjer) og `braende;historik;foer=;efter=`
    (170 linjer) skrives kun, når noget er ændret.
 3. «Brændet er snart brugt» må ikke skrives, når buddet er urimeligt (677 min =
@@ -88,11 +90,18 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
 
 Intet af det rører fyrlogikken; det venter til `optænding;udfald` er læst.
 
-Ikke planlagt endnu: 17 (`graf;timer=`), 18 og 19 (`besked;`), 20 (`baggrund;hul=`),
-22 (`tryk` med element), 28 (bekræftelse før tving), 29 (gammel data som frisk
-nedtælling; punkt 31 `froe;rest=` og 32 rå-serie hører sammen med den), backup af
-appens egne indstillinger (kun fyrets gemmes i dag, GitHub-tokenet skal holdes
-ude) og ét grafhent ved optænding, så forløbet kommer med i estimatet.
+## 4.99 (besluttet 2/12)
+
+1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
+2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
+   af, hvor tallet kommer fra, og ret det derefter.
+
+## Droppet 2/12
+
+17 (`graf;timer=`), 18/19 (resten af `besked;`), 22 (resten af `tryk`), 31
+(`froe;rest=`) og 32 (rå grafserie): de gør loggen større, og vi gør den mindre.
+20 (`baggrund;hul=`) tages kun, hvis natten viser huller. Backup af appens egne
+indstillinger og ét grafhent ved optænding ligger længere ude.
 
 ## Arbejdsgang
 
