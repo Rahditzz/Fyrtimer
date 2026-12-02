@@ -53,7 +53,8 @@ data som frisk nedtælling; punkt 31 `froe;rest=` og 32 rå-serie hører sammen 
 ## Arbejdsgang
 
 **Læs loggen, før du konkluderer.** Alt, hvad appen beslutter, står i loggen —
-`Kopiér log` i appen giver de sidste 24 timer. Sæt aldrig et forløb sammen ud fra,
+`Kopiér log` i appen giver de sidste 24 timer, og **Send log til GitHub** under *Log*
+lægger dem i `logs/fyrtimer-log.txt` i repoet, hvor de kan hentes med `git pull`. Sæt aldrig et forløb sammen ud fra,
 hvad der "må" være sket, når der kan findes en linje, der viser det. Et tryk står
 fx som `tryk …`, og et tilstandsskift som `pille;tilstand=a→b`.
 

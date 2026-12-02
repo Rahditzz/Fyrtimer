@@ -265,6 +265,16 @@ så den kan sættes ind i en besked, og **Del**, som åbner Androids delingsmenu
 Filen fylder højst 1 MB; når loftet nås, flyttes den til `fyrtimer-log.1.txt` og en ny startes, så
 der aldrig slettes noget — og den bliver aldrig sendt nogen steder hen af sig selv.
 
+**Send log til GitHub** — knappen under de tre andre lægger de sidste 24 timer af loggen i
+`logs/fyrtimer-log.txt` i appens GitHub-repo, så den kan læses derfra uden at skulle kopieres ind i
+en besked. Filen overskrives ved hvert tryk, så der altid ligger én frisk log, og git gemmer hver
+afsendelse i historikken. Der sendes kun, når du selv trykker; intet går af sig selv.
+
+Knappen kræver et **fine-grained token** fra GitHub med adgang til kun dette repo og tilladelsen
+**Contents: read and write**. Tokenet limes ind under *Log* og gemmes krypteret på telefonen med
+samme nøgle som StokerCloud-adgangskoden — det står hverken i appen eller i repoet. Under knappen
+står, hvornår loggen sidst blev sendt, eller hvad GitHub svarede hvis det fejlede.
+
 ## Opdatering
 
 Ved hvert start tjekker appen, om der ligger en nyere version i dette repo. Er der det,
@@ -316,6 +326,7 @@ indstilling. De to dele taler sammen gennem broen
 | `Stoker.java` | Kald til StokerCloud: login, status, skrivning, menu-værdier |
 | `Controller.java` | Udtræk af felter fra `controllerdata2.php` og tilstandsnavne |
 | `TimerStore.java` | Al tilstand i SharedPreferences: timer, tving, indstillinger, hændelser |
+| `GitHubLog.java` | Sender de sidste 24 timer af loggen til GitHub, når du trykker på knappen |
 
 | `AlarmScheduler.java` | Alle alarmer: slukning, temperatur, bekræftelse, overvågning |
 | `StopReceiver`, `TempCheckReceiver`, `VerifyReceiver`, `WatchReceiver` | Baggrundsarbejde uden appen åben |
@@ -375,8 +386,8 @@ StokerCloud-oplysninger, og de bliver på den telefon.
 - **APK-udleveringen er låst.** Den hentede opdatering gives kun til Androids
   installationsprogram gennem en midlertidig tilladelse, og signaturen kontrolleres, før
   den installeres.
-- **Log ud** i login-menuen sletter brugernavn og adgangskode fra telefonen — praktisk hvis
-  telefonen skal lånes ud eller sælges. Den nægter, hvis en timer eller tving-tilstand
+- **Log ud** i login-menuen sletter brugernavn og adgangskode fra telefonen — og det GitHub-token,
+  der bruges til log-upload — praktisk hvis telefonen skal lånes ud eller sælges. Den nægter, hvis en timer eller tving-tilstand
   kører, fordi de skal bruge loginoplysningerne til at stoppe fyret.
 
 Forbehold, som appen ikke kan løse:

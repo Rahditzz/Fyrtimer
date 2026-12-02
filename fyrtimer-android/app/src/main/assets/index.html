@@ -288,6 +288,14 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
       <button class="btn ghost" id="logShare">Del</button>
       <button class="btn ghost" id="logClear">Ryd</button>
     </div>
+    <button class="btn primary" id="logSend" style="margin-top:10px">Send log til GitHub</button>
+    <div class="hint" id="logSendState">–</div>
+    <label for="ghToken" style="margin-top:14px">GitHub-token til log-upload</label>
+    <input type="password" id="ghToken" autocomplete="off" placeholder="Tom = behold nuværende" />
+    <button class="btn ghost" id="ghSave" style="margin-top:10px">Gem token</button>
+    <div class="hint">Et fine-grained token med <b>Contents: read and write</b> på
+      Rahditzz/Fyrtimer er nok. Det gemmes krypteret på telefonen og står hverken i appen
+      eller i repoet.</div>
   </details>
 
   <!-- Brændefyr -->
@@ -863,7 +871,7 @@ function render(status) {
   const logLines = status.log_lines || 0;
   $("logInfo").textContent = logLines
     ? "Log: " + logLines + " linjer, " + Math.max(1, Math.round((status.log_bytes || 0) / 1024))
-      + " kB — kopiér den og sæt den ind i chatten, hvis noget ser forkert ud."
+      + " kB — kopiér den, eller send den til GitHub med knappen nedenfor."
     : "Log: der er ikke skrevet noget endnu.";
   renderTempAlarm(status.config);
   renderWood(status.config);
@@ -871,6 +879,7 @@ function render(status) {
   renderWatch(status.config);
   renderNotice(status.config);
   renderController(status.config);
+  renderLogGithub(status.config);
 
   const ok = !status.error;
   $("updatedAt").textContent = ok
@@ -2641,6 +2650,76 @@ $("logClear").addEventListener("click", async () => {
   if (result && result.ok) {
     $("logInfo").textContent = "Log: der er ikke skrevet noget endnu.";
   }
+});
+
+/* --- loggen til GitHub ------------------------------------------------ */
+/* Der sendes kun, når knappen trykkes; tokenet ligger krypteret på telefonen. */
+let logSending = false;
+
+function fmtStamp(ms) {
+  return new Date(ms).toLocaleString("da-DK", {
+    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function renderLogGithub(config) {
+  if (!config || logSending) return;
+  const state = $("logSendState");
+  if (!config.log_token_set) {
+    state.textContent = "Intet GitHub-token endnu — sæt et op nedenfor, så kan loggen sendes med ét tryk.";
+    return;
+  }
+  const at = config.log_sent_at || 0;
+  const lines = config.log_sent_lines || 0;
+  state.textContent = at
+    ? "Sendt " + fmtStamp(at) + " · " + lines + " linjer."
+    : "Token gemt. Loggen er ikke sendt endnu.";
+}
+
+$("logSend").addEventListener("click", async () => {
+  const button = $("logSend");
+  const label = button.textContent;
+  const state = $("logSendState");
+  button.disabled = true;
+  logSending = true;
+  state.textContent = "Sender…";
+  const result = await call("sendLogToGitHub");
+  logSending = false;
+  button.disabled = false;
+  if (result && result.ok) {
+    button.textContent = "Sendt";
+    state.textContent = "Sendt " + fmtStamp(result.at) + " · " + result.lines + " linjer.";
+    setError(null);
+  } else {
+    const text = (result && result.error) ? result.error : "Kunne ikke sende loggen.";
+    button.textContent = "Fejl";
+    state.textContent = text;
+    setError(text);
+  }
+  setTimeout(() => { button.textContent = label; }, 2500);
+});
+
+$("ghSave").addEventListener("click", async () => {
+  const field = $("ghToken");
+  const button = $("ghSave");
+  const state = $("logSendState");
+  const token = field.value.trim();
+  if (!token) {
+    state.textContent = "Skriv tokenet i feltet først.";
+    return;
+  }
+  button.disabled = true;
+  const result = await call("saveGitHubToken", token);
+  button.disabled = false;
+  if (result && result.ok) {
+    field.value = "";
+    button.textContent = "Gemt";
+    state.textContent = "Token gemt på telefonen. Loggen er ikke sendt endnu.";
+  } else {
+    button.textContent = "Fejl";
+    state.textContent = (result && result.error) ? result.error : "Kunne ikke gemme tokenet.";
+  }
+  setTimeout(() => { button.textContent = "Gem token"; }, 2500);
 });
 
 $("settingsCard").addEventListener("toggle", (event) => {

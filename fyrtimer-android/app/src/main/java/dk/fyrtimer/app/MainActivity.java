@@ -513,6 +513,52 @@ public class MainActivity extends Activity {
                 return logSummary();
             });
         }
+
+        /**
+         * Sender de sidste 24 timer af loggen til GitHub, saa den kan læses
+         * der uden at skulle kopieres ind i en besked. Der sendes kun herfra -
+         * intet går af sig selv.
+         */
+        @JavascriptInterface
+        public void sendLogToGitHub(int id) {
+            background(id, () -> {
+                try {
+                    JSONObject out = GitHubLog.send(MainActivity.this,
+                            TimerStore.githubToken(MainActivity.this),
+                            versionName(MainActivity.this));
+                    TimerStore.setLogSent(MainActivity.this,
+                            out.optLong("at"), out.optInt("lines"));
+                    return out;
+                } catch (Exception exc) {
+                    String text = message(exc);
+                    Diag.log(MainActivity.this, "log;github;fejl=" + text);
+                    return failure(text);
+                }
+            });
+        }
+
+        /** Gemmer tokenet krypteret på telefonen - det forlader den ikke. */
+        @JavascriptInterface
+        public void saveGitHubToken(int id, String token) {
+            background(id, () -> {
+                String clean = token == null ? "" : token.trim();
+                if (clean.isEmpty()) {
+                    return failure("Tokenet er tomt");
+                }
+                // Et GitHub-token er langt og uden mellemrum; en tastefejl skal
+                // ikke gemmes som et token, der aldrig kan virke.
+                if (clean.length() < 20 || clean.indexOf(' ') >= 0) {
+                    return failure("Det ligner ikke et GitHub-token");
+                }
+                if (!TimerStore.setGitHubToken(MainActivity.this, clean)) {
+                    return failure("Kunne ikke gemme tokenet på telefonen");
+                }
+                Diag.log(MainActivity.this, "log;github;token=gemt");
+                JSONObject out = logSummary();
+                out.put("token_set", true);
+                return out;
+            });
+        }
     }
 
     private void background(int id, Job job) {
@@ -641,6 +687,10 @@ public class MainActivity extends Activity {
             config.put("wood_empty", TimerStore.woodEmptyTemp(this));
             config.put("wood_estimate", TimerStore.woodEstimateJson(this));
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
+            // Om loggen kan sendes til GitHub, og hvornaar den sidst blev det.
+            config.put("log_token_set", !TimerStore.githubToken(this).isEmpty());
+            config.put("log_sent_at", TimerStore.logSentAt(this));
+            config.put("log_sent_lines", TimerStore.logSentLines(this));
             out.put("config", config);
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
             // Uden undtagelse kan Android holde appen tilbage, saa alarmer kommer for sent.

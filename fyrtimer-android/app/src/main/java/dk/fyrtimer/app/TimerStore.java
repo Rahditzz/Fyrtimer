@@ -72,9 +72,47 @@ final class TimerStore {
         editor.apply();
     }
 
-    /** Glemmer loginoplysningerne, fx naar telefonen skal bruges af en anden. */
+    /**
+     * Glemmer loginoplysningerne, fx naar telefonen skal bruges af en anden.
+     * GitHub-tokenet til log-upload glemmes med, saa der ikke bliver en
+     * skriveadgang tilbage i appen.
+     */
     static void clearCredentials(Context context) {
-        prefs(context).edit().remove("user").remove("password").apply();
+        prefs(context).edit().remove("user").remove("password")
+                .remove("github_token").apply();
+    }
+
+    /** GitHub-token til log-upload. Tomt, hvis der ikke er sat noget op. */
+    static String githubToken(Context context) {
+        String stored = prefs(context).getString("github_token", "");
+        if (stored == null || stored.isEmpty()) {
+            return "";
+        }
+        String plain = Secret.decrypt(stored);
+        return plain == null ? "" : plain;
+    }
+
+    /** Gemmer tokenet krypteret. Returnerer false, hvis telefonen ikke kan. */
+    static boolean setGitHubToken(Context context, String token) {
+        String encrypted = Secret.encrypt(token);
+        if (encrypted == null || encrypted.isEmpty()) {
+            return false;
+        }
+        prefs(context).edit().putString("github_token", encrypted).apply();
+        return true;
+    }
+
+    static long logSentAt(Context context) {
+        return prefs(context).getLong("log_sent_at", 0L);
+    }
+
+    static int logSentLines(Context context) {
+        return prefs(context).getInt("log_sent_lines", 0);
+    }
+
+    static void setLogSent(Context context, long at, int lines) {
+        prefs(context).edit().putLong("log_sent_at", at)
+                .putInt("log_sent_lines", lines).apply();
     }
 
     static long stopAt(Context context) {

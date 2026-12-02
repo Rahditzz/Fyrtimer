@@ -17,8 +17,8 @@ import java.util.Locale;
  * bagefter i stedet for at gætte.
  *
  * Loggen ligger i appens eget område, har et loft, og forlader aldrig telefonen
- * af sig selv - den bliver kun sendt, når man selv kopierer eller deler den.
- * Adgangskoden skrives aldrig i loggen.
+ * af sig selv - den bliver kun sendt, når man selv kopierer, deler eller trykker
+ * "Send log til GitHub". Adgangskoden skrives aldrig i loggen.
  *
  * Når loftet nås, flyttes filen til fyrtimer-log.1.txt og en ny startes. Der
  * slettes altså intet: den ældste halvdel forsvandt før, og det var altid
