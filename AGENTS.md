@@ -70,20 +70,29 @@ En snooze, der løber ud i vinduet, venter i stedet for at ringe.
 
 `optænding;udfald` skrives med æ - både i koden og i loggen.
 
-## Næste version (4.98)
+## 4.98 (besluttet 2/12 - venter på loggen fra natten)
 
-1. Loggen er for stor: `"updated":<epoch>` gør hver statuslinje unik, så
-   afdubningen i `Diag` aldrig slår til (~880 linjer og 257 kB pr. døgn). Et
-   kompakt `braende=` eller «uændret siden sidst» gør den 5-10 gange mindre.
-2. `pille;min=…;grund=burning` skrives hvert 10. minut - kun ved ændring.
-3. Backup gemmer kun fyrets indstillinger, ikke appens (tærskel, interval,
-   stille-tid, brændefyr); GitHub-tokenet skal fortsat holdes ude af filen.
-4. Grafen hentes kun hvert 3. time; ét hent ved optænding ville give forløbet med.
+Loggen er 880 linjer og 257 kB pr. døgn. `status` er 54 % og `baggrund;temp`
+35 %, fordi `braende={…}` skrives med `"updated":<epoch>` hver gang og derfor
+aldrig afdubber. `baggrund;temp` skrives af `WoodCheckReceiver`, altså når appen
+er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
+
+1. Afdub `braende={…}`: drop `"updated"` fra `WoodFire.forLog`, og skriv kun
+   blokken, når den er ændret siden sidste linje (ellers `braende=uændret`).
+   Samme oplysninger, 5-10 gange mindre log. Rører hverken model eller bud.
+2. Støj: `pille;min=…;grund=ok` (130 linjer) og `braende;historik;foer=;efter=`
+   (170 linjer) skrives kun, når noget er ændret.
+3. «Brændet er snart brugt» må ikke skrives, når buddet er urimeligt (677 min =
+   11 timer den 2/12): spring besked og hændelse over, når `left` er over 180
+   min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
+
+Intet af det rører fyrlogikken; det venter til `optænding;udfald` er læst.
 
 Ikke planlagt endnu: 17 (`graf;timer=`), 18 og 19 (`besked;`), 20 (`baggrund;hul=`),
-22 (`tryk` med element), 26 (posten på 677 min skal fjernes i appen), 28
-(bekræftelse før tving), 29 (gammel data som frisk nedtælling; punkt 31
-`froe;rest=` og 32 rå-serie hører sammen med den).
+22 (`tryk` med element), 28 (bekræftelse før tving), 29 (gammel data som frisk
+nedtælling; punkt 31 `froe;rest=` og 32 rå-serie hører sammen med den), backup af
+appens egne indstillinger (kun fyrets gemmes i dag, GitHub-tokenet skal holdes
+ude) og ét grafhent ved optænding, så forløbet kommer med i estimatet.
 
 ## Arbejdsgang
 
