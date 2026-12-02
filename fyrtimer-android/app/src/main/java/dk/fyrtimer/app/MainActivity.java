@@ -375,9 +375,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void charts(int id, int hours) {
             // Graferne hentes fra StokerCloud selv; egne traade saa status ikke venter.
-            backgroundOn(settingsWorker, id, () -> Stoker.chartSeries(
+            backgroundOn(settingsWorker, id, () -> shiftChartTimes(Stoker.chartSeries(
                     TimerStore.user(MainActivity.this), TimerStore.password(MainActivity.this),
-                    Math.max(1, Math.min(48, hours))));
+                    Math.max(1, Math.min(48, hours)))));
         }
 
         @JavascriptInterface
@@ -725,6 +725,62 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * StokerCloud skriver grafens tider i lokal dansk tid, som om de var UTC.
+     * Uden denne rettelse viste grafen en time for meget om vinteren og to om
+     * sommeren. Forskydningen rundes til hele timer, som braendefyr-estimatet
+     * goer det, og skrives i loggen, saa den kan ses.
+     */
+    private JSONObject shiftChartTimes(JSONObject report) {
+        JSONArray series = report == null ? null : report.optJSONArray("series");
+        if (series == null || series.length() == 0) {
+            return report;
+        }
+        long newest = 0L;
+        for (int i = 0; i < series.length(); i++) {
+            JSONObject item = series.optJSONObject(i);
+            JSONArray points = item == null ? null : item.optJSONArray("points");
+            if (points == null || points.length() == 0) {
+                continue;
+            }
+            JSONArray last = points.optJSONArray(points.length() - 1);
+            if (last != null) {
+                newest = Math.max(newest, last.optLong(0, 0L));
+            }
+        }
+        if (newest <= 0L) {
+            return report;
+        }
+        long now = System.currentTimeMillis() / 1000L;
+        long delta = newest - now;
+        long hours = Math.round(delta / 3600.0);
+        long shift = hours != 0 && Math.abs(delta - hours * 3600L) <= 600L
+                ? hours * 3600L : 0L;
+        if (shift != 0L) {
+            for (int i = 0; i < series.length(); i++) {
+                JSONObject item = series.optJSONObject(i);
+                JSONArray points = item == null ? null : item.optJSONArray("points");
+                if (points == null) {
+                    continue;
+                }
+                for (int p = 0; p < points.length(); p++) {
+                    JSONArray point = points.optJSONArray(p);
+                    if (point == null) {
+                        continue;
+                    }
+                    try {
+                        point.put(0, point.optLong(0, 0L) - shift);
+                    } catch (JSONException ignored) {
+                        // Punktet bliver bare staaende.
+                    }
+                }
+            }
+        }
+        Diag.log(this, "graf;offset=" + (shift / 60L) + "min;brugt="
+                + (shift != 0L ? "ja" : "nej") + ";raa=" + delta + "s");
+        return report;
+    }
+
+    /**
      * Én linje pr. statuskald: hvad fyret meldte, og hvad appen regnede ud af
      * det. Adgangskoden kommer aldrig med.
      */
@@ -745,7 +801,13 @@ public class MainActivity extends Activity {
             line.append(";tekst=").append(controller.opt("state"));
             line.append(";hopper=").append(controller.opt("hopper"));
             line.append(";hopper24=").append(controller.opt("hopper_consumption_24h"));
-            line.append(";diff=").append(controller.opt("diff_under"));
+            // Diff under kommer ikke altid med i driftsdataene; den kendte vaerdi
+            // fra menuen skrives i stedet, saa den ikke staar som null.
+            String diffUnder = controller.optString("diff_under", "");
+            if (diffUnder.isEmpty() || "null".equals(diffUnder)) {
+                diffUnder = TimerStore.knownDiff(this);
+            }
+            line.append(";diff=").append(diffUnder.isEmpty() ? "?" : diffUnder);
             // Differens over kommer ikke altid med i driftsdataene. Den kendte
             // værdi fra menuen skrives i stedet, så den ikke står som null.
             String over = controller.optString("diff_over", "");
@@ -1323,6 +1385,10 @@ public class MainActivity extends Activity {
             TempAlarm.clearAll(this);
         }
         TempAlarm.reschedule(this);
+        if (enabled && quiet) {
+            // Slaas stille-tiden til, mens alarmen ringer, skal den tie med det samme.
+            TempAlarm.quietStart(this);
+        }
         StringBuilder text = new StringBuilder(enabled
                 ? "Temp-alarm sat til " + limit + " \u00b0C (tjek hver " + interval + ". min)"
                 : "Temp-alarm slaaet fra");

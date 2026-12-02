@@ -226,10 +226,11 @@ final class Notify {
         }
         try {
             manager.notify(QUIET_ID, builder.build());
+            // Kun naar beskeden faktisk blev vist, ellers lyver loggen.
+            Diag.log(context, "besked;" + QUIET_CHANNEL + ";" + title);
         } catch (RuntimeException ignored) {
             // Uden tilladelse til beskeder er der intet at vise.
         }
-        Diag.log(context, "besked;" + QUIET_CHANNEL + ";" + title);
     }
 
     static void clearQuiet(Context context) {
@@ -255,19 +256,28 @@ final class Notify {
         if (manager == null) {
             return;
         }
-        Notification.Builder builder = builder(context, channel);
+        // Stille-tiden gælder alle appens beskeder, ikke kun temperaturalarmen:
+        // om natten må ingen af dem sige noget eller tænde skærmen.
+        boolean quiet = TempAlarm.quietNow(context);
+        String used = quiet ? QUIET_CHANNEL : channel;
+        Notification.Builder builder = builder(context, used);
         builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setAutoCancel(true)
                 .setStyle(new Notification.BigTextStyle().bigText(text));
-        if (ALARM_CHANNEL.equals(channel)) {
+        if (!quiet && ALARM_CHANNEL.equals(channel)) {
             builder.setCategory(Notification.CATEGORY_ALARM);
             wakeScreen(context, builder);
         }
+        if (quiet && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            builder.setPriority(Notification.PRIORITY_LOW);
+            builder.setDefaults(0);
+            builder.setSound(null);
+        }
         manager.notify(id, builder.build());
         // Hvilke beskeder der faktisk blev sendt, og hvornaar.
-        Diag.log(context, "besked;" + channel + ";" + title);
+        Diag.log(context, "besked;" + used + ";" + title + (quiet ? ";stille=ja" : ""));
     }
 
     private static Notification.Builder builder(Context context, String channel) {

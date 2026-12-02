@@ -11,7 +11,7 @@ To udgaver af samme app:
   `fyrtimer-log.txt` og `fyrtimer-log.1.txt`, altså hele historikken. Sig
   først til, når 4.96 er set i en rigtig fyring: `fyr;diff_over=` og et
   `over=` uden `null`, `braende;start;temp=;stigning=;pellet=`, `start=` i
-  `optaending;udfald` og gerne `pille;kort;sek=`/`sek=` i `pille;stop`. Indtil
+  `optænding;udfald` og gerne `pille;kort;sek=`/`sek=` i `pille;stop`. Indtil
   da skal loggen blive liggende, så de linjer kan læses.
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
@@ -22,7 +22,7 @@ To udgaver af samme app:
 1. Optændingen tælles fra springet — stigning over 0,9 K/min i fem minutter —
    ikke fra 60 °C. Log: `braende;start;temp=;stigning=;pellet=`.
 2. Starttemperaturen er temperaturen lige før springet. Den skrives som
-   `start=` i estimatet og i `optaending;udfald`, og indgår i modellen som
+   `start=` i estimatet og i `optænding;udfald`, og indgår i modellen som
    syvende egenskab (et koldt fyr brænder kortere end et, der vedligeholder).
 3. Falske påfyldninger: et spring skal blive liggende på det nye niveau i ti
    minutter. To pumpesving 1/12 blev ellers læst som påfyldninger.
@@ -47,16 +47,43 @@ og der postes kun en stille besked (`besked;fyrtimer-stille;…`). Alarmen forbl
 armeret, og et vækkeur ved vinduets start (`TEMP_QUIET`) stopper en alarm, der ringer.
 En snooze, der løber ud i vinduet, venter i stedet for at ringe.
 
-## Næste version (4.97)
+## 4.97 (i drift)
 
-1. Ét ur: grafen trækker samme forskydning fra som historikken, og forskydningen
-   skrives som `froe;offset=…;brugt=…` (punkt 23). Kræver at Thomas stiller
-   pillefyrets ur fysisk først.
+1. Ét ur: `froe;offset=…;brugt=…` (hed før `froe;forskudt`, som lød som en fejl på
+   fyrets ur). Det er StokerClouds lokal-tid-som-UTC: +1 t om vinteren, +2 om
+   sommeren. Grafen trækker samme forskydning fra (`graf;offset=…;brugt=…`), så
+   værktøjstippet viser samme tid som telefonen. Uret behøver ikke stilles.
+2. Alarmen står i loggen: `alarm;ring;grund=lav|snooze;temp=;graense=`,
+   `alarm;afvist;ringede=;snoozet=` og `alarm;snooze=<min>min;til=`. Et
+   temperaturtjek, der fejler, skrives som `alarm;tjek=fejl;…` i stedet for at
+   forsvinde.
+3. Stille-tiden gælder alle appens beskeder: i vinduet går de til kanalen
+   `fyrtimer-stille` (ingen lyd, vibration eller tændt skærm) og logges med
+   `;stille=ja`. Slås stille-tiden til, mens alarmen ringer, tier den straks.
+   Klokkeslættet vælges i lister med timer og minutter.
+4. `diff=` i statuslinjen falder tilbage til den kendte differens under, som
+   `over=` allerede gjorde.
+5. `braende;venter;grund=pille;stigning=;kw=;temp=` skrives, når brændefyret
+   stiger, mens pillefyret stadig har effekt (højst hvert 30. minut).
+6. `braende;spring;start=;burn_start=;temp=` skrives, når en ny fyring
+   registreres, så starttemperaturen kan læses uden at grave i JSON'en.
+
+`optænding;udfald` skrives med æ - både i koden og i loggen.
+
+## Næste version (4.98)
+
+1. Loggen er for stor: `"updated":<epoch>` gør hver statuslinje unik, så
+   afdubningen i `Diag` aldrig slår til (~880 linjer og 257 kB pr. døgn). Et
+   kompakt `braende=` eller «uændret siden sidst» gør den 5-10 gange mindre.
+2. `pille;min=…;grund=burning` skrives hvert 10. minut - kun ved ændring.
+3. Backup gemmer kun fyrets indstillinger, ikke appens (tærskel, interval,
+   stille-tid, brændefyr); GitHub-tokenet skal fortsat holdes ude af filen.
+4. Grafen hentes kun hvert 3. time; ét hent ved optænding ville give forløbet med.
 
 Ikke planlagt endnu: 17 (`graf;timer=`), 18 og 19 (`besked;`), 20 (`baggrund;hul=`),
-22 (`tryk` med element), 24 (én stavemåde), 26 (sletning er lavet, men posten på
-677 min skal stadig fjernes i appen), 28 (bekræftelse før tving), 29 (gammel
-data som frisk nedtælling; punkt 31 `froe;rest=` og 32 rå-serie hører sammen med den).
+22 (`tryk` med element), 26 (posten på 677 min skal fjernes i appen), 28
+(bekræftelse før tving), 29 (gammel data som frisk nedtælling; punkt 31
+`froe;rest=` og 32 rå-serie hører sammen med den).
 
 ## Arbejdsgang
 

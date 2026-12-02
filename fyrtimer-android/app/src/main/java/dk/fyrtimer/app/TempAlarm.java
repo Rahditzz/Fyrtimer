@@ -44,6 +44,9 @@ final class TempAlarm {
             }
             TimerStore.setTempAlarmArmed(context, false);
             if (!TimerStore.tempRinging(context)) {
+                // Alarmen skal kunne findes i loggen bagefter, ogsaa naar den ringer om natten.
+                Diag.log(context, "alarm;ring;grund=lav;temp=" + Math.round(boilerTemp)
+                        + ";graense=" + threshold);
                 TimerStore.addEvent(context, "Lav temperatur: " + Math.round(boilerTemp) + " \u00b0C");
                 ring(context, "Lav fyr-temperature",
                         "Kedeltemperaturen er " + Math.round(boilerTemp)
@@ -75,6 +78,8 @@ final class TempAlarm {
         stop(context);
         TimerStore.setTempQuietLogged(context, false);
         if (wasRinging || wasSnoozed) {
+            Diag.log(context, "alarm;afvist;ringede=" + (wasRinging ? "ja" : "nej")
+                    + ";snoozet=" + (wasSnoozed ? "ja" : "nej"));
             TimerStore.addEvent(context, "Temperaturalarmen blev afvist");
         }
     }
@@ -89,6 +94,7 @@ final class TempAlarm {
         Notify.snoozed(context, "Temperaturalarm snoozet",
                 "Alarmen ringer igen om " + span + " minutter (" + clock(until)
                         + "), hvis temperaturen stadig er for lav.");
+        Diag.log(context, "alarm;snooze=" + span + "min;til=" + clock(until));
         TimerStore.addEvent(context, "Temp-alarm snoozet i " + span + " min.");
     }
 
@@ -130,6 +136,9 @@ final class TempAlarm {
                 ? "Snoozen er slut, og temperaturen kunne ikke hentes - husk fyret."
                 : "Snoozen er slut. Kedeltemperaturen er " + Math.round(temp)
                         + " \u00b0C - stadig under din gr\u00e6nse p\u00e5 " + threshold + " \u00b0C.";
+        Diag.log(context, "alarm;ring;grund=snooze;temp="
+                + (temp == null ? "?" : String.valueOf(Math.round(temp)))
+                + ";graense=" + threshold);
         ring(context, "Lav fyr-temperature", text);
         TimerStore.addEvent(context, "Snooze slut - alarmen ringer igen");
     }

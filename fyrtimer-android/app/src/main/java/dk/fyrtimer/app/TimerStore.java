@@ -570,6 +570,15 @@ final class TimerStore {
 
     // -- braendefyr --------------------------------------------------------- //
 
+    /** Sidst loggen fik en linje om et brændefyr, der venter på pillefyret. */
+    static long woodWaitAt(Context context) {
+        return prefs(context).getLong("wood_wait_at", 0L);
+    }
+
+    static void setWoodWaitAt(Context context, long at) {
+        prefs(context).edit().putLong("wood_wait_at", at).apply();
+    }
+
     static boolean woodOn(Context context) {
         return prefs(context).getBoolean("wood_on", false);
     }

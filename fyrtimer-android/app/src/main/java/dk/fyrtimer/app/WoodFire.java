@@ -251,6 +251,19 @@ final class WoodFire {
                 }
             }
             if (pelletEffect) {
+                // Brændefyret kan sagtens være ved at tage over, mens pillefyret
+                // stadig har effekt. Uden en linje ser det ud som om intet skete,
+                // indtil pillefyret stopper - 2/12 gik der 18 minutter sådan.
+                if (recentRise > RISE_LIMIT) {
+                    long waitAt = TimerStore.woodWaitAt(context);
+                    if (waitAt <= 0L || now - waitAt >= 30 * 60L) {
+                        TimerStore.setWoodWaitAt(context, now);
+                        Diag.log(context, "braende;venter;grund=pille;stigning="
+                                + round(recentRise, 2)
+                                + ";kw=" + (Double.isNaN(effectKw) ? "?" : round(effectKw, 1))
+                                + ";temp=" + round(boilerTemp, 1));
+                    }
+                }
                 TimerStore.setWoodPelletSince(context, 0L);
                 return reason(out, "pellet");
             }
@@ -337,7 +350,9 @@ final class WoodFire {
                 burnStart = fillAt;
             }
             JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
+            boolean newBurn = false;
             if (burnStart > 0 && burnStart != previousEstimate.optLong("burn_start", 0L)) {
+                newBurn = true;
                 int newest = historyTimes.size() - 1;
                 int back = newest > 0 ? indexBefore(historyTimes, newest, 5) : -1;
                 double jumpRate = back >= 0 && historyTimes.get(newest) > historyTimes.get(back)
@@ -705,6 +720,14 @@ final class WoodFire {
             }
             if (!Double.isNaN(startTemp)) {
                 out.put("start", round(startTemp, 1));
+            }
+            if (newBurn) {
+                // Starttemperaturen beregnes først her. Den skrives som sin egen
+                // linje, så braende;start-linjen, vi kender, er uændret.
+                Diag.log(context, "braende;spring;start="
+                        + (Double.isNaN(startTemp) ? "?" : round(startTemp, 1))
+                        + ";burn_start=" + burnStart
+                        + ";temp=" + round(boilerTemp, 1));
             }
             if (!Double.isNaN(driftNow)) {
                 out.put("drift", round(driftNow, 1));
@@ -1377,8 +1400,12 @@ final class WoodFire {
             long hours = Math.round(delta / 3600.0);
             if (hours != 0 && Math.abs(delta - hours * 3600L) <= 600L) {
                 shift = hours * 3600L;
-                Diag.log(context, "froe;forskudt=" + (shift / 60L) + "min;raa=" + delta + "s");
             }
+            // Forskydningen er StokerClouds lokal-tid-som-UTC (+1 t om vinteren,
+            // +2 om sommeren), ikke en fejl på fyrets ur. Den skrives hver gang,
+            // også når den er 0, så linjen ikke kan forveksles med en fejl.
+            Diag.log(context, "froe;offset=" + (shift / 60L) + "min;brugt="
+                    + (shift != 0L ? "ja" : "nej") + ";raa=" + delta + "s");
         }
         // Lær af hele grafserien, også det der er ældre end telefonens døgn.
         // Uden det kan en fyring, der varede over et døgn, aldrig læres, og

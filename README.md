@@ -61,10 +61,11 @@ hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at tele
 er kommet 2 grader over grænsen.
 
 Et **lydløst tidsrum** kan slås til, så alarmen ikke vækker nogen om natten; start og slut vælges selv i to lister (fra start 22.00–07.00).
-I tidsrummet ringer den ikke: der kommer kun en stille besked uden lyd, uden vibration og
-uden at tænde skærmen. Temperaturen følges stadig, og er den under grænsen, når tidsrummet
-slutter, ringer alarmen som normalt. En alarm der allerede ringer, når tidsrummet begynder,
-bliver lydløs i stedet for at ringe videre. Tidsrummet må gerne gå over midnat. Alarmen tænder skærmen og vises over låseskærmen —
+I tidsrummet er appen lydløs: alarmen ringer ikke, og alle appens andre beskeder — «Pillefyret er
+tændt», «Brændet er ved at være brugt» og advarsler fra styringen — kommer som stille beskeder
+uden lyd, uden vibration og uden at tænde skærmen. Temperaturen følges stadig, og er den under
+grænsen, når tidsrummet slutter, ringer alarmen som normalt. En alarm der allerede ringer, når
+tidsrummet begynder, bliver lydløs med det samme. Tidsrummet må gerne gå over midnat. Alarmen tænder skærmen og vises over låseskærmen —
 på Android 14 og nyere skal Android have givet tilladelse til fuldskærmsnotifikationer,
 ellers vises den "kun" som en højt prioriteret alarm.
 
@@ -186,7 +187,8 @@ hver kurve kan trykkes på, hvis du vil have en anden farve — den huskes også
 ved fingeren med kurvens navn, tidspunktet og værdien, ligesom værktøjstippet på
 StokerClouds egen graf. Et tryk uden for grafen fjerner den igen. Serierne kommer direkte fra
 StokerClouds `getchartv2.php`, så du ser samme kurver som på deres hjemmeside — også
-perioder hvor appen ikke var åben. Der samles intet lokalt.
+perioder hvor appen ikke var åben. StokerCloud skriver grafens tider i lokal tid, men som om
+de var UTC; appen trækker den time fra, så tidspunkterne i grafen passer med din telefon. Der samles intet lokalt.
 
 **Fyrindstillinger** — appen henter fyrets egne værdier, så du ser hvad styringen står
 på. Hver indstilling har en kort dansk forklaring på hvad den gør, og felter appen ikke

@@ -37,8 +37,12 @@ public class TempCheckReceiver extends BroadcastReceiver {
                             TimerStore.user(appContext), TimerStore.password(appContext));
                     TempAlarm.check(appContext, number(Controller.parse(raw), "boiler_temp"));
                 }
-            } catch (Exception ignored) {
-                // Netværksfejl: næste planlagte tjek prøver igen.
+            } catch (Exception exc) {
+                // Et tjek der ikke kunne hentes, kan være en manglende alarm -
+                // det skal stå i loggen, ikke ties ihjel.
+                String text = exc.getMessage();
+                Diag.log(appContext, "alarm;tjek=fejl;"
+                        + (text == null || text.isEmpty() ? exc.getClass().getSimpleName() : text));
             } finally {
                 TempAlarm.reschedule(appContext);
                 pending.finish();
