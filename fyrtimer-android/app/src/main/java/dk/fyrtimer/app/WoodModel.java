@@ -35,6 +35,12 @@ final class WoodModel {
         int draws;
         /** Det bud appen gav, da optændingen begyndte, i minutter. */
         double predicted = Double.NaN;
+        /**
+         * Sand når {@link #predicted} er det bud, appen faktisk viste. Et bud,
+         * der er regnet ud fra den færdige fyring, må ikke rette skævheden.
+         * Gemmes ikke med fyringen.
+         */
+        boolean shownBud;
         /** Hvornår optændingen begyndte. */
         long at;
         /** Hvor hurtigt temperaturen steg ved påfyldningen, °C pr. minut. */

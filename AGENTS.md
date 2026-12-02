@@ -74,7 +74,31 @@ En snooze, der løber ud i vinduet, venter i stedet for at ringe.
 
 `optænding;udfald` skrives med æ - både i koden og i loggen.
 
-## 4.98 (besluttet 2/12 - venter på loggen fra natten)
+## 4.98 (i drift)
+
+Buddet blev aldrig gemt, og det var grunden til, at præcisionen stod stille:
+`optænding;udfald` havde altid `bud=0` (2/12 kl. 04.12), så skævheden blev rettet
+af 2 målinger efter flere ugers brug.
+
+1. Fyringen læres, når den er brændt ud. `estimate` vendte før om med `below`,
+   inden `learnHistory` blev kaldt, så den levende vej kunne aldrig lære en
+   fyring, der sluttede - kun grafen (froe), som ikke kender buddet.
+   `learnHistory` kaldes nu lige før `below`-returen.
+2. Det viste bud gemmes pr. fyring (`TimerStore.setWoodBud` / `woodBudNear`,
+   12 stk., det første ikke-foreløbige bud). `buildBurn` bruger det i stedet for
+   at regne `predicted` forfra, så skævheden rettes efter det, appen faktisk
+   sagde. Fyringer, appen ikke så fra starten, har stadig intet bud.
+3. `WoodModel.Burn.shownBud` markerer, at buddet er ægte. Kun sådan et bud må
+   rette skævheden.
+4. `braende;laert;grund=levende|froe;bud=;min=;start=` viser, hvilken vej
+   fyringen blev lært.
+
+Rører ikke udregningen af buddet - kun hvad der gemmes, og hvornår der læres.
+
+## 4.98.1 (besluttet 2/12 - udskudt fra 4.98)
+
+De tre ting nedenfor rører ikke fyrlogikken, men de ændrer logformatet, så de
+venter til 4.98 er set i en fyring.
 
 Loggen er 880 linjer og 257 kB pr. døgn. `status` er 54 % og `baggrund;temp`
 35 %, fordi `braende={…}` skrives med `"updated":<epoch>` hver gang og derfor
@@ -92,7 +116,6 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    11 timer den 2/12): spring besked og hændelse over, når `left` er over 180
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
-Intet af det rører fyrlogikken; det venter til `optænding;udfald` er læst.
 
 ## 4.99 (besluttet 2/12)
 

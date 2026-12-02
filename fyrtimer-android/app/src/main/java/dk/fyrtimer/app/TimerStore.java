@@ -828,6 +828,69 @@ final class TimerStore {
         saveNow(prefs(context).edit().putFloat("wood_dhw_last", (float) value));
     }
 
+    /**
+     * Det bud, appen gav, da en fyring begyndte. Gemmes pr. optænding, så det
+     * kan holdes op mod det faktiske udfald bagefter - også når fyringen bliver
+     * lært, efter at den er brændt ud. Det første bud gemmes, ikke nedtællingen
+     * midt i fyringen: den siger intet om, hvor godt appen ramte fra starten.
+     */
+    static void setWoodBud(Context context, long start, long minutes) {
+        if (start <= 0 || minutes < 5) {
+            return;
+        }
+        String raw = prefs(context).getString("wood_buds", "");
+        if (raw != null && raw.contains(start + ":")) {
+            // Fyringen har allerede sit bud - det første er det rigtige.
+            return;
+        }
+        StringBuilder text = new StringBuilder(start + ":" + minutes);
+        int kept = 1;
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(";")) {
+                String item = part.trim();
+                if (item.isEmpty() || kept >= 12) {
+                    continue;
+                }
+                text.append(';').append(item);
+                kept++;
+            }
+        }
+        saveNow(prefs(context).edit().putString("wood_buds", text.toString()));
+    }
+
+    /** Buddet for den fyring, der begyndte nærmest dette tidspunkt - eller NaN. */
+    static double woodBudNear(Context context, long start) {
+        String raw = prefs(context).getString("wood_buds", "");
+        if (raw == null || raw.isEmpty() || start <= 0) {
+            return Double.NaN;
+        }
+        long best = 0;
+        long bestDiff = Long.MAX_VALUE;
+        for (String part : raw.split(";")) {
+            String[] pair = part.trim().split(":");
+            if (pair.length != 2) {
+                continue;
+            }
+            try {
+                long at = Long.parseLong(pair[0]);
+                long diff = Math.abs(at - start);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = Long.parseLong(pair[1]);
+                }
+            } catch (NumberFormatException ignored) {
+                // Spring et ødelagt par over.
+            }
+        }
+        // Mere end halvanden time ved siden af er en anden fyring: appens
+        // optænding og den krydsning, fyringen læres på, kan ligge et stykke fra
+        // hinanden, men ikke timer.
+        if (best <= 0 || bestDiff > 90 * 60L) {
+            return Double.NaN;
+        }
+        return best;
+    }
+
     /** Løbende korrektion af buddene: 0,05 betyder 5 % længere end modellen siger. */
     static double woodBias(Context context) {
         return prefs(context).getFloat("wood_bias", 0f);

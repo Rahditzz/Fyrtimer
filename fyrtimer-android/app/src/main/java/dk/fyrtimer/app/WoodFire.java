@@ -198,6 +198,9 @@ final class WoodFire {
             boolean burningOut = lastUp > 0 && now - lastUp < MAX_MINUTES * 60L
                     && (trend * 60.0 < -0.5 || current - threshold < 8);
 
+            double outdoor = weather == null ? Double.NaN : weather.optDouble("out", Double.NaN);
+            double wind = weather == null ? Double.NaN : weather.optDouble("wind", Double.NaN);
+
             out.put("now", round(current, 1));
             out.put("trend", round(trend * 60.0, 1));
             // Afstanden til tom-graensen skrives med, saa det kan ses, om et bud
@@ -287,12 +290,17 @@ final class WoodFire {
             } else {
                 TimerStore.setWoodPelletSince(context, 0L);
             }
+            // Fyringen skal læres, også når den er brændt ud. Før blev der
+            // returneret med "below" her, inden læringen blev kaldt, så en fyring,
+            // der brændte ud, aldrig blev lært af den levende vej - kun af grafen,
+            // som ikke kender det bud, appen gav. Derfor stod der bud=0 i udfaldet,
+            // og skævheden kunne ikke rettes (2/12: fyringen 21.16-02.36 blev
+            // lært af froe kl. 04.12 med bud=0).
+            learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind, true);
             if (current <= threshold) {
                 return reason(out, "below");
             }
 
-            double outdoor = weather == null ? Double.NaN : weather.optDouble("out", Double.NaN);
-            double wind = weather == null ? Double.NaN : weather.optDouble("wind", Double.NaN);
             if (!Double.isNaN(outdoor)) {
                 out.put("out", round(outdoor, 1));
             }
@@ -305,7 +313,6 @@ final class WoodFire {
             // gang, temperaturen krydsede op over tom-temperaturen, og det er
             // det bedste holdepunkt: et brændefyr holder temperaturen oppe,
             // mens det brænder, og falder først, når brændet slipper op.
-            learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind, true);
             List<WoodModel.Burn> burns = WoodModel.load(context);
             // Brændet regnes fra optændingen, ikke fra hver påfyldning: en top,
             // der bliver mindre, er ikke en ny optænding, men netop tegnet på,
@@ -669,6 +676,12 @@ final class WoodFire {
             }
             out.put("min", Math.round(minutes));
             out.put("clock", now + Math.round(minutes) * 60L);
+            // Det første bud på fyringen gemmes, så det kan holdes op mod
+            // udfaldet bagefter. Et foreløbigt bud er et gæt, der skifter, og
+            // gemmes ikke.
+            if (burnStart > 0 && !provisional) {
+                TimerStore.setWoodBud(context, burnStart, Math.round(minutes));
+            }
             // Tallene bag buddet skrives med, så et skævt estimat kan forklares
             // bagefter i stedet for at gætte.
             out.put("burns", burns.size());
@@ -1213,8 +1226,9 @@ final class WoodFire {
                 continue;
             }
             // Kun et bud, appen faktisk gav, maa rette skaevheden - ellers
-            // laerer den af sine egne efterregninger.
-            if (prediction && !Double.isNaN(burn.predicted) && burn.predicted >= 20) {
+            // laerer den af sine egne efterregninger. Nu hvor buddet gemmes pr.
+            // fyring, gaelder det ogsaa de fyringer, grafen finder.
+            if (burn.shownBud && !Double.isNaN(burn.predicted) && burn.predicted >= 20) {
                 TimerStore.learnWoodBias(context, burn.minutes / burn.predicted);
             }
             WoodModel.add(context, burn);
@@ -1229,6 +1243,12 @@ final class WoodFire {
                     + ";fald1t=" + Math.round(burn.drift)
                     + ";aftapninger=" + burn.draws
                     + ";flad=" + flat);
+            // Hvilken vej fyringen blev laert, og med hvilket bud. Uden linjen
+            // kan det ikke ses, om den levende vej laerer fyringen ved udbraendt.
+            Diag.log(context, "braende;laert;grund=" + (prediction ? "levende" : "froe")
+                    + ";bud=" + Math.round(burn.predicted)
+                    + ";min=" + Math.round(burn.minutes)
+                    + ";start=" + burn.at);
         }
         if (added > 0) {
             // Et fast sted i loggen at se, om historikken vokser, saa det ikke
@@ -1297,6 +1317,15 @@ final class WoodFire {
         if (prediction) {
             burn.predicted = WoodModel.predict(WoodModel.load(context), burn.peak, burn.rise,
                     burn.start, burn.outdoor, burn.wind, burn.drift, burn.draws);
+        }
+        // Det bud, appen faktisk gav, da fyringen begyndte - det er det, der skal
+        // holdes op mod udfaldet. Foer blev der regnet et nyt bud ud fra den
+        // faerdige fyring, saa skaevheden blev rettet efter modellens egen
+        // efterregning. Fyringer, appen ikke saa fra starten, har intet bud.
+        double shown = TimerStore.woodBudNear(context, start);
+        if (!Double.isNaN(shown)) {
+            burn.predicted = shown;
+            burn.shownBud = true;
         }
         return burn;
     }
