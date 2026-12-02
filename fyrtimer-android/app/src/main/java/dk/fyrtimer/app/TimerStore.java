@@ -373,6 +373,36 @@ final class TimerStore {
         return prefs(context).getInt("temp_check_minutes", 15);
     }
 
+    /** Stille-tid: alarmen ringer ikke mellem to klokkeslæt (minutter efter midnat). */
+    static boolean tempQuiet(Context context) {
+        return prefs(context).getBoolean("temp_quiet", false);
+    }
+
+    static int tempQuietFrom(Context context) {
+        return prefs(context).getInt("temp_quiet_from", 22 * 60);
+    }
+
+    static int tempQuietTo(Context context) {
+        return prefs(context).getInt("temp_quiet_to", 7 * 60);
+    }
+
+    static void setTempQuietSettings(Context context, boolean on, int from, int to) {
+        prefs(context).edit()
+                .putBoolean("temp_quiet", on)
+                .putInt("temp_quiet_from", from)
+                .putInt("temp_quiet_to", to)
+                .apply();
+    }
+
+    /** Om der allerede er skrevet om dette dyk i stille-tiden. */
+    static boolean tempQuietLogged(Context context) {
+        return prefs(context).getBoolean("temp_quiet_logged", false);
+    }
+
+    static void setTempQuietLogged(Context context, boolean logged) {
+        prefs(context).edit().putBoolean("temp_quiet_logged", logged).apply();
+    }
+
     static void setTempAlarmSettings(Context context, boolean enabled, int threshold, int minutes) {
         prefs(context).edit()
                 .putBoolean("temp_alarm", enabled)

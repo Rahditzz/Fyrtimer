@@ -39,6 +39,14 @@ To udgaver af samme app:
     erstattes af en bedre måling, og en slettet fyring læres ikke igen.
 11. "Slet sidste fyring" i Brændefyr-kortet.
 
+## 4.96.2 (i drift)
+
+Stille-tid for temperaturalarmen: lydløs mellem to klokkeslæt, også et vindue der går
+over midnat. I vinduet skrives `alarm;stille;temp=;graense=;fra=;til=` (én gang pr. dyk)
+og der postes kun en stille besked (`besked;fyrtimer-stille;…`). Alarmen forbliver
+armeret, og et vækkeur ved vinduets start (`TEMP_QUIET`) stopper en alarm, der ringer.
+En snooze, der løber ud i vinduet, venter i stedet for at ringe.
+
 ## Næste version (4.97)
 
 1. Ét ur: grafen trækker samme forskydning fra som historikken, og forskydningen

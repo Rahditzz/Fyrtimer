@@ -15,17 +15,23 @@ public class TempCheckReceiver extends BroadcastReceiver {
 
     /** Snoozen er udløbet - alarmen skal til at ringe igen. */
     static final String ACTION_SNOOZE = "dk.fyrtimer.app.TEMP_SNOOZE";
+    /** Stille-tiden begynder - en alarm der ringer nu, skal tie stille. */
+    static final String ACTION_QUIET = "dk.fyrtimer.app.TEMP_QUIET";
 
     @Override
     public void onReceive(Context context, Intent intent) {
         final PendingResult pending = goAsync();
         final Context appContext = context.getApplicationContext();
         final boolean snoozeExpired = intent != null && ACTION_SNOOZE.equals(intent.getAction());
+        final boolean quietStart = intent != null && ACTION_QUIET.equals(intent.getAction());
         new Thread(() -> {
             try {
                 if (snoozeExpired) {
                     // Snoozen henter selv temperaturen og ringer, hvis den er for lav.
                     TempAlarm.snoozeExpired(appContext);
+                } else if (quietStart) {
+                    // Stille-tiden begyndte: en alarm der ringer, skal ikke vaekke nogen.
+                    TempAlarm.quietStart(appContext);
                 } else if (TimerStore.tempAlarm(appContext) && TimerStore.configured(appContext)) {
                     String raw = Stoker.controllerData(
                             TimerStore.user(appContext), TimerStore.password(appContext));

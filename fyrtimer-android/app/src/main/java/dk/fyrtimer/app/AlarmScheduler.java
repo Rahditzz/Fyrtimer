@@ -18,6 +18,7 @@ final class AlarmScheduler {
     private static final int WATCH_REQUEST_CODE = 4715;
     private static final int SNOOZE_REQUEST_CODE = 4716;
     private static final int WOOD_REQUEST_CODE = 4717;
+    private static final int QUIET_REQUEST_CODE = 4718;
 
     private AlarmScheduler() {
     }
@@ -108,6 +109,27 @@ final class AlarmScheduler {
         if (manager != null) {
             manager.cancel(snoozeIntent(context));
         }
+    }
+
+    /**
+     * Vækker appen når stille-tiden begynder, så en alarm der ringer på det
+     * tidspunkt kan blive lydløs i stedet for at ringe videre.
+     */
+    static void scheduleQuiet(Context context, long atMillis) {
+        scheduleIntent(context, atMillis, quietIntent(context), true);
+    }
+
+    static void cancelQuiet(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            manager.cancel(quietIntent(context));
+        }
+    }
+
+    private static PendingIntent quietIntent(Context context) {
+        Intent intent = new Intent(context, TempCheckReceiver.class)
+                .setAction(TempCheckReceiver.ACTION_QUIET);
+        return pending(context, intent, QUIET_REQUEST_CODE);
     }
 
     private static PendingIntent snoozeIntent(Context context) {

@@ -57,9 +57,14 @@ appen er åben, og beskeden afspejler effekten i det øjeblik, fyret startede.
 Alarmen ringer med lyd og vibration, indtil du afviser den — og den bliver ved, selv om
 du ikke har appen åben. I beskeden kan du afvise den eller snooze den 15, 30 eller 60
 minutter; ved snooze stopper lyden, og alarmen ringer igen på det aftalte tidspunkt,
-hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at telefonen
-bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
-er kommet 2 grader over grænsen. Alarmen tænder skærmen og vises over låseskærmen —
+hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at telefonen bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
+er kommet 2 grader over grænsen.
+
+Et **lydløst tidsrum** (fx 22.00–07.00) kan slås til, så alarmen ikke vækker nogen om natten.
+I tidsrummet ringer den ikke: der kommer kun en stille besked uden lyd, uden vibration og
+uden at tænde skærmen. Temperaturen følges stadig, og er den under grænsen, når tidsrummet
+slutter, ringer alarmen som normalt. En alarm der allerede ringer, når tidsrummet begynder,
+bliver lydløs i stedet for at ringe videre. Tidsrummet må gerne gå over midnat. Alarmen tænder skærmen og vises over låseskærmen —
 på Android 14 og nyere skal Android have givet tilladelse til fuldskærmsnotifikationer,
 ellers vises den "kun" som en højt prioriteret alarm.
 

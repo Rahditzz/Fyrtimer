@@ -304,8 +304,10 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveTempAlarm(int id, boolean enabled, int threshold, int minutes) {
-            background(id, () -> saveTempAlarmSettings(enabled, threshold, minutes));
+        public void saveTempAlarm(int id, boolean enabled, int threshold, int minutes,
+                                  boolean quiet, String quietFrom, String quietTo) {
+            background(id, () -> saveTempAlarmSettings(enabled, threshold, minutes,
+                    quiet, quietFrom, quietTo));
         }
 
         @JavascriptInterface
@@ -669,6 +671,9 @@ public class MainActivity extends Activity {
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
             config.put("temp_ringing", TimerStore.tempRinging(this));
             config.put("temp_snooze_until", TimerStore.snoozeUntil(this) / 1000L);
+            config.put("temp_quiet", TimerStore.tempQuiet(this));
+            config.put("temp_quiet_from", TimerStore.tempQuietFrom(this));
+            config.put("temp_quiet_to", TimerStore.tempQuietTo(this));
             config.put("alarm_tone", AlarmTone.name(this));
             // Staar telefonens alarmstyrke paa nul, kan alarmen ikke hoeres.
             AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -1305,19 +1310,54 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    private JSONObject saveTempAlarmSettings(boolean enabled, int threshold, int minutes) {
+    private JSONObject saveTempAlarmSettings(boolean enabled, int threshold, int minutes,
+                                             boolean quiet, String quietFrom, String quietTo) {
         int limit = Math.max(20, Math.min(95, threshold));
         int interval = Math.max(5, Math.min(120, minutes));
+        int from = clockMinutes(quietFrom, 22 * 60);
+        int to = clockMinutes(quietTo, 7 * 60);
         TimerStore.setTempAlarmSettings(this, enabled, limit, interval);
+        TimerStore.setTempQuietSettings(this, quiet, from, to);
         if (!enabled) {
             // Slås alarmen fra, skal en alarm der ringer lige nu, stoppe med det samme.
             TempAlarm.clearAll(this);
         }
         TempAlarm.reschedule(this);
-        TimerStore.addEvent(this, enabled
+        StringBuilder text = new StringBuilder(enabled
                 ? "Temp-alarm sat til " + limit + " \u00b0C (tjek hver " + interval + ". min)"
                 : "Temp-alarm slaaet fra");
+        if (enabled && quiet) {
+            text.append(" - lydloes ").append(hhmm(from)).append("-").append(hhmm(to));
+        }
+        TimerStore.addEvent(this, text.toString());
         return status();
+    }
+
+    /** "07:30" fra tidsfeltet som minutter efter midnat. */
+    private static int clockMinutes(String value, int fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        String text = value.trim();
+        int colon = text.indexOf(':');
+        if (colon <= 0) {
+            return fallback;
+        }
+        try {
+            int hour = Integer.parseInt(text.substring(0, colon).trim());
+            int minute = Integer.parseInt(text.substring(colon + 1).trim());
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+                return fallback;
+            }
+            return hour * 60 + minute;
+        } catch (NumberFormatException exc) {
+            return fallback;
+        }
+    }
+
+    private static String hhmm(int minutes) {
+        int value = ((minutes % 1440) + 1440) % 1440;
+        return String.format(Locale.US, "%02d:%02d", value / 60, value % 60);
     }
 
     /**

@@ -24,6 +24,8 @@ final class Notify {
     private static final String SNOOZE_CHANNEL = "fyrtimer-alarm-snooze";
     /** Kanal til beskeden om at brændet i brændefyret er ved at være brugt. */
     private static final String WOOD_CHANNEL = "fyrtimer-braende";
+    /** Kanal til beskeden i stille-tiden: ingen lyd, ingen vibration. */
+    private static final String QUIET_CHANNEL = "fyrtimer-stille";
 
     /** Fast id til timerens statusbesked, så den kan opdateres og fjernes igen. */
     private static final int STATUS_ID = 4713;
@@ -32,6 +34,7 @@ final class Notify {
     static final int RING_ID = 4720;
     static final int SNOOZE_ID = 4721;
     static final int WOOD_ID = 4722;
+    static final int QUIET_ID = 4723;
 
     private Notify() {
     }
@@ -74,6 +77,13 @@ final class Notify {
                 WOOD_CHANNEL, "Br\u00e6ndefyr", NotificationManager.IMPORTANCE_DEFAULT);
         wood.setDescription("Besked n\u00e5r br\u00e6ndet i br\u00e6ndefyret er ved at v\u00e6re brugt");
         manager.createNotificationChannel(wood);
+
+        NotificationChannel quiet = new NotificationChannel(
+                QUIET_CHANNEL, "Stille-tid", NotificationManager.IMPORTANCE_LOW);
+        quiet.setDescription("Stille besked i stille-tiden - ingen lyd eller vibration");
+        quiet.setSound(null, null);
+        quiet.enableVibration(false);
+        manager.createNotificationChannel(quiet);
     }
 
     static void show(Context context, String title, String text) {
@@ -186,6 +196,46 @@ final class Notify {
         NotificationManager manager = manager(context);
         if (manager != null) {
             manager.cancel(SNOOZE_ID);
+        }
+    }
+
+    /**
+     * Besked i stille-tiden. Den m\u00e5 ikke v\u00e6kke nogen: ingen lyd, ingen
+     * vibration og ingen t\u00e6ndt sk\u00e6rm - kun en linje i notifikationslisten.
+     */
+    static void quiet(Context context, String title, String text) {
+        ensureChannels(context);
+        NotificationManager manager = manager(context);
+        if (manager == null) {
+            return;
+        }
+        Notification.Builder builder = builder(context, QUIET_CHANNEL);
+        builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
+                .setContentIntent(openApp(context));
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            builder.setPriority(Notification.PRIORITY_LOW);
+            builder.setDefaults(0);
+            builder.setSound(null);
+        }
+        try {
+            manager.notify(QUIET_ID, builder.build());
+        } catch (RuntimeException ignored) {
+            // Uden tilladelse til beskeder er der intet at vise.
+        }
+        Diag.log(context, "besked;" + QUIET_CHANNEL + ";" + title);
+    }
+
+    static void clearQuiet(Context context) {
+        NotificationManager manager = manager(context);
+        if (manager != null) {
+            manager.cancel(QUIET_ID);
         }
     }
 

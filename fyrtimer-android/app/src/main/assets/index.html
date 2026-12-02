@@ -137,7 +137,7 @@
 
   /* formular */
   label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 7px; font-weight: 500; }
-  input[type=text], input[type=password], input[type=number], select {
+  input[type=text], input[type=password], input[type=number], input[type=time], select {
     width: 100%; min-width: 0;
     padding: 12px 13px; font-size: 16px;
     color: var(--text); background: #0f141a;
@@ -394,6 +394,15 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
       <option value="30">30. minut</option>
       <option value="60">Hver time</option>
     </select>
+    <label style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:15px;font-weight:600">
+      <input type="checkbox" id="tempQuietOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
+      Lydløs i et tidsrum
+    </label>
+    <div class="grid2" style="margin-top:10px">
+      <input type="time" id="tempQuietFrom" value="22:00" />
+      <input type="time" id="tempQuietTo" value="07:00" />
+    </div>
+    <div class="hint">I tidsrummet ringer alarmen ikke: der kommer kun en stille besked, uden lyd, uden vibration og uden at tænde skærmen. Er temperaturen stadig for lav, når tidsrummet slutter, ringer alarmen som normalt. Tidsrummet må gerne gå over midnat.</div>
     <label style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:15px;font-weight:600">
       <input type="checkbox" id="tempAlarmOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Slå alarmen til
@@ -927,6 +936,9 @@ function renderTempAlarm(config) {
   $("tempAlarmOn").checked = !!config.temp_alarm;
   $("tempThreshold").value = config.temp_threshold || 55;
   $("tempCheck").value = String(config.temp_check_minutes || 15);
+  $("tempQuietOn").checked = !!config.temp_quiet;
+  $("tempQuietFrom").value = hhmm(config.temp_quiet_from, "22:00");
+  $("tempQuietTo").value = hhmm(config.temp_quiet_to, "07:00");
   tempPrefilled = true;
 }
 
@@ -944,9 +956,20 @@ function renderTempAlarmState(config) {
     $("tempAlarmState").textContent =
       "Snoozet — alarmen ringer igen kl. " + fmtClock(until / 1000) + ", hvis temperaturen stadig er for lav.";
   } else {
+    const quiet = config.temp_quiet
+      ? " Mellem " + hhmm(config.temp_quiet_from, "22:00") + " og "
+        + hhmm(config.temp_quiet_to, "07:00") + " er den lydløs og giver kun en stille besked."
+      : "";
     $("tempAlarmState").textContent =
-      "Alarmen ringer med lyd og vibration, indtil du afviser den eller snoozer den.";
+      "Alarmen ringer med lyd og vibration, indtil du afviser den eller snoozer den." + quiet;
   }
+}
+
+function hhmm(minutes, fallback) {
+  if (typeof minutes !== "number" || !isFinite(minutes)) return fallback;
+  const value = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return String(Math.floor(value / 60)).padStart(2, "0") + ":"
+    + String(value % 60).padStart(2, "0");
 }
 
 /* --- brændefyr -------------------------------------------------------- */
@@ -2511,7 +2534,9 @@ $("saveTemp").addEventListener("click", async () => {
   const enabled = $("tempAlarmOn").checked;
   const threshold = Number($("tempThreshold").value) || 55;
   const minutes = Number($("tempCheck").value) || 15;
-  const result = await call("saveTempAlarm", enabled, threshold, minutes);
+  const quiet = $("tempQuietOn").checked;
+  const result = await call("saveTempAlarm", enabled, threshold, minutes,
+    quiet, $("tempQuietFrom").value, $("tempQuietTo").value);
   tempPrefilled = false;
   render(result);
 });
