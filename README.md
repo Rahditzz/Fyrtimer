@@ -60,7 +60,7 @@ minutter; ved snooze stopper lyden, og alarmen ringer igen på det aftalte tidsp
 hvis temperaturen stadig er under grænsen. Et snooze-forløb overlever, at telefonen bliver genstartet. Der advares én gang pr. dyk: alarmen armeres igen, når temperaturen
 er kommet 2 grader over grænsen.
 
-Et **lydløst tidsrum** (fx 22.00–07.00) kan slås til, så alarmen ikke vækker nogen om natten.
+Et **lydløst tidsrum** kan slås til, så alarmen ikke vækker nogen om natten; start og slut vælges selv i to lister (fra start 22.00–07.00).
 I tidsrummet ringer den ikke: der kommer kun en stille besked uden lyd, uden vibration og
 uden at tænde skærmen. Temperaturen følges stadig, og er den under grænsen, når tidsrummet
 slutter, ringer alarmen som normalt. En alarm der allerede ringer, når tidsrummet begynder,
@@ -181,7 +181,7 @@ godkendelse eller beskedindstillingerne for Fyrtimer, der mangler — teksten si
 **Grafer** — appen tegner StokerClouds egne grafer, ligesom deres side *Grafer*: vælg
 historik fra 1 til 48 timer, og sæt flueben i de kurver, du vil se. Der er tre at vælge
 imellem — **ydelse, effekt og kedel** — og man kan vise én, to eller alle tre ad gangen.
-Valget huskes næste gang, og fra start er alle tre slået til. Farveprikken ud for
+Både perioden og kurverne huskes næste gang, så grafen åbner, som du forlod den; første gang er perioden 24 timer og alle tre kurver slået til. Farveprikken ud for
 hver kurve kan trykkes på, hvis du vil have en anden farve — den huskes også. Et tryk — eller et træk — hen over selve grafen sætter en markør og viser en lille boks
 ved fingeren med kurvens navn, tidspunktet og værdien, ligesom værktøjstippet på
 StokerClouds egen graf. Et tryk uden for grafen fjerner den igen. Serierne kommer direkte fra

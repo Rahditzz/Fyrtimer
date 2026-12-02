@@ -137,7 +137,7 @@
 
   /* formular */
   label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 7px; font-weight: 500; }
-  input[type=text], input[type=password], input[type=number], input[type=time], select {
+  input[type=text], input[type=password], input[type=number], select {
     width: 100%; min-width: 0;
     padding: 12px 13px; font-size: 16px;
     color: var(--text); background: #0f141a;
@@ -399,8 +399,20 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
       Lydløs i et tidsrum
     </label>
     <div class="grid2" style="margin-top:10px">
-      <input type="time" id="tempQuietFrom" value="22:00" />
-      <input type="time" id="tempQuietTo" value="07:00" />
+      <div>
+        <label for="tempQuietFromHour">Fra</label>
+        <div style="display:flex;gap:8px">
+          <select id="tempQuietFromHour"></select>
+          <select id="tempQuietFromMinute"></select>
+        </div>
+      </div>
+      <div>
+        <label for="tempQuietToHour">Til</label>
+        <div style="display:flex;gap:8px">
+          <select id="tempQuietToHour"></select>
+          <select id="tempQuietToMinute"></select>
+        </div>
+      </div>
     </div>
     <div class="hint">I tidsrummet ringer alarmen ikke: der kommer kun en stille besked, uden lyd, uden vibration og uden at tænde skærmen. Er temperaturen stadig for lav, når tidsrummet slutter, ringer alarmen som normalt. Tidsrummet må gerne gå over midnat.</div>
     <label style="display:flex;align-items:center;gap:10px;margin-top:14px;color:var(--text);font-size:15px;font-weight:600">
@@ -595,7 +607,12 @@ let userPrefilled = false;
 let tempPrefilled = false;
 let woodPrefilled = false;
 let watchPrefilled = false;
-let chartHours = 24;
+/* Historikken huskes, så grafen åbner med samme periode som sidst. */
+const CHART_HOURS = [1, 3, 6, 12, 24, 48];
+let chartHours = (() => {
+  const saved = Number(localStorage.getItem("fyrtimer-chart-hours") || 0);
+  return CHART_HOURS.includes(saved) ? saved : 24;
+})();
 
 /* Fyrets indstillinger. Kun danske navne i UI'et; noeglen er StokerClouds menu-navn. */
 const SETTING_GROUPS = [
@@ -937,8 +954,8 @@ function renderTempAlarm(config) {
   $("tempThreshold").value = config.temp_threshold || 55;
   $("tempCheck").value = String(config.temp_check_minutes || 15);
   $("tempQuietOn").checked = !!config.temp_quiet;
-  $("tempQuietFrom").value = hhmm(config.temp_quiet_from, "22:00");
-  $("tempQuietTo").value = hhmm(config.temp_quiet_to, "07:00");
+  setClockTime("tempQuietFrom", config.temp_quiet_from, 22 * 60);
+  setClockTime("tempQuietTo", config.temp_quiet_to, 7 * 60);
   tempPrefilled = true;
 }
 
@@ -970,6 +987,40 @@ function hhmm(minutes, fallback) {
   const value = ((Math.round(minutes) % 1440) + 1440) % 1440;
   return String(Math.floor(value / 60)).padStart(2, "0") + ":"
     + String(value % 60).padStart(2, "0");
+}
+
+/* Klokkeslættet til stille-tiden vælges i to lister, så det kan sættes præcist
+   uden at skulle skrive i et tidsfelt. */
+function fillTimeSelects() {
+  ["tempQuietFrom", "tempQuietTo"].forEach((prefix) => {
+    const hour = $(prefix + "Hour");
+    const minute = $(prefix + "Minute");
+    if (!hour || !minute) return;
+    if (!hour.options.length) {
+      for (let h = 0; h < 24; h++) {
+        hour.add(new Option(String(h).padStart(2, "0"), String(h)));
+      }
+    }
+    if (!minute.options.length) {
+      for (let m = 0; m < 60; m++) {
+        minute.add(new Option(String(m).padStart(2, "0"), String(m)));
+      }
+    }
+  });
+}
+
+function setClockTime(prefix, minutes, fallback) {
+  const raw = typeof minutes === "number" && isFinite(minutes) ? minutes : fallback;
+  const value = ((Math.round(raw) % 1440) + 1440) % 1440;
+  $(prefix + "Hour").value = String(Math.floor(value / 60));
+  $(prefix + "Minute").value = String(value % 60);
+}
+
+function getClockTime(prefix, fallback) {
+  const hour = Number($(prefix + "Hour").value);
+  const minute = Number($(prefix + "Minute").value);
+  if (!isFinite(hour) || !isFinite(minute)) return fallback;
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
 }
 
 /* --- brændefyr -------------------------------------------------------- */
@@ -2021,6 +2072,11 @@ function defaultChartSelection() {
 
 async function loadCharts(hours) {
   chartHours = hours;
+  // Valget gemmes med det samme, så det også holder efter en genstart.
+  localStorage.setItem("fyrtimer-chart-hours", String(hours));
+  if ($("chartHours").value !== String(hours)) {
+    $("chartHours").value = String(hours);
+  }
   const legend = $("chartLegend");
   legend.textContent = "Henter grafer fra StokerCloud…";
   const data = await call("charts", hours);
@@ -2536,7 +2592,7 @@ $("saveTemp").addEventListener("click", async () => {
   const minutes = Number($("tempCheck").value) || 15;
   const quiet = $("tempQuietOn").checked;
   const result = await call("saveTempAlarm", enabled, threshold, minutes,
-    quiet, $("tempQuietFrom").value, $("tempQuietTo").value);
+    quiet, getClockTime("tempQuietFrom", "22:00"), getClockTime("tempQuietTo", "07:00"));
   tempPrefilled = false;
   render(result);
 });
@@ -3314,6 +3370,8 @@ setInterval(() => {
   if (!document.hidden) refresh();
 }, 25000);
 setTimeout(checkForUpdate, 1500);
+fillTimeSelects();
+$("chartHours").value = String(chartHours);
 loadCharts(chartHours);
 calShowIntro();
 document.addEventListener("visibilitychange", () => {
