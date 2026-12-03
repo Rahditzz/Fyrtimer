@@ -26,6 +26,10 @@ To udgaver af samme app:
   kedel, men alle data — temperatur, effekt, forbrug — læses på **pillefyrets**
   kedel, hvor sensorerne sidder. Estimatet for brændet regner derfor ud fra
   pillefyrets kedeltemperatur, ikke brændefyrets egen.
+  De to kedler **deler vand**, og cirkulationen er en automatisk adaptiv
+  cirkulationspumpe. Hvor hurtigt varmen fra brændefyret når den målte kedel
+  afhænger derfor af pumpens aktuelle trin og af anlægget — ikke af et fast
+  tal. Forsinkelsen skal læses af temperaturkurven, ikke regnes ud fra pumpen.
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
