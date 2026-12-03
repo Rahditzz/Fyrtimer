@@ -17,6 +17,12 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **Sig altid, om der skal opdateres nu eller senere.** Hver gang der er bygget
+  en ny version, skal svaret indeholde et klart «opdater nu» eller «vent til …»
+  med grunden. «Nu» når ændringen retter noget, der er i drift (fx et skævt bud
+  midt i en fyring), eller når den er harmløs at installere. «Senere» når
+  fyringen er ved at blive målt færdig, eller når ændringen rører det, der
+  testes.
 - **«Slet sidste fyring» bruges kun, når jeg siger det.** Thomas har aldrig brugt
   den. Den sletter den nyeste målte optænding og mærker den som ignoreret, så
   den ikke bliver lært igen fra historikken. Den er kun rigtig, når en målt
