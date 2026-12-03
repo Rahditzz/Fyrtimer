@@ -214,6 +214,23 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.02 (bygget 3/12)
+
+Buddet gik op og ned. På samme fyring 3/12 svingede det viste tal mellem 232 og
+516 minutter: 249 ved 20.40 → 503 ved 20.43, 459 ved 21.12 → 320 ved 21.16,
+232 ved 21.24 → 404 ved 21.40. Temperaturen svinger omkring 68-76 grader, når
+fyret holder igen, og forløbskurven i `WoodFire` blev læst af netop den
+temperatur — hvert sving flyttede hele nedtællingen.
+
+Buddet må nu højst flytte sig **12 % (mindst 12 minutter)** fra det ene tjek til
+det næste, når det er samme fyring. Kurven må stadig rette tallet, men over
+flere tjek i stedet for i ét spring. Linjen `braende;daempet;min=;ny=` skrives,
+når grænsen rammes, så en dæmpning kan ses i loggen.
+
+Loftet fra 3/12 (som kun gælder, mens temperaturen falder) er uændret og kommer
+først. Ingen ændring i `WoodModel`, `TimerStore`, `learnHistory`, `burn_avg`
+eller det gemte første bud — kun den viste nedtælling.
+
 ## 5.01 (bygget 3/12)
 
 Der kunne ikke ses, hvor længe en fyring havde været i gang. Nu står der under
@@ -236,7 +253,7 @@ modellen, læringen og buddet er urørt, mens fyringen 3/12 testes.
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.02**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.03**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
@@ -306,7 +323,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.02)
+## 5.0-listen (besluttet 3/12 - bliver 5.03)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud

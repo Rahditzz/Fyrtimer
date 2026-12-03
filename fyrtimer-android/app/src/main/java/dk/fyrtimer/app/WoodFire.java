@@ -687,6 +687,25 @@ final class WoodFire {
                     minutes = wasMin;
                 }
             }
+            // Buddet maa ikke springe fra det ene tjek til det naeste. 3/12
+            // svingede det viste tal mellem 232 og 516 minutter paa samme
+            // fyring, fordi forloebskurven blev laest af temperaturen, der
+            // svinger omkring 68-76 grader, naar fyret holder igen. Kurven maa
+            // gerne rette buddet, men kun lidt ad gangen: ellers flytter hvert
+            // enkelt sving i temperaturen hele nedtaellingen.
+            if (!provisional && !refilledNow && sameBurn && burnStart > 0
+                    && previousStart == burnStart) {
+                double wasMin = previousEstimate.optDouble("min", Double.NaN);
+                if (!Double.isNaN(wasMin) && wasMin >= 5) {
+                    double limit = Math.max(12, 0.12 * wasMin);
+                    double moved = minutes - wasMin;
+                    if (Math.abs(moved) > limit) {
+                        minutes = wasMin + Math.signum(moved) * limit;
+                        Diag.log(context, "braende;daempet;min=" + Math.round(wasMin)
+                                + ";ny=" + Math.round(minutes));
+                    }
+                }
+            }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
             }
