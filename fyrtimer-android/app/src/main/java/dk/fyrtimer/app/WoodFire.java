@@ -358,9 +358,9 @@ final class WoodFire {
             // midt i optændingen (1/12: ankeret lå ~17 min for sent, og et
             // spring på 53 K blev målt til 40).
             long jumpAt = jumpStart(historyTimes, historyValues);
-            long burnStart = jumpAt > 0 ? jumpAt : lastUp;
-            if (burnStart <= 0) {
-                burnStart = fillAt;
+            long candidate = jumpAt > 0 ? jumpAt : lastUp;
+            if (candidate <= 0) {
+                candidate = fillAt;
             }
             JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
             // Skaevheden blev laert, mens optaendingen blev talt fra et spring,
@@ -376,25 +376,32 @@ final class WoodFire {
             // laerte varighed blev derfor 29 % for kort.
             boolean dipped = previousStart > 0
                     && dipSince(historyTimes, historyValues, previousStart, threshold, 10);
-            if (previousStart > 0 && burnStart > previousStart && !dipped) {
+            // Starten maa kun flytte sig, naar det er bevist, at fyret var nede
+            // under tom-graensen imellem. Ellers bliver den staaende - ogsaa
+            // selv om den udjævnede kurve peger et andet sted hen.
+            //
+            // 3/12 skiftede burn_start mellem i gaar kl. 20.33 og i dag kl.
+            // 09.19 ved HVERT tjek, fordi den udjævnede kurve halter en halv
+            // time og pegede paa den gamle krydsning. Vaernet daekkede kun at
+            // flytte starten frem, ikke tilbage.
+            long burnStart;
+            if (previousStart <= 0) {
+                burnStart = candidate;
+            } else if (!dipped) {
                 burnStart = previousStart;
-            }
-            // Har fyret vaeret nede under graensen og er kommet op igen, ER det
-            // en ny optaending - ogsaa naar stigningen er for svag til at blive
-            // kaldt et spring. 3/12 startede kedlen paa 41,8 grader og steg kun
-            // 0,77 K/min, saa hverken springet eller den udjævnede krydsning
-            // blev fundet, og appen blev ved at tælle fra fyringen i gaar
-            // (burn=795 min). Den raa krydsning er nok, naar faldet imellem er
-            // bevist.
-            if (dipped && previousStart > 0) {
+            } else {
+                // Ny fyring efter et fald. Den raa krydsning er nok, naar
+                // faldet er bevist: en kold kedel stiger for svagt til at blive
+                // kaldt et spring (41,8 grader gav 0,77 K/min mod graensen
+                // 0,9). Tag den nyeste af de to, men aldrig noget aeldre end
+                // den start, der allerede stod.
                 double[] rawHistory = new double[historyValues.size()];
                 for (int i = 0; i < rawHistory.length; i++) {
                     rawHistory[i] = historyValues.get(i);
                 }
                 long rawUp = lastUpCross(historyTimes, rawHistory, threshold);
-                if (rawUp > previousStart) {
-                    burnStart = rawUp;
-                }
+                long next = Math.max(candidate, rawUp);
+                burnStart = next > previousStart ? next : previousStart;
             }
             boolean newBurn = false;
             if (burnStart > 0 && burnStart != previousStart) {
