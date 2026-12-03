@@ -192,6 +192,10 @@ fremhævet, til siden skiftes.
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
    af, hvor tallet kommer fra, og ret det derefter.
 3. Fyldmængden skal bruges i modellen, når der er mindst 3 fyringer pr. trin.
+   Først skal størrelsen gemmes **på** fyringen (`WoodModel.Burn`, felt efter
+   `flat`) - i 4.99.2 står den kun i loglinjen `braende;laert;…;fyld=`, og
+   `wood_fill` rydder sig selv efter 8 fyringer. Mærkerne kan hentes tilbage fra
+   loggens git-historik, så dagens fyringer går ikke tabt.
 
 ## Droppet 2/12
 
