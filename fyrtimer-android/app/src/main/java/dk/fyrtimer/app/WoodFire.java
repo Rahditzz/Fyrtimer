@@ -58,7 +58,13 @@ final class WoodFire {
     /** Saa taet paa tom-graensen skal fyret vaere, foer der advares. */
     private static final double NOTIFY_MARGIN = 12;
     /** Over denne laengde er en fyring som regel fyldt op undervejs. */
-    private static final int LONG_BURN_MINUTES = 12 * 60;
+    // En fyring over denne graense antages at vaere fyldt op undervejs, og saa
+    // flyttes ankeret til den sidste paafyldning. Graensen var 12 timer, men
+    // 3/12 varede en fyring fra 16.54 til 07.21 (867 min) uden en eneste
+    // paafyldning - den blev derfor laert fra et falsk spring kl. 19.09 og
+    // endte 13 % for kort. En varm kedel og mildt vejr holder braendet laenge,
+    // saa graensen skal ligge over det, en enkelt fyldning kan brænde.
+    private static final int LONG_BURN_MINUTES = 18 * 60;
     /** Laengste optaending, der gemmes - telefonen har alligevel kun et doegn. */
     private static final int MAX_LEARN_MINUTES = 24 * 60;
 
@@ -447,9 +453,14 @@ final class WoodFire {
                         && !Double.isNaN(wasElapsed) && wasElapsed >= 45;
                 // Paafyldningen skal vaere set efter fyringen begyndte, og der
                 // skal vaere gaaet lidt tid, foer den maa forlaenge laasen.
+                // Et spring paa under 8 K er et pumpesving, ikke braende: samme
+                // regel som ved optaendingen. 2/12 blev et spring kl. 19.09
+                // laest som paafyldning, selv om der ikke var fyldt paa siden
+                // 17.09, og det forlaengede laasen med 121 min.
                 boolean refilled = settled && fillAt > 0 && fillAt > fillSeen
                         && fillAt > burnStart + 45 * 60L
-                        && now - fillAt >= 20 * 60L;
+                        && now - fillAt >= 20 * 60L
+                        && !Double.isNaN(fillRise) && fillRise >= 8;
                 refilledNow = refilled;
                 if (!settled) {
                     // Den første tid efter optændingen er toppen ikke sat endnu,

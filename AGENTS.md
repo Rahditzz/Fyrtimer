@@ -145,9 +145,23 @@ seks optændinger, og `burn_start` endte 3 timer 39 min for sent.
    det ikke endnu - det er ren indsamling.
 
 Ikke med: sanity-filter på lærte fyringer. 14½ time er en rigtig fyring (varm
-kedel, mildt vejr), så et fast loft ville kaste gode fyringer væk. Den
-12-timersgrænse, der flytter ankeret til sidste påfyldning
-(`LONG_BURN_MINUTES`), er beholdt - den gav 754 min mod de sande 867.
+kedel, mildt vejr), så et fast loft ville kaste gode fyringer væk.
+
+## 4.99.1 (bygget 3/12)
+
+3/12-fyringen blev lært som 754 min mod de sande 867, fordi `LONG_BURN_MINUTES`
+(12 timer) flyttede ankeret til «sidste påfyldning» kl. 19.09. Der var ingen
+påfyldning: sidste fyldning var 17.09 (grafen), og springet kl. 19.09 var et
+pumpesving. To rettelser:
+
+1. `LONG_BURN_MINUTES` er 18 timer. En varm kedel og mildt vejr holdt brændet
+   14½ time, så 12 timer lå under det, en enkelt fyldning kan brænde.
+2. En påfyldning skal stige mindst 8 K for at forlænge låsen - samme regel som
+   ved optændingen (`jumpStart`). Et spring på 1-2 K forlængede låsen med 121
+   min og blev læst som brænde.
+
+Sanity-filter på lærte fyringer er stadig droppet: 14½ time er en rigtig fyring,
+så et fast loft ville kaste gode fyringer væk.
 
 ## 5.0 (besluttet 3/12)
 
