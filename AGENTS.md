@@ -163,6 +163,15 @@ pumpesving. To rettelser:
 Sanity-filter på lærte fyringer er stadig droppet: 14½ time er en rigtig fyring,
 så et fast loft ville kaste gode fyringer væk.
 
+## 4.99.2 (bygget 3/12)
+
+Fyldmængde-knapperne stod kun fremme, når der var et bud, så man ikke kunne
+fylde, når det passede. Nu står de fremme, så længe brændefyret er slået til,
+og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afvist
+(`braende;fyld=…;burn_start=0;kl=…`). `woodFillNear` finder fyringen inden for
+halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
+fremhævet, til siden skiftes.
+
 ## 5.0 (besluttet 3/12)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».

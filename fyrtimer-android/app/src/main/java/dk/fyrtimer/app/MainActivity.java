@@ -350,16 +350,23 @@ public class MainActivity extends Activity {
                     long start = TimerStore.woodEstimateJson(MainActivity.this)
                             .optLong("burn_start", 0L);
                     String clean = size == null ? "" : size.trim();
-                    if (start <= 0 || clean.isEmpty()) {
+                    if (clean.isEmpty()) {
                         out.put("ok", false);
-                        out.put("error", "Der er ingen fyring i gang.");
+                        out.put("error", "Ingen fyldmængde valgt.");
                         return out;
                     }
-                    TimerStore.setWoodFill(MainActivity.this, start, clean);
+                    // Er optaendingen ikke fundet endnu, gemmes maerket paa nu:
+                    // fyringen bliver fundet inden for en halv time, og
+                    // woodFillNear finder den inden for halvanden time. Saa kan
+                    // man fylde, naar det passer, uden at vente paa appen.
+                    long anchor = start > 0 ? start : System.currentTimeMillis() / 1000L;
+                    TimerStore.setWoodFill(MainActivity.this, anchor, clean);
                     Diag.log(MainActivity.this, "braende;fyld=" + clean
-                            + ";burn_start=" + start);
+                            + ";burn_start=" + start + ";kl=" + anchor);
                     out.put("ok", true);
-                    out.put("message", "Fyldmængde gemt: " + clean);
+                    out.put("message", start > 0
+                            ? "Fyldmængde gemt: " + clean
+                            : "Fyldmængde gemt — den hører til fyringen, der starter nu.");
                 } catch (JSONException ignored) {
                     // Kan ikke ske med disse typer.
                 }

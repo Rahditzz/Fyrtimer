@@ -1116,9 +1116,10 @@ function renderWood(config) {
     line.textContent = "";
     $("woodState").textContent = "Estimatet er slået fra.";
   }
-  /* Fyldmængden hører til den fyring, der er i gang: er der intet bud, er
-     der heller ikke noget at svare på. */
-  $("woodFill").classList.toggle("hidden", !(config.wood_on && est && est.ok));
+  /* Knapperne skal altid kunne bruges, når brændefyret er slået til: man
+     fylder, når det passer, også før appen har fundet optændingen. Et tryk
+     uden en fyring gemmes på «nu» og finder fyringen bagefter. */
+  $("woodFill").classList.toggle("hidden", !config.wood_on);
   if (!woodPrefilled) {
     $("woodOn").checked = !!config.wood_on;
     $("woodEmpty").value = config.wood_empty || 60;
@@ -2685,7 +2686,11 @@ for (const [size, text] of [["lille", "Lille"], ["normal", "Normal"], ["fyldt", 
       return;
     }
     setError(null);
-    $("woodState").textContent = "Fyldmængde gemt: " + text;
+    // Det valgte står fremhævet, så det kan ses med et blik, at trykket virkede.
+    for (const other of document.querySelectorAll("[data-fill]")) {
+      other.style.borderColor = other.dataset.fill === size ? "var(--accent)" : "";
+    }
+    $("woodState").textContent = result.message || ("Fyldmængde gemt: " + text);
   });
 }
 
