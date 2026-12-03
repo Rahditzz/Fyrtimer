@@ -326,11 +326,11 @@ final class WoodFire {
             // krydsning i historikken, bruges en påfyldning som holdepunkt.
             // Paafyldninger undervejs findes som et spring op i temperaturen -
             // ikke som en ny top. Springet skal vaere stoerre end svingningerne,
-            // saa en almindelig pumpecyklus ikke bliver laest som braende.
+            // saa en almindelig pausefyringscyklus ikke bliver laest som braende.
             double fillRateNow = WoodModel.fillRate(burns);
             double swingFill = swing(times, values);
             // Fyrets egen bølge over den sidste time. Den skal et spring slå,
-            // ellers bliver en almindelig pumpecyklus laest som paafyldning.
+            // ellers bliver en almindelig pausefyringscyklus laest som paafyldning.
             double fillRange = range(historyTimes, historyValues, 60 * 60L);
             long fillAt = lastFill(historyTimes, historyValues, fillRateNow, swingFill,
                     fillRange);
@@ -370,7 +370,7 @@ final class WoodFire {
             long previousStart = previousEstimate.optLong("burn_start", 0L);
             // Et nyt spring er kun en ny optaending, hvis fyret var nede ved
             // tom-graensen imellem. Ellers er det en paafyldning eller et
-            // pumpesving, og nedtaellingen maa ikke starte forfra: 2/12 blev
+            // sving omkring setpunktet, og nedtaellingen maa ikke starte forfra: 2/12 blev
             // samme fyring (start 16.54) talt som seks optaendinger, og
             // burn_start endte 3 timer 39 min for sent. Baade laasen og den
             // laerte varighed blev derfor 29 % for kort.
@@ -471,7 +471,7 @@ final class WoodFire {
                         && !Double.isNaN(wasElapsed) && wasElapsed >= 45;
                 // Paafyldningen skal vaere set efter fyringen begyndte, og der
                 // skal vaere gaaet lidt tid, foer den maa forlaenge laasen.
-                // Et spring paa under 8 K er et pumpesving, ikke braende: samme
+                // Et spring paa under 8 K er et sving omkring setpunktet, ikke braende: samme
                 // regel som ved optaendingen. 2/12 blev et spring kl. 19.09
                 // laest som paafyldning, selv om der ikke var fyldt paa siden
                 // 17.09, og det forlaengede laasen med 121 min.
@@ -555,7 +555,7 @@ final class WoodFire {
             // Et fyr, der stadig brænder, holder temperaturen oppe og svinger
             // omkring et jævnt niveau. Fremskrivningen må derfor først bruges,
             // når den udjævnede kurve faktisk falder: ellers bliver et almindeligt
-            // pumpesving læst som et fald, og både buddet og den lærte
+            // sving omkring setpunktet læst som et fald, og både buddet og den lærte
             // varmetabskoefficient bliver alt for store.
             // Et svagt fald er ogsaa et fald: holder fyret temperaturen og kun
             // synker en halv grad i timen, kan fremskrivningen stadig sige noget.
@@ -612,7 +612,7 @@ final class WoodFire {
                 // Lige efter toppen tælles der ned fra varigheden; jo længere
                 // faldet har varet, jo mere vægter fremskrivningen. Vægten må
                 // kun flytte sig lidt ad gangen: skiftede den fra tjek til tjek,
-                // sprang buddet ca. 70 minutter, hver gang pumpen lavede en ny
+                // sprang buddet ca. 70 minutter, hver gang blæseren startede igen
                 // lille top.
                 double target = Math.max(0, Math.min(1, (decline - 15) / 45.0));
                 double share = target;
@@ -684,7 +684,7 @@ final class WoodFire {
                 return reason(out, "learning");
             }
             // Uden en maalt optaending at taelle ned fra, er et kort bud let et
-            // pumpesving, der allerede er ved at rejse sig igen - og saa holder
+            // sving omkring setpunktet, der allerede er ved at rejse sig igen - og saa holder
             // braendet i timer endnu. Et kort bud skal derfor foerst staa, naar
             // faldet har holdt ved i en halv time.
             if (!learned && minutes < 45 && decline < 30) {
@@ -1007,7 +1007,7 @@ final class WoodFire {
             }
             begin = back;
         }
-        // Et spring, der ikke løftede fyret ret langt, er et pumpesving og ikke
+        // Et spring, der ikke løftede fyret ret langt, er et sving omkring setpunktet og ikke
         // en optænding.
         double low = values.get(begin);
         double high = low;
@@ -1025,7 +1025,7 @@ final class WoodFire {
      * efter dette tidspunkt? Det afgoer, om et spring er en ny optaending eller
      * blot en paafyldning paa et fyr, der stadig braender.
      *
-     * Et almindeligt pumpesving gaar ikke under tom-graensen, men et enkelt
+     * Et almindeligt sving omkring setpunktet gaar ikke under tom-graensen, men et enkelt
      * maalepunkt kan godt. Derfor taelles den samlede tid under graensen - ikke
      * om den har vaeret der et ojeblik - saa et sving ikke bliver en ny fyring.
      */
@@ -1127,7 +1127,7 @@ final class WoodFire {
 
     /**
      * Sidste gang temperaturen steg hurtigt - det er der, der blev fyldt på.
-     * Et brændefyr svinger selv op igen, når pumpen har taget varme, så springet
+     * Et brændefyr svinger selv op igen, når blæseren har haft pause, så springet
      * skal være større end svingningerne for at tælle som en påfyldning.
      */
     private static long lastFill(List<Long> times, List<Double> values, double fillRate,
@@ -1174,9 +1174,9 @@ final class WoodFire {
     }
 
     /**
-     * Holder springet ved? Et pumpesving rejser sig og falder igen med det
+     * Holder springet ved? Et sving omkring setpunktet rejser sig og falder igen med det
      * samme, mens en rigtig påfyldning bliver liggende på det nye niveau. Uden
-     * dette tjek blev to helt almindelige pumpesving 1/12 læst som
+     * dette tjek blev to helt almindelige sving omkring setpunktet 1/12 læst som
      * påfyldninger, og nedtællingen sprang flere timer.
      */
     private static boolean sustained(List<Long> times, List<Double> values, int index,
@@ -1195,7 +1195,7 @@ final class WoodFire {
 
     /**
      * Hvor stort et spring skal være for at tælle som påfyldning. Et brændefyr
-     * svinger selv et par grader, når pumpen kører, og med en grænse på 6 K blev
+     * svinger selv et par grader, når blæseren skifter, og med en grænse på 6 K blev
      * et almindeligt sving midt i en rolig fyring læst som påfyldning - så
      * flyttede nedtællingen sig med flere timer. Grænsen skal derfor ligge
      * klart over fyrets egen bølge.
@@ -1206,7 +1206,7 @@ final class WoodFire {
         if (!Double.isNaN(swing) && swing > 0) {
             jump = Math.max(jump, 3.5 * swing);
         }
-        // Fyret svinger selv omkring 10 K paa en time, naar pumpen kører. Et
+        // Fyret svinger selv omkring 10 K paa en time, naar blæseren skifter. Et
         // spring skal vaere tydeligt stoerre end den boelge, ellers bliver en
         // helt almindelig cyklus laest som paafyldning - det skete 30/11, hvor
         // der ikke var fyldt paa.
@@ -1852,7 +1852,7 @@ final class WoodFire {
      * Hældning (°C pr. minut) og middeltemperatur ud fra de rå målinger, fra
      * den nyeste top og frem. Så tæller en optænding midt i historikken ikke
      * med i faldet, og svingningerne udligner hinanden over hele forløbet.
-     * Toppen er den udjævnede kurves, så et pumpesving ikke flytter fittet.
+     * Toppen er den udjævnede kurves, så et sving omkring setpunktet ikke flytter fittet.
      * Returnerer null, hvis der ikke er mindst et kvarter efter toppen.
      */
     private static double[] rawTrend(List<Long> times, List<Double> values, int peak) {

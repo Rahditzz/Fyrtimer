@@ -68,6 +68,26 @@ To udgaver af samme app:
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
 
+## Sådan regulerer brændefyret (Vigas)
+
+Brændefyret er en Vigas-forgasningskedel med AK 4000-styring, der holder vandet
+på **70-85 °C**. Den holder selv temperaturen ved at **pausefyre**: er kedlen
+over setpunktet, stopper blæseren, og temperaturen falder; når den er faldet
+nok, starter blæseren igen, og temperaturen rejser sig hurtigt.
+
+Det betyder for estimatet:
+
+- Svinget på omkring 1 K i loggen (`amp`, `swing`) er **blæserens pause og
+  start** — ikke cirkulationspumpen. Båndets bredde og pausens længde er
+  styringens egenskaber.
+- Mens der er brænde nok, ligger temperaturen på setpunktet. Toppen siger altså
+  ikke, hvor meget brænde der er tilbage.
+- Faldet begynder først, når brændet ikke længere kan holde setpunktet. Det er
+  det fald, fremskrivningen regner på.
+- Efter en pause rejser temperaturen sig hurtigt. Derfor må et spring **kun**
+  være en ny optænding, hvis temperaturen har været under tom-grænsen i mindst
+  10 minutter først (4.99.7) — ellers blev hver pause læst som en ny fyring.
+
 ## 4.96 (i drift)
 
 1. Optændingen tælles fra springet — stigning over 0,9 K/min i fem minutter —
