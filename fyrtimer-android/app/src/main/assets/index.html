@@ -270,6 +270,7 @@
       <div class="stat"><span class="k">Forbrug 24 t</span><span class="v" id="hopper24">–</span></div>
     </div>
     <div class="hint hidden" id="woodLine"></div>
+    <div class="hint hidden" id="woodAge"></div>
     <div class="hint hidden" id="woodFill" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span>Fyldte du?</span>
       <button class="btn ghost" data-fill="lille" aria-label="Fyld Lille" style="padding:6px 12px;font-size:13px">Lille</button>
@@ -1058,6 +1059,39 @@ function minutesLeft(minutes) {
   return "ca. " + fmtSpan(Math.max(1, Math.round(minutes || 0)));
 }
 
+/* Hvor længe fyringen i brændefyret har været i gang. Tiden tælles fra den
+   optænding, appen selv fandt — samme tidspunkt som «burn_start» i loggen — og
+   opdateres hvert halve minut, så man ikke skal vente på næste tjek. */
+let woodBurnStart = 0;
+let woodAgeTick = null;
+
+function showWoodAge() {
+  const box = $("woodAge");
+  const minutes = woodBurnStart ? (Date.now() / 1000 - woodBurnStart) / 60 : 0;
+  if (!woodBurnStart || !(minutes >= 0)) {
+    box.classList.add("hidden");
+    box.textContent = "";
+    return;
+  }
+  box.textContent = "Fyringen har brændt i " + fmtSpan(minutes)
+    + " — tændt kl. " + fmtHourMinute(woodBurnStart) + ".";
+  box.classList.remove("hidden");
+}
+
+function setWoodBurnStart(start) {
+  const value = Number(start) > 0 ? Number(start) : 0;
+  woodBurnStart = value;
+  if (woodBurnStart && !woodAgeTick) {
+    woodAgeTick = setInterval(() => {
+      if (!document.hidden) showWoodAge();
+    }, 30 * 1000);
+  } else if (!woodBurnStart && woodAgeTick) {
+    clearInterval(woodAgeTick);
+    woodAgeTick = null;
+  }
+  showWoodAge();
+}
+
 function woodText(est) {
   if (!est) return "Ingen beregning endnu.";
   if (est.ok) {
@@ -1098,6 +1132,12 @@ function woodText(est) {
 function renderWood(config) {
   if (!config) return;
   const est = config.wood_estimate || null;
+  /* Uret vises kun, mens der brænder: efter «braende;udfald» bliver burn_start
+     stående i estimatet, så det ville ellers tælle videre på en kold kedel. */
+  const why0 = est && est.reason;
+  const burning = !!(config.wood_on && est && est.burn_start)
+    && why0 !== "below" && why0 !== "pellet";
+  setWoodBurnStart(burning ? est.burn_start : 0);
   const line = $("woodLine");
   if (config.wood_on && est && est.ok) {
     line.textContent = "Brændet er brugt om " + minutesLeft(est.min)

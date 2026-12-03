@@ -214,11 +214,29 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.01 (bygget 3/12)
+
+Der kunne ikke ses, hvor længe en fyring havde været i gang. Nu står der under
+Status-kortet: «Fyringen har brændt i 1 t 23 min — tændt kl. 15.07.»
+
+Tiden tælles fra `burn_start` i estimatet — samme optænding, som loggen og
+nedtællingen bruger — så uret og buddet aldrig peger på hver to tidspunkter.
+Siden er ren visning: `index.html` regner alderen ud hvert halve minut, så
+tallet tæller, selv om der går fem minutter mellem tjekkene.
+
+Uret vises **kun, mens der brænder**. `burn_start` bliver stående i estimatet
+efter `braende;udfald` (`keepState`), så det ville ellers tælle videre på en kold
+kedel. Det skjules derfor, når estimatet siger `below` eller `pellet`, og når
+brændefyr-estimatet er slået fra.
+
+Ingen ændring i `WoodFire`, `WoodModel`, `TimerStore` eller logformatet —
+modellen, læringen og buddet er urørt, mens fyringen 3/12 testes.
+
 ## 5.0 (bygget 3/12)
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.01**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.02**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
@@ -288,7 +306,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.01)
+## 5.0-listen (besluttet 3/12 - bliver 5.02)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
