@@ -80,10 +80,14 @@ Cirkulationspumpen er en **Grundfos ALPHA2 D** (elektronisk, adaptiv). Den
 skifter selv trin efter modstanden i kredsen, så den kan også lave små bølger i
 temperaturen — men det er blæserens pause og start, der dominerer svinget.
 
-Setpunktet på 70 °C betyder, at toppen på kurven ligger omkring 70-74 °C, uanset
-hvor meget brænde der er i. **Toppen siger derfor intet om fyldmængden** — det
-gør udsvingene i opstartsfasen. Ændres setpunktet, flytter hele kurven sig, og
-tom-grænsen på 60 °C bliver kun 10 K under loftet.
+**Brug aldrig displayets setpunkt som loft for kurven.** Det står på 70 °C, men
+kedlen går langt over: loggen viser **80,8 °C 2/12 kl. 18.22** (`top=81`) og
+74,4 °C 3/12 kl. 10.42 på et lille fyr. Kun de **mælte** temperaturer i loggen
+må bruges — ikke hvad styringen står på.
+
+Et fyldt fyr giver altså både **højere top og større udsving** end et lille. Det
+er stadig udsvingene i opstartsfasen, der er det rene signal om fyldmængden,
+men toppen må ikke afvises som konstant.
 
 Det betyder for estimatet:
 
