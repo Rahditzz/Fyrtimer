@@ -921,11 +921,11 @@ final class TimerStore {
      * "fyldt". Det gaelder kun den ene fyring - der gemmes ikke en indstilling,
      * og uden et tryk staar fyringen som ukendt.
      */
-    static void setWoodFill(Context context, long start, String size) {
+    static void setWoodFill(Context context, long start, String size, long tapTime) {
         if (start <= 0 || size == null || size.isEmpty()) {
             return;
         }
-        StringBuilder text = new StringBuilder(start + ":" + size);
+        StringBuilder text = new StringBuilder(start + ":" + size + ":" + tapTime);
         int kept = 1;
         String raw = prefs(context).getString("wood_fill", "");
         if (raw != null && !raw.isEmpty()) {
@@ -941,35 +941,85 @@ final class TimerStore {
         saveNow(prefs(context).edit().putString("wood_fill", text.toString()));
     }
 
-    /** Fyldmaengden for den fyring, der begyndte naermest dette tidspunkt. */
+    /** Fyldmaengden praecist for denne start - eller tom. */
+    static String woodFillAt(Context context, long start) {
+        String raw = prefs(context).getString("wood_fill", "");
+        if (raw == null || raw.isEmpty() || start <= 0) {
+            return "";
+        }
+        for (String part : raw.split(";")) {
+            String item = part.trim();
+            if (!item.startsWith(start + ":")) {
+                continue;
+            }
+            String[] pair = item.split(":");
+            if (pair.length >= 2) {
+                return pair[1];
+            }
+        }
+        return "";
+    }
+
+    /** Fjerner maerket for en fyring - fx naar der blev trykket forkert. */
+    static void clearWoodFill(Context context, long start) {
+        if (start <= 0) {
+            return;
+        }
+        String raw = prefs(context).getString("wood_fill", "");
+        if (raw == null || raw.isEmpty()) {
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        int kept = 0;
+        for (String part : raw.split(";")) {
+            String item = part.trim();
+            if (item.isEmpty() || item.startsWith(start + ":")) {
+                continue;
+            }
+            if (kept > 0) {
+                text.append(';');
+            }
+            text.append(item);
+            kept++;
+        }
+        saveNow(prefs(context).edit().putString("wood_fill", text.toString()));
+    }
+
+    /**
+     * Fyldmaengden for den fyring, der begyndte naermest dette tidspunkt.
+     * Blandt de maerker, der ligger inden for halvanden time, vaelges det
+     * SENEST satte - ikke det naermeste. Trykker man forkert og retter det,
+     * skal rettelsen vinde, ogsaa naar det forkerte maerke laa taettere paa
+     * fyringens start.
+     */
     static String woodFillNear(Context context, long start) {
         String raw = prefs(context).getString("wood_fill", "");
         if (raw == null || raw.isEmpty() || start <= 0) {
             return "";
         }
-        long best = 0;
+        long bestTap = -1;
         String size = "";
-        long bestDiff = Long.MAX_VALUE;
         for (String part : raw.split(";")) {
             String[] pair = part.trim().split(":");
-            if (pair.length != 2) {
+            if (pair.length < 2) {
                 continue;
             }
             try {
                 long at = Long.parseLong(pair[0]);
-                long diff = Math.abs(at - start);
-                if (diff < bestDiff) {
-                    bestDiff = diff;
-                    best = at;
+                // Mere end halvanden time ved siden af er en anden fyring.
+                if (Math.abs(at - start) > 90 * 60L) {
+                    continue;
+                }
+                // Gamle maerker har ikke noget tryktidspunkt; deres egen tid
+                // er det bedste bud paa, hvornaar de blev sat.
+                long tap = pair.length >= 3 ? Long.parseLong(pair[2]) : at;
+                if (tap > bestTap) {
+                    bestTap = tap;
                     size = pair[1];
                 }
             } catch (NumberFormatException ignored) {
-                // Spring et oedelagt par over.
+                // Spring et oedelagt maerke over.
             }
-        }
-        // Mere end halvanden time ved siden af er en anden fyring.
-        if (best <= 0 || bestDiff > 90 * 60L) {
-            return "";
         }
         return size;
     }

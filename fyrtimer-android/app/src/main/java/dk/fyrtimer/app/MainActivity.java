@@ -365,7 +365,19 @@ public class MainActivity extends Activity {
                     boolean live = est.optBoolean("ok", false) && start > 0
                             && nowSeconds - start <= 3 * 3600L;
                     long anchor = live ? start : nowSeconds;
-                    TimerStore.setWoodFill(MainActivity.this, anchor, clean);
+                    // Et tryk paa den knap, der allerede staar, fjerner maerket.
+                    // Saa kan et forkert tryk fortrydes uden at aendre andet.
+                    String existing = TimerStore.woodFillAt(MainActivity.this, anchor);
+                    if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)) {
+                        TimerStore.clearWoodFill(MainActivity.this, anchor);
+                        Diag.log(MainActivity.this, "braende;fyld=fjernet;burn_start=" + start
+                                + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
+                        out.put("ok", true);
+                        out.put("cleared", true);
+                        out.put("message", "Fyldmærket er fjernet.");
+                        return out;
+                    }
+                    TimerStore.setWoodFill(MainActivity.this, anchor, clean, nowSeconds);
                     Diag.log(MainActivity.this, "braende;fyld=" + clean
                             + ";burn_start=" + start + ";kl=" + anchor
                             + ";levende=" + (live ? 1 : 0));

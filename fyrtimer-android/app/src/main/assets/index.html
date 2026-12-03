@@ -2687,8 +2687,10 @@ for (const [size, text] of [["lille", "Lille"], ["normal", "Normal"], ["fyldt", 
     }
     setError(null);
     // Det valgte står fremhævet, så det kan ses med et blik, at trykket virkede.
+    // Er mærket fjernet igen, skal ingen af dem være fremhævet.
     for (const other of document.querySelectorAll("[data-fill]")) {
-      other.style.borderColor = other.dataset.fill === size ? "var(--accent)" : "";
+      other.style.borderColor = !result.cleared && other.dataset.fill === size
+        ? "var(--accent)" : "";
     }
     $("woodState").textContent = result.message || ("Fyldmængde gemt: " + text);
   });
