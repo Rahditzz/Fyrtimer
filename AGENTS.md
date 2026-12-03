@@ -87,6 +87,11 @@ Det betyder for estimatet:
 - Efter en pause rejser temperaturen sig hurtigt. Derfor må et spring **kun**
   være en ny optænding, hvis temperaturen har været under tom-grænsen i mindst
   10 minutter først (4.99.7) — ellers blev hver pause læst som en ny fyring.
+- **Udsvingene i starten af kurven afhænger af, hvor meget der er fyldt i.**
+  Lidt brænde giver små udsving, et helt fyldt fyr giver store. Derfor må små
+  udsving tidligt **ikke** læses som et svagt fyr, og `amp` i den første time er
+  et muligt **målt** signal om fyldmængden (5.0) — bedre end knapperne, fordi
+  det ikke kan tastes forkert.
 
 ## 4.96 (i drift)
 
