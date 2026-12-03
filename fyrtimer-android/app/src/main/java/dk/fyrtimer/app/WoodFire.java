@@ -374,9 +374,27 @@ final class WoodFire {
             // samme fyring (start 16.54) talt som seks optaendinger, og
             // burn_start endte 3 timer 39 min for sent. Baade laasen og den
             // laerte varighed blev derfor 29 % for kort.
-            if (previousStart > 0 && burnStart > previousStart
-                    && !dipSince(historyTimes, historyValues, previousStart, threshold + 2)) {
+            boolean dipped = previousStart > 0
+                    && dipSince(historyTimes, historyValues, previousStart, threshold + 2);
+            if (previousStart > 0 && burnStart > previousStart && !dipped) {
                 burnStart = previousStart;
+            }
+            // Har fyret vaeret nede under graensen og er kommet op igen, ER det
+            // en ny optaending - ogsaa naar stigningen er for svag til at blive
+            // kaldt et spring. 3/12 startede kedlen paa 41,8 grader og steg kun
+            // 0,77 K/min, saa hverken springet eller den udjævnede krydsning
+            // blev fundet, og appen blev ved at tælle fra fyringen i gaar
+            // (burn=795 min). Den raa krydsning er nok, naar faldet imellem er
+            // bevist.
+            if (dipped && previousStart > 0) {
+                double[] rawHistory = new double[historyValues.size()];
+                for (int i = 0; i < rawHistory.length; i++) {
+                    rawHistory[i] = historyValues.get(i);
+                }
+                long rawUp = lastUpCross(historyTimes, rawHistory, threshold);
+                if (rawUp > previousStart) {
+                    burnStart = rawUp;
+                }
             }
             boolean newBurn = false;
             if (burnStart > 0 && burnStart != previousStart) {
@@ -648,10 +666,17 @@ final class WoodFire {
             // buddet fra 224 til 490 minutter mellem 04.14 og 06.33, mens
             // fyret var ved at doe. Et foreloebigt bud og en paafyldning maa
             // gerne flytte tiden - ellers ikke.
+            // Loftet gaelder kun, mens temperaturen falder: ellers laaser det
+            // et for lavt bud fast, naar fyret faktisk tager til igen. 3/12 blev
+            // 5 minutter staaende, selv om temperaturen steg fra 60 til 68,7.
             if (!provisional && !refilledNow && sameBurn && burnStart > 0
-                    && previousStart == burnStart) {
+                    && previousStart == burnStart && trend * 60.0 < -0.3) {
                 double wasMin = previousEstimate.optDouble("min", Double.NaN);
                 if (!Double.isNaN(wasMin) && wasMin >= 5 && minutes > wasMin + 3) {
+                    if (minutes > wasMin + 15) {
+                        Diag.log(context, "braende;loft;min=" + Math.round(wasMin)
+                                + ";ny=" + Math.round(minutes));
+                    }
                     minutes = wasMin;
                 }
             }
