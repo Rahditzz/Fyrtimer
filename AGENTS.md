@@ -281,6 +281,24 @@ fremhævet, til siden skiftes.
    `wood_fill` rydder sig selv efter 8 fyringer. Mærkerne kan hentes tilbage fra
    loggens git-historik, så dagens fyringer går ikke tabt.
 
+### Målte fyldmængder 3/12
+
+Første gang to trin er målt i samme døgn, med samme fyr og samme setpunkt:
+
+- **Morgen, `lille`:** 09.28.36 → 14.35.06 = **307 min**, `amp` **2,5**.
+- **Eftermiddag, `fyldt`:** start 15.07.44, `amp` **4,0** (top 29 min efter
+  start). Varigheden kendes ikke endnu.
+
+`amp` er altså ca. **1,6× større** på den fyldte fyring. Det er det målte
+fyldsignal til 5.0, og det skal læses i opstartsvinduet, ikke over hele fyringen.
+
+Mærkerne hænger rigtigt: `setWoodFill` gemmer tryktidspunktet, og når der ikke
+står en levende fyring, er ankeret selve trykket (`kl=` = tryktiden). Derfor
+ramte `lille` (trykket 09.04) fyringen, der startede 09.28, og `fyldt` (trykket
+15.03) den, der startede 15.07. `burn_start=` i `braende;fyld=` er derimod
+fyringen ved trykket og kan pege på den foregående - den må ikke bruges til at
+parre med.
+
 ## Droppet 2/12
 
 17 (`graf;timer=`), 18/19 (resten af `besked;`), 22 (resten af `tryk`), 31
