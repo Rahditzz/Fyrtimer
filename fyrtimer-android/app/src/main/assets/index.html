@@ -1120,6 +1120,12 @@ function renderWood(config) {
      fylder, når det passer, også før appen har fundet optændingen. Et tryk
      uden en fyring gemmes på «nu» og finder fyringen bagefter. */
   $("woodFill").classList.toggle("hidden", !config.wood_on);
+  // Vis hvilket mærke der står, også efter en genindlæsning. Uden det skal
+  // man huske sit tryk — og så trykker man igen og fjerner mærket ved en fejl.
+  const marked = config.wood_fill || "";
+  for (const button of document.querySelectorAll("[data-fill]")) {
+    button.style.borderColor = button.dataset.fill === marked ? "var(--accent)" : "";
+  }
   if (!woodPrefilled) {
     $("woodOn").checked = !!config.wood_on;
     $("woodEmpty").value = config.wood_empty || 60;

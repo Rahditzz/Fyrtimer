@@ -960,6 +960,27 @@ final class TimerStore {
         return "";
     }
 
+    /** Hvornaar maerket for denne start blev sat - eller 0. */
+    static long woodFillTapAt(Context context, long start) {
+        String raw = prefs(context).getString("wood_fill", "");
+        if (raw == null || raw.isEmpty() || start <= 0) {
+            return 0L;
+        }
+        for (String part : raw.split(";")) {
+            String item = part.trim();
+            if (!item.startsWith(start + ":")) {
+                continue;
+            }
+            String[] pair = item.split(":");
+            try {
+                return pair.length >= 3 ? Long.parseLong(pair[2]) : 0L;
+            } catch (NumberFormatException ignored) {
+                return 0L;
+            }
+        }
+        return 0L;
+    }
+
     /** Fjerner maerket for en fyring - fx naar der blev trykket forkert. */
     static void clearWoodFill(Context context, long start) {
         if (start <= 0) {

@@ -17,6 +17,14 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **Det må ikke være nemt at lave en menneskelig fejl.** Enhver handling, der
+  ændrer noget, skal kunne ses bagefter (vis den valgte tilstand, ikke kun en
+  kvittering der forsvinder), og en fejl skal kunne fortrydes uden at gætte.
+  Farlige handlinger — sletning af en målt fyring, rydning af loggen — skal have
+  en bekræftelse. Er en knap let at ramme ved et uheld, skal den enten vise sin
+  tilstand eller spørge først. Fyldmængden er et eksempel: knappen viser sit
+  mærke efter en genindlæsning (`config.wood_fill`), og fortryd virker kun i to
+  minutter, så et fornyet tryk ikke sletter et rigtigt mærke.
 - **Spørg om betaling, når det bliver nødvendigt.** Ikke som et generelt
   tilbud, og ikke fordi en opgave er svær. Sig til, når (a) dagens timeloft er
   ramt midt i en opgave, eller (b) en opgave tydeligt kræver en model, der ikke

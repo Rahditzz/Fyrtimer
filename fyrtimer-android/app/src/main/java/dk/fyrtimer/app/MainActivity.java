@@ -368,7 +368,12 @@ public class MainActivity extends Activity {
                     // Et tryk paa den knap, der allerede staar, fjerner maerket.
                     // Saa kan et forkert tryk fortrydes uden at aendre andet.
                     String existing = TimerStore.woodFillAt(MainActivity.this, anchor);
-                    if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)) {
+                    long existingTap = TimerStore.woodFillTapAt(MainActivity.this, anchor);
+                    // Kun et tryk lige efter det forrige maa fjerne maerket. Et
+                    // fornyet tryk ti minutter senere er ikke en fortrydelse -
+                    // det er et nyt forsøg efter at have glemt sit tryk.
+                    if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)
+                            && nowSeconds - existingTap <= 120) {
                         TimerStore.clearWoodFill(MainActivity.this, anchor);
                         Diag.log(MainActivity.this, "braende;fyld=fjernet;burn_start=" + start
                                 + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
@@ -746,6 +751,14 @@ public class MainActivity extends Activity {
             config.put("wood_notify", TimerStore.woodNotifyOn(this));
             config.put("wood_empty", TimerStore.woodEmptyTemp(this));
             config.put("wood_estimate", TimerStore.woodEstimateJson(this));
+            // Hvilket fyldmaerke der staar paa fyringen lige nu, saa knappen kan
+            // vise det efter en genindlaesning. Uden det skal man huske sit
+            // tryk - og saa trykker man igen og fjerner maerket ved en fejl.
+            JSONObject woodEst = TimerStore.woodEstimateJson(this);
+            long fillAnchor = woodEst.optBoolean("ok", false)
+                    ? woodEst.optLong("burn_start", 0L) : System.currentTimeMillis() / 1000L;
+            config.put("wood_fill", TimerStore.woodFillNear(this,
+                    fillAnchor > 0 ? fillAnchor : System.currentTimeMillis() / 1000L));
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             // Om loggen kan sendes til GitHub, og hvornaar den sidst blev det.
             config.put("log_token_set", !TimerStore.githubToken(this).isEmpty());
