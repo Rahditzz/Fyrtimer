@@ -22,6 +22,10 @@ To udgaver af samme app:
   kan være «ikke aktivt» (giver ingen varme), og der er altid strøm på det.
   Siger Thomas bare «fyret», skal der spørges, hvilket af de to fyr der menes,
   før der svares.
+- **Alle målinger kommer fra pillefyret.** Brændefyret har også sin egen
+  kedel, men alle data — temperatur, effekt, forbrug — læses på **pillefyrets**
+  kedel, hvor sensorerne sidder. Estimatet for brændet regner derfor ud fra
+  pillefyrets kedeltemperatur, ikke brændefyrets egen.
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
