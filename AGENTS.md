@@ -17,6 +17,11 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **Spørg om betaling, når det bliver nødvendigt.** Ikke som et generelt
+  tilbud, og ikke fordi en opgave er svær. Sig til, når (a) dagens timeloft er
+  ramt midt i en opgave, eller (b) en opgave tydeligt kræver en model, der ikke
+  er på gratisplanen. Starter er 8 $/md: 50 timer i døgnet i stedet for 30,
+  plus GPT-6 Luna, Muse Spark, Claude Haiku 5.5, Muse Ember og GPT-6.1 Terra.
 - **Log alt, der ellers skulle gættes eller huskes.** Enhver beslutning,
   appen tager, skal stå i loggen med sine tal — også når den beslutter *ikke* at
   gøre noget. Er en gren, en afvisning eller et fravalg uden en linje, er det en
