@@ -17,6 +17,14 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **Log alt, der ellers skulle gættes eller huskes.** Enhver beslutning,
+  appen tager, skal stå i loggen med sine tal — også når den beslutter *ikke* at
+  gøre noget. Er en gren, en afvisning eller et fravalg uden en linje, er det en
+  fejl i logningen, ikke et frit slag for gæt. Kendte huller, der lukkes i 5.0:
+  `braende;beholdt;burn_start=;spring=;dip=` når et spring afvises som ny
+  optænding, `braende;paafyldt;nej;grund=lavt_spring;rise=` når en påfyldning
+  afvises, `braende;bias=;foer=;ny=` når skævheden ændres, og
+  `laert;nej;grund=kort|lang;min=` når en fyring er uden for grænserne.
 - **Brændefyret er altid der; pillefyret kan være slukket.** Brændefyret er
   selve kedlen og findes altid — der er ingen til/fra for det. Kun pillefyret
   kan være «ikke aktivt» (giver ingen varme), og der er altid strøm på det.
