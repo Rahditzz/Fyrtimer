@@ -902,6 +902,78 @@ final class TimerStore {
         saveNow(prefs(context).edit().putFloat("wood_bias", (float) next));
     }
 
+    /**
+     * Skaevheden nulstilles én gang efter 4.99. Den var laert, mens
+     * optaendingens start laa for sent, saa den rettede et bud op, der var
+     * for kort - og det tal ville goere buddet for langt, nu hvor starten er
+     * rigtig. Flaget goer, at det kun sker én gang.
+     */
+    static void resetWoodBiasOnce(Context context) {
+        if (prefs(context).getBoolean("wood_bias_v499", false)) {
+            return;
+        }
+        saveNow(prefs(context).edit().putFloat("wood_bias", 0f)
+                .putBoolean("wood_bias_v499", true));
+    }
+
+    /**
+     * Hvor meget der blev fyldt paa i en fyring: "lille", "normal" eller
+     * "fyldt". Det gaelder kun den ene fyring - der gemmes ikke en indstilling,
+     * og uden et tryk staar fyringen som ukendt.
+     */
+    static void setWoodFill(Context context, long start, String size) {
+        if (start <= 0 || size == null || size.isEmpty()) {
+            return;
+        }
+        StringBuilder text = new StringBuilder(start + ":" + size);
+        int kept = 1;
+        String raw = prefs(context).getString("wood_fill", "");
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(";")) {
+                String item = part.trim();
+                if (item.isEmpty() || item.startsWith(start + ":") || kept >= 8) {
+                    continue;
+                }
+                text.append(';').append(item);
+                kept++;
+            }
+        }
+        saveNow(prefs(context).edit().putString("wood_fill", text.toString()));
+    }
+
+    /** Fyldmaengden for den fyring, der begyndte naermest dette tidspunkt. */
+    static String woodFillNear(Context context, long start) {
+        String raw = prefs(context).getString("wood_fill", "");
+        if (raw == null || raw.isEmpty() || start <= 0) {
+            return "";
+        }
+        long best = 0;
+        String size = "";
+        long bestDiff = Long.MAX_VALUE;
+        for (String part : raw.split(";")) {
+            String[] pair = part.trim().split(":");
+            if (pair.length != 2) {
+                continue;
+            }
+            try {
+                long at = Long.parseLong(pair[0]);
+                long diff = Math.abs(at - start);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = at;
+                    size = pair[1];
+                }
+            } catch (NumberFormatException ignored) {
+                // Spring et oedelagt par over.
+            }
+        }
+        // Mere end halvanden time ved siden af er en anden fyring.
+        if (best <= 0 || bestDiff > 90 * 60L) {
+            return "";
+        }
+        return size;
+    }
+
     /** Løbende varmetabskoefficient fra alle optændinger. */
     static double woodCooling(Context context) {
         float value = prefs(context).getFloat("wood_cooling", 0f);

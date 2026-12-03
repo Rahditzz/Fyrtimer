@@ -117,11 +117,44 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
-## 4.99 (besluttet 2/12)
+## 4.99 (bygget 3/12 - i drift)
+
+Nattens log (2/12 16.54 → 3/12 07.21, 867 min) viste, at 4.98 gjorde sit
+arbejde: `optænding;udfald=632;bud=537` og `braende;laert;grund=levende;bud=537`
+– det første rigtige bud, der blev gemt. Til gengæld blev samme fyring talt som
+seks optændinger, og `burn_start` endte 3 timer 39 min for sent.
+
+1. **Ét `burn_start` pr. fyring.** Et nyt spring er kun en ny optænding, hvis
+   temperaturen var nede ved tom-grænsen (+2 K) imellem (`dipSince`). Ellers
+   beholdes fyringen, der er i gang. Det fjerner både genstarerne og de falske
+   `braende;start`-linjer.
+2. **Låsen må vokse.** `total` stod stille på 612, mens fyringen varede 867, så
+   nedtællingen stod på 1 minut i timer. Nu hæves den med `elapsed + proj`,
+   højst 60 min ad gangen.
+3. **Nedtællingen må ikke gå op.** `min` må kun falde, mens fyret brænder (2/12:
+   224 → 277 → 490 mellem 04.14 og 06.33). Undtaget: foreløbige bud og en
+   registreret påfyldning.
+4. **Påfyldning skal være set for mindst 20 min siden**, før den forlænger låsen.
+5. **`bias` nulstilles én gang** (`wood_bias_v499`), fordi den blev lært, mens
+   starten lå for sent. Selve målingen er uændret: tidligt bud mod udfald.
+6. **`laert;ny=` tæller ikke længere en gentaget måling som ny.** Erstatninger
+   står som `ret=`.
+7. **Fyldmængde: Lille / Normal / Fyldt** på Status-kortet, kun mens der er et
+   bud. Valget gemmes pr. `burn_start` (`wood_fill`), gælder ikke næste fyring
+   og skrives som `braende;fyld=` og `;fyld=` på `braende;laert`. Modellen bruger
+   det ikke endnu - det er ren indsamling.
+
+Ikke med: sanity-filter på lærte fyringer. 14½ time er en rigtig fyring (varm
+kedel, mildt vejr), så et fast loft ville kaste gode fyringer væk. Den
+12-timersgrænse, der flytter ankeret til sidste påfyldning
+(`LONG_BURN_MINUTES`), er beholdt - den gav 754 min mod de sande 867.
+
+## 5.0 (besluttet 3/12)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
    af, hvor tallet kommer fra, og ret det derefter.
+3. Fyldmængden skal bruges i modellen, når der er mindst 3 fyringer pr. trin.
 
 ## Droppet 2/12
 

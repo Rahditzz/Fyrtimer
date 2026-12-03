@@ -270,6 +270,12 @@
       <div class="stat"><span class="k">Forbrug 24 t</span><span class="v" id="hopper24">–</span></div>
     </div>
     <div class="hint hidden" id="woodLine"></div>
+    <div class="hint hidden" id="woodFill" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span>Fyldte du?</span>
+      <button class="btn ghost" data-fill="lille" style="padding:6px 12px;font-size:13px">Lille</button>
+      <button class="btn ghost" data-fill="normal" style="padding:6px 12px;font-size:13px">Normal</button>
+      <button class="btn ghost" data-fill="fyldt" style="padding:6px 12px;font-size:13px">Fyldt</button>
+    </div>
     <div class="hint hidden" id="pelletLine"></div>
     <div class="err hidden" id="crashBox" style="margin-top:12px;font-size:13px">
       <div id="crashText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
@@ -1110,6 +1116,9 @@ function renderWood(config) {
     line.textContent = "";
     $("woodState").textContent = "Estimatet er slået fra.";
   }
+  /* Fyldmængden hører til den fyring, der er i gang: er der intet bud, er
+     der heller ikke noget at svare på. */
+  $("woodFill").classList.toggle("hidden", !(config.wood_on && est && est.ok));
   if (!woodPrefilled) {
     $("woodOn").checked = !!config.wood_on;
     $("woodEmpty").value = config.wood_empty || 60;
@@ -2663,6 +2672,22 @@ $("woodForget").addEventListener("click", async () => {
   woodPrefilled = false;
   render(result);
 });
+
+/* Fyldmængden er et mærke på den fyring, der er i gang — ikke en indstilling.
+   Den gemmes kun, når man trykker, og gælder ikke den næste fyring. */
+for (const [size, text] of [["lille", "Lille"], ["normal", "Normal"], ["fyldt", "Fyldt"]]) {
+  const button = document.querySelector('[data-fill="' + size + '"]');
+  if (!button) continue;
+  button.addEventListener("click", async () => {
+    const result = await call("setWoodFill", size);
+    if (!result || !result.ok) {
+      setError((result && result.error) || "Kunne ikke gemme fyldmængden.");
+      return;
+    }
+    setError(null);
+    $("woodState").textContent = "Fyldmængde gemt: " + text;
+  });
+}
 
 /* Kontakten gemmer med det samme: slaaet fra forsvinder tiden fra Status og
    beskeden, slaaet til kommer den igen - uden at man skal trykke Gem. */

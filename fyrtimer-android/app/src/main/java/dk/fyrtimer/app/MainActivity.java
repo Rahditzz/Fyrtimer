@@ -337,6 +337,36 @@ public class MainActivity extends Activity {
             background(id, MainActivity.this::deleteLastBurn);
         }
 
+        /**
+         * Hvor meget der blev fyldt paa i den fyring, der er i gang. Et maerke
+         * paa den ene fyring - ikke en indstilling - og uden et tryk sker der
+         * ingenting.
+         */
+        @JavascriptInterface
+        public void setWoodFill(int id, String size) {
+            background(id, () -> {
+                JSONObject out = new JSONObject();
+                try {
+                    long start = TimerStore.woodEstimateJson(MainActivity.this)
+                            .optLong("burn_start", 0L);
+                    String clean = size == null ? "" : size.trim();
+                    if (start <= 0 || clean.isEmpty()) {
+                        out.put("ok", false);
+                        out.put("error", "Der er ingen fyring i gang.");
+                        return out;
+                    }
+                    TimerStore.setWoodFill(MainActivity.this, start, clean);
+                    Diag.log(MainActivity.this, "braende;fyld=" + clean
+                            + ";burn_start=" + start);
+                    out.put("ok", true);
+                    out.put("message", "Fyldmængde gemt: " + clean);
+                } catch (JSONException ignored) {
+                    // Kan ikke ske med disse typer.
+                }
+                return out;
+            });
+        }
+
         @JavascriptInterface
         public void pickAlarmTone(int id) {
             // Vaelgeren er en almindelig Android-skærm og aabnes fra UI-traaden.

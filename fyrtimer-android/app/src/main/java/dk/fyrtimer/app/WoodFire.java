@@ -357,8 +357,23 @@ final class WoodFire {
                 burnStart = fillAt;
             }
             JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
+            // Skaevheden blev laert, mens optaendingen blev talt fra et spring,
+            // der laa for sent. Den nulstilles én gang, saa den kan laeres
+            // rigtigt igen ud fra de rettede fyringer.
+            TimerStore.resetWoodBiasOnce(context);
+            long previousStart = previousEstimate.optLong("burn_start", 0L);
+            // Et nyt spring er kun en ny optaending, hvis fyret var nede ved
+            // tom-graensen imellem. Ellers er det en paafyldning eller et
+            // pumpesving, og nedtaellingen maa ikke starte forfra: 2/12 blev
+            // samme fyring (start 16.54) talt som seks optaendinger, og
+            // burn_start endte 3 timer 39 min for sent. Baade laasen og den
+            // laerte varighed blev derfor 29 % for kort.
+            if (previousStart > 0 && burnStart > previousStart
+                    && !dipSince(historyTimes, historyValues, previousStart, threshold + 2)) {
+                burnStart = previousStart;
+            }
             boolean newBurn = false;
-            if (burnStart > 0 && burnStart != previousEstimate.optLong("burn_start", 0L)) {
+            if (burnStart > 0 && burnStart != previousStart) {
                 newBurn = true;
                 int newest = historyTimes.size() - 1;
                 int back = newest > 0 ? indexBefore(historyTimes, newest, 5) : -1;
@@ -426,11 +441,16 @@ final class WoodFire {
             double wasTotal = previousEstimate.optDouble("total", Double.NaN);
             double wasElapsed = previousEstimate.optDouble("burn", Double.NaN);
             double total = Double.NaN;
+            boolean refilledNow = false;
             if (burnStart > 0 && !Double.isNaN(burnMinutes)) {
                 boolean settled = sameBurn && !Double.isNaN(wasTotal)
                         && !Double.isNaN(wasElapsed) && wasElapsed >= 45;
+                // Paafyldningen skal vaere set efter fyringen begyndte, og der
+                // skal vaere gaaet lidt tid, foer den maa forlaenge laasen.
                 boolean refilled = settled && fillAt > 0 && fillAt > fillSeen
-                        && fillAt > burnStart + 45 * 60L;
+                        && fillAt > burnStart + 45 * 60L
+                        && now - fillAt >= 20 * 60L;
+                refilledNow = refilled;
                 if (!settled) {
                     // Den første tid efter optændingen er toppen ikke sat endnu,
                     // så længden regnes forfra, til billedet har sat sig.
@@ -541,6 +561,19 @@ final class WoodFire {
             // "measured" betyder nu, at fremskrivningen gav et tal — ikke bare at
             // der var en hældning at regne på.
             out.put("measured", !Double.isNaN(measured));
+            // Laasen maa vokse, naar fyret braender laengere, end laasen sagde.
+            // Foer stod den stille paa 612 minutter, mens fyringen varede 867,
+            // og saa stod nedtaellingen paa 1 minut i timer - og fyringen blev
+            // laert 13 % for kort. Den maa kun vokse med det, fremskrivningen
+            // viser, og hoejst en time ad gangen.
+            if (!Double.isNaN(measured) && !Double.isNaN(elapsed) && !Double.isNaN(total)
+                    && total > 0) {
+                double suggested = elapsed + measured;
+                if (suggested > total + 5) {
+                    total = Math.min(suggested, total + 60);
+                    byDuration = Math.max(1, total - elapsed);
+                }
+            }
             // Er temperaturen allerede pa vej ned, er fremskrivningen sikrest.
             // Ellers tælles der ned fra, hvor længe de seneste optændinger
             // varede - det er den tid, der faktisk er brænde til.
@@ -599,6 +632,17 @@ final class WoodFire {
                 }
                 minutes = Math.max(5, Math.min(MAX_MINUTES, minutes));
                 provisional = true;
+            }
+            // Nedtaellingen maa ikke gaa op, mens fyret braender. 2/12 sprang
+            // buddet fra 224 til 490 minutter mellem 04.14 og 06.33, mens
+            // fyret var ved at doe. Et foreloebigt bud og en paafyldning maa
+            // gerne flytte tiden - ellers ikke.
+            if (!provisional && !refilledNow && sameBurn && burnStart > 0
+                    && previousStart == burnStart) {
+                double wasMin = previousEstimate.optDouble("min", Double.NaN);
+                if (!Double.isNaN(wasMin) && wasMin >= 5 && minutes > wasMin + 3) {
+                    minutes = wasMin;
+                }
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
                 return reason(out, "learning");
@@ -936,6 +980,24 @@ final class WoodFire {
         return times.get(begin);
     }
 
+    /**
+     * Har temperaturen vaeret nede ved tom-graensen efter dette tidspunkt?
+     * Det afgoer, om et spring er en ny optaending eller blot en paafyldning
+     * paa et fyr, der stadig braender.
+     */
+    private static boolean dipSince(List<Long> times, List<Double> values, long since,
+            double level) {
+        for (int i = times.size() - 1; i >= 0; i--) {
+            if (times.get(i) < since) {
+                return false;
+            }
+            if (values.get(i) <= level) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */
     private static int indexBefore(List<Long> times, int index, int minutes) {
         long want = times.get(index) - minutes * 60L;
@@ -1134,6 +1196,10 @@ final class WoodFire {
     private static int learnHistory(Context context, List<Long> times, List<Double> values,
             int threshold, double outdoor, double wind, boolean prediction) {
         int added = 0;
+        // En fyring, der bliver maalt igen og erstatter den gamle, er ikke en
+        // ny fyring. Den taelles for sig, ellers ser det ud som om historikken
+        // voksede, hver gang den samme fyring blev rettet.
+        int replaced = 0;
         List<WoodModel.Burn> known = WoodModel.load(context);
         // Optænding og udbrændthed findes på den udjævnede kurve, så en enkelt
         // svingning i et brændefyr ikke bliver lært som en ny optænding.
@@ -1198,6 +1264,7 @@ final class WoodFire {
             if (burn == null) {
                 continue;
             }
+            boolean retook = false;
             // Samme fyring må ikke læres to gange. Ligger den der allerede,
             // erstattes den, hvis den nye måling er bedre: en fyring, der blev
             // afsluttet, fordi kurven fladede ud, er ikke låst fast, og en
@@ -1215,6 +1282,7 @@ final class WoodFire {
                 }
                 WoodModel.remove(context, near);
                 known.remove(near);
+                retook = true;
             }
             // Pillefyret kan kun loefte kedlen til sin egen stoplinje, som er den
             // samme som toem-graensen. En "fyring", der aldrig kom mere end 8 K
@@ -1233,7 +1301,11 @@ final class WoodFire {
             }
             WoodModel.add(context, burn);
             known.add(burn);
-            added++;
+            if (retook) {
+                replaced++;
+            } else {
+                added++;
+            }
             // Buddet kontra det faktiske udfald er det, modellen laerer af.
             Diag.log(context, "optænding;udfald=" + Math.round(burn.minutes)
                     + ";bud=" + Math.round(burn.predicted)
@@ -1248,14 +1320,17 @@ final class WoodFire {
             Diag.log(context, "braende;laert;grund=" + (prediction ? "levende" : "froe")
                     + ";bud=" + Math.round(burn.predicted)
                     + ";min=" + Math.round(burn.minutes)
-                    + ";start=" + burn.at);
+                    + ";start=" + burn.at
+                    + ";fyld=" + TimerStore.woodFillNear(context, burn.at));
         }
-        if (added > 0) {
+        if (added > 0 || replaced > 0) {
             // Et fast sted i loggen at se, om historikken vokser, saa det ikke
-            // skal gaettes ud fra de enkelte linjer.
+            // skal gaettes ud fra de enkelte linjer. "ret" er en fyring, der
+            // blev maalt igen og erstattede den gamle.
             List<WoodModel.Burn> stored = WoodModel.load(context);
-            Diag.log(context, "braende;laert;ny=" + added + ";komplet="
-                    + WoodModel.completeCount(stored) + ";gemt=" + stored.size());
+            Diag.log(context, "braende;laert;ny=" + added + ";ret=" + replaced
+                    + ";komplet=" + WoodModel.completeCount(stored)
+                    + ";gemt=" + stored.size());
         }
         return added;
     }
