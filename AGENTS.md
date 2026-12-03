@@ -17,6 +17,11 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **Brændefyret er altid der; pillefyret kan være slukket.** Brændefyret er
+  selve kedlen og findes altid — der er ingen til/fra for det. Kun pillefyret
+  kan være «ikke aktivt» (giver ingen varme), og der er altid strøm på det.
+  Siger Thomas bare «fyret», skal der spørges, hvilket af de to fyr der menes,
+  før der svares.
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
@@ -166,7 +171,8 @@ så et fast loft ville kaste gode fyringer væk.
 ## 4.99.2 (bygget 3/12)
 
 Fyldmængde-knapperne stod kun fremme, når der var et bud, så man ikke kunne
-fylde, når det passede. Nu står de fremme, så længe brændefyret er slået til,
+fylde, når det passede. Nu står de fremme, så længe estimatet for brændefyret
+er slået til,
 og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afvist
 (`braende;fyld=…;burn_start=0;kl=…`). `woodFillNear` finder fyringen inden for
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
