@@ -13,6 +13,13 @@ To udgaver af samme app:
   `over=` uden `null`, `braende;start;temp=;stigning=;pellet=`, `start=` i
   `optænding;udfald` og gerne `pille;kort;sek=`/`sek=` i `pille;stop`. Indtil
   da skal loggen blive liggende, så de linjer kan læses.
+- **Loggen hentes altid fra GitHub — spørg aldrig om den.** Appen uploader
+  selv til `logs/fyrtimer-log.txt` på gren `main` i `Rahditzz/Fyrtimer` (se
+  `GitHubLog.java`: `PATH = "logs/fyrtimer-log.txt"`, `BRANCH = "main"`, filen
+  overskrives). Start hvert log-tjek med `git fetch origin` og læs filen fra
+  `origin/main`. Bed aldrig om vedhæftning, udklip eller «send loggen» — den
+  ligger der allerede. Er der ingen ny upload, sig det og vent: filen kommer
+  først ved næste upload fra telefonen, og den kan ikke hentes før.
 - **Før hver build: skriv først, hvad der er under test lige nu, og om
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
