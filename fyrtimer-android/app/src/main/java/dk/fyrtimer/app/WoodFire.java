@@ -1326,9 +1326,13 @@ final class WoodFire {
                 boolean better = flat == 0 && (near.flat
                         || Math.abs(near.minutes - burn.minutes)
                         > Math.max(20, 0.15 * near.minutes));
+                // Start og slut paa begge, ellers kan det ikke ses, hvilken
+                // fyring der blev fundet, og hvorfor den blev afvist.
                 Diag.log(context, "laert;nej;grund=dublet;gammel=" + Math.round(near.minutes)
                         + ";ny=" + Math.round(burn.minutes) + ";flad=" + near.flat
-                        + ";erstat=" + (better ? "ja" : "nej"));
+                        + ";erstat=" + (better ? "ja" : "nej")
+                        + ";gammel_start=" + near.at
+                        + ";ny_start=" + start + ";ny_slut=" + times.get(down));
                 if (!better) {
                     continue;
                 }
