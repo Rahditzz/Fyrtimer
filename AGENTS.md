@@ -70,10 +70,20 @@ To udgaver af samme app:
 
 ## Sådan regulerer brændefyret (Vigas)
 
-Brændefyret er en Vigas-forgasningskedel med AK 4000-styring, der holder vandet
-på **70-85 °C**. Den holder selv temperaturen ved at **pausefyre**: er kedlen
-over setpunktet, stopper blæseren, og temperaturen falder; når den er faldet
-nok, starter blæseren igen, og temperaturen rejser sig hurtigt.
+Brændefyret er en Vigas-forgasningskedel med digital styring, og **setpunktet
+står på 70 °C** (set på displayet 3/12). Den holder selv temperaturen ved at
+**pausefyring**: er kedlen over setpunktet, stopper blæseren, og temperaturen
+falder; når den er faldet nok, starter blæseren igen, og temperaturen rejser sig
+hurtigt.
+
+Cirkulationspumpen er en **Grundfos ALPHA2 D** (elektronisk, adaptiv). Den
+skifter selv trin efter modstanden i kredsen, så den kan også lave små bølger i
+temperaturen — men det er blæserens pause og start, der dominerer svinget.
+
+Setpunktet på 70 °C betyder, at toppen på kurven ligger omkring 70-74 °C, uanset
+hvor meget brænde der er i. **Toppen siger derfor intet om fyldmængden** — det
+gør udsvingene i opstartsfasen. Ændres setpunktet, flytter hele kurven sig, og
+tom-grænsen på 60 °C bliver kun 10 K under loftet.
 
 Det betyder for estimatet:
 
