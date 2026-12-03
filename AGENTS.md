@@ -214,6 +214,18 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 4.100 (bygget 3/12)
+
+Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 4.100, så der ikke
+længere er tre led. Næste bliver 4.101.
+
+1. **Fyldknapperne skriver deres eget navn i loggen.** De hedder nu `Fyld Lille`,
+   `Fyld Normal` og `Fyld Fyldt` i `aria-label`, så et tryk står som
+   `tryk Fyld Lille` i stedet for det tvetydige `tryk Lille`, der lige så godt
+   kunne være en anden knap. Mærket skrives fortsat lige efter som
+   `braende;fyld=…;kl=…`. Trykkene har været logget hele tiden - også 3/12
+   08.59.34 og 09.04.43 - men linjen kunne ikke skelnes fra andre knapper.
+
 ## 4.99 (bygget 3/12 - i drift)
 
 Nattens log (2/12 16.54 → 3/12 07.21, 867 min) viste, at 4.98 gjorde sit
