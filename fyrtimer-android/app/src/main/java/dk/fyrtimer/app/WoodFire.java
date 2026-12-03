@@ -375,7 +375,7 @@ final class WoodFire {
             // burn_start endte 3 timer 39 min for sent. Baade laasen og den
             // laerte varighed blev derfor 29 % for kort.
             boolean dipped = previousStart > 0
-                    && dipSince(historyTimes, historyValues, previousStart, threshold + 2);
+                    && dipSince(historyTimes, historyValues, previousStart, threshold, 10);
             if (previousStart > 0 && burnStart > previousStart && !dipped) {
                 burnStart = previousStart;
             }
@@ -820,7 +820,11 @@ final class WoodFire {
                 Diag.log(context, "braende;spring;start="
                         + (Double.isNaN(startTemp) ? "?" : round(startTemp, 1))
                         + ";burn_start=" + burnStart
-                        + ";temp=" + round(boilerTemp, 1));
+                        + ";temp=" + round(boilerTemp, 1)
+                        // Var det et spring, eller en raa krydsning efter et
+                        // fald under tom-graensen? Ellers maa det gaettes.
+                        + ";dip=" + (dipped ? 1 : 0)
+                        + ";fra=" + previousStart);
             }
             if (!Double.isNaN(driftNow)) {
                 out.put("drift", round(driftNow, 1));
@@ -1017,21 +1021,26 @@ final class WoodFire {
     }
 
     /**
-     * Har temperaturen vaeret nede ved tom-graensen efter dette tidspunkt?
-     * Det afgoer, om et spring er en ny optaending eller blot en paafyldning
-     * paa et fyr, der stadig braender.
+     * Har temperaturen ligget under tom-graensen i mindst `minutes` minutter
+     * efter dette tidspunkt? Det afgoer, om et spring er en ny optaending eller
+     * blot en paafyldning paa et fyr, der stadig braender.
+     *
+     * Et almindeligt pumpesving gaar ikke under tom-graensen, men et enkelt
+     * maalepunkt kan godt. Derfor taelles den samlede tid under graensen - ikke
+     * om den har vaeret der et ojeblik - saa et sving ikke bliver en ny fyring.
      */
     private static boolean dipSince(List<Long> times, List<Double> values, long since,
-            double level) {
-        for (int i = times.size() - 1; i >= 0; i--) {
+            double level, long minutes) {
+        double under = 0;
+        for (int i = 1; i < times.size(); i++) {
             if (times.get(i) < since) {
-                return false;
+                continue;
             }
-            if (values.get(i) <= level) {
-                return true;
+            if (values.get(i) <= level && values.get(i - 1) <= level) {
+                under += (times.get(i) - times.get(i - 1)) / 60.0;
             }
         }
-        return false;
+        return under >= minutes;
     }
 
     /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */
