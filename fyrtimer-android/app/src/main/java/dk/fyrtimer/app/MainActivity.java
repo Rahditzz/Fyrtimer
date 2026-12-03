@@ -347,24 +347,30 @@ public class MainActivity extends Activity {
             background(id, () -> {
                 JSONObject out = new JSONObject();
                 try {
-                    long start = TimerStore.woodEstimateJson(MainActivity.this)
-                            .optLong("burn_start", 0L);
+                    JSONObject est = TimerStore.woodEstimateJson(MainActivity.this);
+                    long start = est.optLong("burn_start", 0L);
                     String clean = size == null ? "" : size.trim();
                     if (clean.isEmpty()) {
                         out.put("ok", false);
                         out.put("error", "Ingen fyldmængde valgt.");
                         return out;
                     }
-                    // Er optaendingen ikke fundet endnu, gemmes maerket paa nu:
-                    // fyringen bliver fundet inden for en halv time, og
-                    // woodFillNear finder den inden for halvanden time. Saa kan
-                    // man fylde, naar det passer, uden at vente paa appen.
-                    long anchor = start > 0 ? start : System.currentTimeMillis() / 1000L;
+                    // Kun en levende fyring maa vaere anker. Staar estimatet paa
+                    // "below", er burn_start fra den forrige fyring: 3/12 kl.
+                    // 08.59 blev maerket sat paa fyringen fra i gaar kl. 20.33,
+                    // fordi temperaturen endnu ikke var over 60. Er fyringen
+                    // ikke fundet endnu, gemmes maerket paa nu - woodFillNear
+                    // finder den inden for halvanden time.
+                    long nowSeconds = System.currentTimeMillis() / 1000L;
+                    boolean live = est.optBoolean("ok", false) && start > 0
+                            && nowSeconds - start <= 3 * 3600L;
+                    long anchor = live ? start : nowSeconds;
                     TimerStore.setWoodFill(MainActivity.this, anchor, clean);
                     Diag.log(MainActivity.this, "braende;fyld=" + clean
-                            + ";burn_start=" + start + ";kl=" + anchor);
+                            + ";burn_start=" + start + ";kl=" + anchor
+                            + ";levende=" + (live ? 1 : 0));
                     out.put("ok", true);
-                    out.put("message", start > 0
+                    out.put("message", live
                             ? "Fyldmængde gemt: " + clean
                             : "Fyldmængde gemt — den hører til fyringen, der starter nu.");
                 } catch (JSONException ignored) {
