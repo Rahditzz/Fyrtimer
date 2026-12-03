@@ -222,7 +222,8 @@ fyld-modellen på 5.0-listen nedenfor bliver **5.01**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
-hver build, uanset navnet.
+hver build, uanset navnet. **Efter 5.99 kommer 6.0**, ikke 5.100 - og så
+fortsætter det 6.01, 6.02 … på samme måde.
 
 1. **Fyldknapperne skriver deres eget navn i loggen.** De hedder nu `Fyld Lille`,
    `Fyld Normal` og `Fyld Fyldt` i `aria-label`, så et tryk står som
