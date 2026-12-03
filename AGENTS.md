@@ -17,6 +17,12 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **«Slet sidste fyring» bruges kun, når jeg siger det.** Thomas har aldrig brugt
+  den. Den sletter den nyeste målte optænding og mærker den som ignoreret, så
+  den ikke bliver lært igen fra historikken. Den er kun rigtig, når en målt
+  fyring er beviseligt forkert (et bål i haven, eller en fyring målt til 30 min
+  der varede 6 timer) — aldrig for at rette et fyldmærke eller et skævt bud.
+  Sig altid til først, og skriv hvilken fyring (`start=`) der ryger.
 - **Det må ikke være nemt at lave en menneskelig fejl.** Enhver handling, der
   ændrer noget, skal kunne ses bagefter (vis den valgte tilstand, ikke kun en
   kvittering der forsvinder), og en fejl skal kunne fortrydes uden at gætte.
