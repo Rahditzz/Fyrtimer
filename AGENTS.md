@@ -218,7 +218,11 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.1**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.01**.
+
+**Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
+punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
+hver build, uanset navnet.
 
 1. **Fyldknapperne skriver deres eget navn i loggen.** De hedder nu `Fyld Lille`,
    `Fyld Normal` og `Fyld Fyldt` i `aria-label`, så et tryk står som
@@ -283,7 +287,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.1)
+## 5.0-listen (besluttet 3/12 - bliver 5.01)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
