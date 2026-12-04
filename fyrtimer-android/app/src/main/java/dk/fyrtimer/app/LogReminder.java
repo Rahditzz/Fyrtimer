@@ -18,6 +18,15 @@ import java.util.List;
  *
  * Kaldes fra baggrundstjekket efter maalingen, saa den hverken forsinker eller
  * kan stoppe et tjek.
+ *
+ * Siden 5.07 kan filen undvaere et "id": noeglen laves saa af fyringens
+ * slutning, og filen gaelder derfor én gang pr. fyring og kan ligge permanent
+ * i repoet. Staar der stadig et id i filen, vinder det, saa en gammel fil
+ * opfoerer sig som foer.
+ *
+ * Filen kan desuden have en "stille"-regel: naar appen ikke har maalt i flere
+ * timer, er der noget galt (StokerCloud svarer ikke, eller nettet er væk), og
+ * saa skal der lyde en besked i stedet for tavshed.
  */
 final class LogReminder {
 
@@ -27,6 +36,8 @@ final class LogReminder {
     private static final long MAX_AGE = 72 * 3600L;
     /** Fejl skrives hoejst hver sjette time, saa loggen ikke fyldes med dem. */
     private static final long ERROR_EVERY = 6 * 3600L;
+    /** Kortere huller end dette er et almindeligt hvil, ikke tavshed. */
+    private static final long MIN_QUIET = 30;
 
     private LogReminder() {
     }
@@ -37,48 +48,9 @@ final class LogReminder {
             if (file == null) {
                 return;
             }
-            String id = file.optString("id", "").trim();
-            if (id.isEmpty()) {
-                return;
-            }
-            String when = file.optString("naar", "at").trim();
-            // En kvittering for at filen blev laest. Uden den kan "der kom ingen
-            // besked" og "filen blev aldrig hentet" ikke ses fra hinanden.
-            if (!id.equals(TimerStore.reminderSeen(context))) {
-                TimerStore.setReminderSeen(context, id);
-                Diag.log(context, "paamindelse;laest;id=" + id + ";naar=" + when
-                        + ";efter=" + file.optLong("efter", 0L)
-                        + ";minutter=" + file.optLong("minutter", 10));
-            }
-            if (id.equals(TimerStore.reminderShown(context))) {
-                return;
-            }
             long now = System.currentTimeMillis() / 1000L;
-            long at;
-            if ("udfald".equals(when)) {
-                long end = lastBurnEnd(context);
-                // Kun en fyring, der sluttede efter det tidspunkt, filen naevner -
-                // ellers ville en gammel fyring udloese beskeden med det samme.
-                if (end <= file.optLong("efter", 0L) || now - end > MAX_AGE) {
-                    return;
-                }
-                at = end + Math.max(0L, file.optLong("minutter", 10)) * 60L;
-            } else {
-                at = file.optLong("at", 0L);
-            }
-            if (at <= 0 || now < at) {
-                return;
-            }
-            // "send": true betyder, at appen selv sender loggen - saa der ikke
-            // skal trykkes om natten. Fejler den, vises beskeden som foer.
-            if (file.optBoolean("send", false) && autoSend(context, id)) {
-                return;
-            }
-            Notify.showLogReminder(context, "Send log",
-                    file.optString("tekst",
-                            "Fyringen er ude - send log, naar du har et oejeblik."));
-            TimerStore.setReminderShown(context, id);
-            Diag.log(context, "paamindelse;vist;id=" + id + ";naar=" + when + ";at=" + at);
+            checkBurnEnd(context, file, now);
+            checkQuiet(context, file, now);
         } catch (Exception exc) {
             long now = System.currentTimeMillis() / 1000L;
             if (now - TimerStore.reminderErrorAt(context) >= ERROR_EVERY) {
@@ -89,10 +61,107 @@ final class LogReminder {
     }
 
     /**
+     * Reglen for fyringens udfald - eller for et fast klokkeslaet.
+     *
+     * Id'et i filen er valgfrit: uden det laves noeglen af fyringens slutning,
+     * saa hver fyring faar sin egen engangsnoegle, og filen aldrig skal lades
+     * igen.
+     */
+    private static void checkBurnEnd(Context context, JSONObject file, long now) {
+        String when = file.optString("naar", "at").trim();
+        if (!"udfald".equals(when) && !"at".equals(when)) {
+            return;
+        }
+        String id = file.optString("id", "").trim();
+        long at;
+        if ("udfald".equals(when)) {
+            long end = lastBurnEnd(context);
+            // Kun en fyring, der sluttede efter det tidspunkt, filen naevner -
+            // ellers ville en gammel fyring udloese beskeden med det samme.
+            if (end <= file.optLong("efter", 0L) || now - end > MAX_AGE) {
+                return;
+            }
+            if (id.isEmpty()) {
+                id = "udfald-" + end;
+            }
+            long minutes = Math.max(0L, file.optLong("minutter", 10));
+            at = end + minutes * 60L;
+        } else {
+            at = file.optLong("at", 0L);
+            if (id.isEmpty() && at > 0) {
+                id = "at-" + at;
+            }
+        }
+        if (id.isEmpty() || at <= 0) {
+            return;
+        }
+        // En kvittering for at filen blev laest. Uden den kan "der kom ingen
+        // besked" og "filen blev aldrig hentet" ikke ses fra hinanden.
+        if (!id.equals(TimerStore.reminderSeen(context))) {
+            TimerStore.setReminderSeen(context, id);
+            Diag.log(context, "paamindelse;laest;id=" + id + ";naar=" + when
+                    + ";efter=" + file.optLong("efter", 0L)
+                    + ";minutter=" + file.optLong("minutter", 10));
+        }
+        if (id.equals(TimerStore.reminderShown(context)) || now < at) {
+            return;
+        }
+        // "send": true betyder, at appen selv sender loggen - saa der ikke
+        // skal trykkes om natten. Fejler den, vises beskeden som foer.
+        if (file.optBoolean("send", false)
+                && autoSend(context, id, false,
+                "Loggen blev sendt automatisk efter fyringen.")) {
+            return;
+        }
+        Notify.showLogReminder(context, "Send log",
+                file.optString("tekst",
+                        "Fyringen er ude - send log, naar du har et oejeblik."));
+        TimerStore.setReminderShown(context, id);
+        Diag.log(context, "paamindelse;vist;id=" + id + ";naar=" + when + ";at=" + at);
+    }
+
+    /**
+     * Naar der ikke er maalt i flere timer. Det er den eneste maade, tavshed
+     * kan ses paa: en fyring, der aldrig bliver maalt, giver ingen paamindelse,
+     * og saa ligner det bare en stille nat.
+     */
+    private static void checkQuiet(Context context, JSONObject file, long now) {
+        JSONObject quiet = file.optJSONObject("stille");
+        if (quiet == null) {
+            return;
+        }
+        long minutes = Math.max(MIN_QUIET, quiet.optLong("minutter", 180L));
+        long updated = lastMeasure(context);
+        if (updated <= 0) {
+            return;
+        }
+        long at = updated + minutes * 60L;
+        if (now < at) {
+            return;
+        }
+        // Noeglen er den sidste maaling: et nyt hul faar et nyt id, og det
+        // samme hul giver kun én besked.
+        String id = "stille-" + updated;
+        if (id.equals(TimerStore.reminderWarnShown(context))) {
+            return;
+        }
+        if (quiet.optBoolean("send", false)
+                && autoSend(context, id, true,
+                "Der har ikke vaeret maalt i " + (minutes / 60) + " timer.")) {
+            return;
+        }
+        Notify.showLogReminder(context, "Ingen maalinger",
+                quiet.optString("tekst",
+                        "Appen har ikke maalt i flere timer - tjek nettet eller StokerCloud."));
+        TimerStore.setReminderWarnShown(context, id);
+        Diag.log(context, "paamindelse;stille;id=" + id + ";minutter=" + minutes);
+    }
+
+    /**
      * Sender loggen med det samme. Findes der ikke noget token, eller svarer
      * GitHub nej, falder vi tilbage til beskeden, saa loggen ikke bare mangler.
      */
-    private static boolean autoSend(Context context, String id) {
+    private static boolean autoSend(Context context, String id, boolean warn, String note) {
         String token = TimerStore.githubToken(context);
         if (token.isEmpty()) {
             Diag.log(context, "paamindelse;sendt;nej;grund=token");
@@ -101,9 +170,12 @@ final class LogReminder {
         try {
             JSONObject out = GitHubLog.send(context, token, BuildConfig.APP_VERSION);
             TimerStore.setLogSent(context, out.optLong("at"), out.optInt("lines"));
-            TimerStore.setReminderShown(context, id);
-            Notify.showLogReminder(context, "Log sendt",
-                    "Loggen blev sendt automatisk efter fyringen.");
+            if (warn) {
+                TimerStore.setReminderWarnShown(context, id);
+            } else {
+                TimerStore.setReminderShown(context, id);
+            }
+            Notify.showLogReminder(context, "Log sendt", note);
             Diag.log(context, "paamindelse;sendt;id=" + id
                     + ";linjer=" + out.optInt("lines"));
             return true;
@@ -126,6 +198,12 @@ final class LogReminder {
             end = burn.at + Math.round(burn.minutes * 60);
         }
         return end;
+    }
+
+    /** Hvornaar appen sidst skrev et bud - altsaa sidste livstegn fra data. */
+    private static long lastMeasure(Context context) {
+        JSONObject estimate = TimerStore.woodEstimateJson(context);
+        return estimate == null ? 0L : estimate.optLong("updated", 0L);
     }
 
     private static JSONObject fetch() throws Exception {

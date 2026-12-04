@@ -4,5 +4,10 @@
   "efter": 1796380000,
   "minutter": 15,
   "send": true,
-  "tekst": "Fyringen er ude - loggen sendes automatisk."
+  "tekst": "Fyringen er ude - loggen sendes automatisk.",
+  "stille": {
+    "minutter": 180,
+    "send": true,
+    "tekst": "Appen har ikke maalt i 3 timer - tjek nettet eller StokerCloud."
+  }
 }

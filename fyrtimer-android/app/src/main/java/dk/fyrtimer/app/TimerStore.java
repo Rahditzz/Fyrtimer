@@ -963,6 +963,33 @@ final class TimerStore {
         saveNow(prefs(context).edit().putString("log_reminder_seen", id == null ? "" : id));
     }
 
+    /**
+     * Id paa den seneste tavshedsbesked - altsaa at der ikke er maalt i flere
+     * timer. Den har sin egen plads, saa den ikke overskriver paamindelsen om
+     * fyringens udfald.
+     */
+    static String reminderWarnShown(Context context) {
+        return prefs(context).getString("log_reminder_warn", "");
+    }
+
+    static void setReminderWarnShown(Context context, String id) {
+        saveNow(prefs(context).edit().putString("log_reminder_warn", id == null ? "" : id));
+    }
+
+    /**
+     * Den version, der sidst blev skrevet i loggen ved opstart. Den goer, at
+     * spoergsmaalet "kom den nye version paa telefonen?" kan besvares ud fra
+     * loggen i stedet for at gaettes.
+     */
+    static String loggedVersion(Context context) {
+        return prefs(context).getString("app_version_logged", "");
+    }
+
+    static void setLoggedVersion(Context context, String version) {
+        saveNow(prefs(context).edit().putString("app_version_logged",
+                version == null ? "" : version));
+    }
+
     /** Hvornaar der sidst blev skrevet en fejl om paamindelsen - 0 hvis aldrig. */
     static long reminderErrorAt(Context context) {
         return prefs(context).getLong("log_reminder_error_at", 0L);

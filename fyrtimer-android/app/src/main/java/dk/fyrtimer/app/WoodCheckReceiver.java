@@ -71,6 +71,9 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                 // Paamindelsen ligger efter maalingen og i sin egen try/catch,
                 // saa den hverken forsinker eller kan stoppe et tjek.
                 try {
+                    // Det foerste tjek efter en ny version skriver versionen i
+                    // loggen, saa et hvilket som helst tjek viser, hvad der koerer.
+                    Diag.logVersionOnce(appContext);
                     LogReminder.check(appContext);
                 } catch (Exception ignored) {
                     // Et tjek er vigtigere end en paamindelse.

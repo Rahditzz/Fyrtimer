@@ -222,6 +222,21 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.07 (bygget 4/12)
+
+- **Paamindelsesfilen kan undvaere `id`.** Uden id laves noeglen af fyringens
+  slutning (`udfald-<tid>`), saa filen gaelder én gang pr. fyring og kan ligge
+  permanent i repoet. Staar der et id i filen, vinder det.
+- **`stille`-regel:** `{"stille":{"minutter":180,"send":true}}` giver en besked,
+  naar appen ikke har maalt i tre timer. Det er den eneste maade, tavshed kan
+  ses paa - ellers ligner en doed forbindelse en stille nat.
+- **Versionslinje:** det foerste tjek efter en ny version skriver
+  `app;version=5.07;kode=147;burns=…;fyld=…`, saa "kom den nye version paa
+  telefonen?" kan laeses i loggen.
+- Udsat til 5.08, fordi de roerer maalingen: anker ved optaendingen i stedet
+  for ved 60 grader, frysning af det viste bud inde i baandet, klippet baand
+  med aeldre gennemsnit den foerste time, og fyldmodellen.
+
 ## 5.06 (bygget 4/12)
 
 Fyringen går typisk ud om natten, og der bliver ikke sendt en log kl. 05.55 af

@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -232,5 +233,34 @@ final class Diag {
         File old = oldFile(context);
         return (file.exists() ? file.length() : 0L)
                 + (old.exists() ? old.length() : 0L);
+    }
+
+    /**
+     * Skriver versionen én gang pr. installation - og hvor mange fyringer og
+     * fyldmaerkede maalinger appen har at regne med.
+     *
+     * Uden den kan et enkelt tjek i loggen ikke vise, om den nye version
+     * faktisk kom paa telefonen, og saa maa man gætte ud fra en manuel
+     * afsendelse.
+     */
+    static void logVersionOnce(Context context) {
+        try {
+            if (BuildConfig.APP_VERSION.equals(TimerStore.loggedVersion(context))) {
+                return;
+            }
+            TimerStore.setLoggedVersion(context, BuildConfig.APP_VERSION);
+            List<WoodModel.Burn> burns = WoodModel.load(context);
+            int fill = 0;
+            for (WoodModel.Burn burn : burns) {
+                if (!Double.isNaN(burn.fill)) {
+                    fill++;
+                }
+            }
+            log(context, "app;version=" + BuildConfig.APP_VERSION
+                    + ";kode=" + BuildConfig.VERSION_CODE
+                    + ";burns=" + burns.size() + ";fyld=" + fill);
+        } catch (Exception ignored) {
+            // En versionslinje maa ikke kunne stoppe et tjek.
+        }
     }
 }
