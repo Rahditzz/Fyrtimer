@@ -68,6 +68,13 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                 Diag.log(appContext, "baggrund;fejl=" + exc);
             } finally {
                 WoodFire.reschedule(appContext);
+                // Paamindelsen ligger efter maalingen og i sin egen try/catch,
+                // saa den hverken forsinker eller kan stoppe et tjek.
+                try {
+                    LogReminder.check(appContext);
+                } catch (Exception ignored) {
+                    // Et tjek er vigtigere end en paamindelse.
+                }
                 pending.finish();
             }
         }, "fyrtimer-wood").start();

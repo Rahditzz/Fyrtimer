@@ -941,6 +941,28 @@ final class TimerStore {
         saveNow(prefs(context).edit().putString("wood_fill", text.toString()));
     }
 
+    /**
+     * Id paa den seneste paamindelse om at sende en log, appen har vist. Et nyt
+     * id i logs/paamindelse.json giver en ny besked - det samme id vises kun
+     * én gang.
+     */
+    static String reminderShown(Context context) {
+        return prefs(context).getString("log_reminder_shown", "");
+    }
+
+    static void setReminderShown(Context context, String id) {
+        saveNow(prefs(context).edit().putString("log_reminder_shown", id == null ? "" : id));
+    }
+
+    /** Hvornaar der sidst blev skrevet en fejl om paamindelsen - 0 hvis aldrig. */
+    static long reminderErrorAt(Context context) {
+        return prefs(context).getLong("log_reminder_error_at", 0L);
+    }
+
+    static void setReminderErrorAt(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("log_reminder_error_at", at));
+    }
+
     /** Fyldmaengden praecist for denne start - eller tom. */
     static String woodFillAt(Context context, long start) {
         String raw = prefs(context).getString("wood_fill", "");

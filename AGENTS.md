@@ -214,6 +214,33 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.04 (bygget 4/12)
+
+Appen kan minde om at sende en log. Hvornaar står ikke i appen, men i
+`logs/paamindelse.json` i repoet:
+
+    {"id": "log-4-12-udfald", "naar": "udfald", "minutter": 15, "tekst": "..."}
+
+- `naar: "udfald"` minder X minutter efter, at appen selv har målt en fyring
+  færdig — den seneste fyring i `WoodModel`, altså dét tidspunkt hvor et udfald
+  faktisk findes. Ikke et fast klokkeslæt, som kan ramme forkert, hvis fyringen
+  brænder længere end ventet.
+- Uden `naar` kan et fast tidspunkt bruges: `"at": <unix-tid>`.
+- `efter` (unix-tid) springer fyringer over, der sluttede før dette tidspunkt.
+  Det bruges, så en fyring fra tidligere på dagen ikke udløser beskeden med det
+  samme, når filen lægges ind.
+- `id` er engangs. Samme id vises kun én gang; vil jeg minde igen, skriver jeg et
+  nyt id i filen.
+
+Filen hentes i `WoodCheckReceiver` **efter** målingen, i sin egen try/catch, så
+en manglende fil eller et netværkshick ikke kan påvirke et tjek. Den hentes fra
+`raw.githubusercontent.com` med 5 s timeout, og GitHub cacher den i op til 5 min
+— beskeden kan derfor komme op til ~10 min efter tidspunktet.
+
+Ingen ændring i `WoodFire`, `WoodModel`, fyld-mærkerne, `burn_avg` eller
+dæmpningen fra 5.02. Kun to nye indstillingsnøgler: `log_reminder_shown` og
+`log_reminder_error_at`.
+
 ## 5.03 (bygget 4/12)
 
 Loggen druknede i gentagelser: **398 af 1272 linjer** den 4/12 var den samme
@@ -273,7 +300,7 @@ modellen, læringen og buddet er urørt, mens fyringen 3/12 testes.
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.04**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.05**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
@@ -343,7 +370,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.04 og senere)
+## 5.0-listen (besluttet 3/12 - bliver 5.05 og senere)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
