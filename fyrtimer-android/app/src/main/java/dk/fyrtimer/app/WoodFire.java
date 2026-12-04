@@ -357,7 +357,7 @@ final class WoodFire {
             // længe, og så blev både starttemperaturen og stigningen målt
             // midt i optændingen (1/12: ankeret lå ~17 min for sent, og et
             // spring på 53 K blev målt til 40).
-            long jumpAt = jumpStart(historyTimes, historyValues);
+            long jumpAt = jumpStart(historyTimes, historyValues, threshold);
             long candidate = jumpAt > 0 ? jumpAt : lastUp;
             if (candidate <= 0) {
                 candidate = fillAt;
@@ -407,6 +407,11 @@ final class WoodFire {
                         && rawUp - candidate <= 120 * 60L
                         ? candidate : Math.max(candidate, rawUp);
                 burnStart = next > previousStart ? next : previousStart;
+                // Ankeret er det, hele maalingen hviler paa. Derfor skrives alle
+                // tre tidspunkter: hvor stigningen begyndte, hvor graensen blev
+                // krydset, og hvad der blev valgt.
+                Diag.log(context, "braende;anker;stigning=" + candidate
+                        + ";krydsning=" + rawUp + ";valgt=" + burnStart);
             }
             boolean newBurn = false;
             if (burnStart > 0 && burnStart != previousStart) {
@@ -487,14 +492,17 @@ final class WoodFire {
                 // regel som ved optaendingen. 2/12 blev et spring kl. 19.09
                 // laest som paafyldning, selv om der ikke var fyldt paa siden
                 // 17.09, og det forlaengede laasen med 121 min.
-                // 4/12 blev optaendingen selv laest som paafyldning (et spring
-                // paa 10,2 K kl. 14.12), fordi reglen ikke skelnede mellem at
-                // varme op og at fylde paa. En rigtig paafyldning kommer efter
-                // halvanden time paa et fyr, der var begyndt at falde.
+                // 4/12 blev optaendingen selv laest som paafyldning: et spring
+                // paa 10,2 K kl. 14.12, tretten minutter inde. Det, der afgoer
+                // sagen, er tiden - en paafyldning kommer paa et fyr, der har
+                // braendt i halvanden time. Graensen paa 8 K roeres ikke: efter
+                // én falsk maaling ved vi ikke, hvor lille et rigtigt spring kan
+                // vaere paa et varmt fyr, og et for hoejt krav ville kaste
+                // rigtige paafyldninger væk.
                 boolean refilled = settled && fillAt > 0 && fillAt > fillSeen
                         && fillAt > burnStart + 90 * 60L
                         && now - fillAt >= 20 * 60L
-                        && !Double.isNaN(fillRise) && fillRise >= 10;
+                        && !Double.isNaN(fillRise) && fillRise >= 8;
                 refilledNow = refilled;
                 if (!settled) {
                     // Den foerste time efter optaendingen er toppen ikke sat
@@ -503,14 +511,15 @@ final class WoodFire {
                     // paa en time, fordi laengden blev regnet forfra ved hvert
                     // tjek. Naar der er maalt i tyve minutter, laegges den fast.
                     double fresh = (now - burnStart) / 60.0 + burnMinutes;
-                    if (sameBurn && !Double.isNaN(wasTotal) && wasTotal > 0) {
-                        if ((now - burnStart) / 60.0 >= 20) {
-                            fresh = wasTotal;
-                        } else {
-                            double limit = Math.max(20, 0.15 * wasTotal);
-                            fresh = Math.max(wasTotal - limit,
-                                    Math.min(wasTotal + limit, fresh));
-                        }
+                    if (sameBurn && !Double.isNaN(wasTotal) && wasTotal > 0
+                            && (now - burnStart) / 60.0 >= 10) {
+                        // Det foerste bud, der bygger paa fyringen selv, bliver
+                        // staaende - det er det samme tal, resten af fyringen
+                        // tæller ned fra. Foer blev laengden regnet forfra,
+                        // indtil der var gaaet 45 minutter, og 4/12 gik buddet
+                        // derfor fra 775 til 650 minutter paa en time. Der
+                        // gaettes ikke paa en procentgraense.
+                        fresh = wasTotal;
                     }
                     total = fresh;
                 } else if (refilled) {
@@ -1033,7 +1042,7 @@ final class WoodFire {
      * Der ledes efter en stigning på mindst RISE_LIMIT grader pr. minut over
      * fem minutter, og ankeret lægges, hvor stigningen begyndte.
      */
-    private static long jumpStart(List<Long> times, List<Double> values) {
+    private static long jumpStart(List<Long> times, List<Double> values, double threshold) {
         if (values.size() < 4) {
             return 0L;
         }
@@ -1077,6 +1086,12 @@ final class WoodFire {
         // det koldeste punkt op til halvanden time foer stigningen.
         int cold = begin;
         for (int i = begin; i >= 1 && times.get(begin) - times.get(i) <= 90 * 60L; i--) {
+            // Kun saa laenge kedlen var kold. Er den stadig varm, er der fyldt
+            // paa et fyr, der braender - og saa maa ankeret ikke flyttes
+            // laengere tilbage, for der var ingen optaending at finde.
+            if (values.get(i) >= threshold - 10) {
+                break;
+            }
             if (values.get(i) < values.get(cold)) {
                 cold = i;
             }

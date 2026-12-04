@@ -222,7 +222,22 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
-## 5.10 (bygget 4/12)
+## 5.11 (bygget 4/12)
+
+5.10 blev bygget paa tre tal, der var gaettet, ikke maalt. De er rettet her,
+foer nogen version blev installeret:
+
+- **Ankerets tilbageloeb kraever et koldt fyr** (`threshold - 10`), saa det
+  ikke gaar tilbage gennem en paafyldning paa et fyr, der braender.
+- **Det foerste bud laases**, naar det bygger paa fyringen selv (10 minutter
+  inde). 5.10 havde en procentgraense paa 15 %, som ikke var maalt.
+- **Paafyldning kraever 90 minutter**, men temperaturen er tilbage paa 8 K.
+  5.10 haevede den til 10 K efter én falsk maaling - og 10,2 K var netop den
+  falske, saa en rigtig paafyldning paa et varmt fyr kunne blive kastet væk.
+- **`braende;anker` skrives** med stigning, krydsning og valgt tidspunkt, saa
+  ankeret kan efterproeves mod den virkelige optaending.
+
+## 5.10 (bygget 4/12 - aldrig installeret)
 
 - **Ankeret ligger ved optaendingen.** Der vaelges nu den tidlige af
   stigningen og krydsningen (hoejst 2 timer fra hinanden), og ankeret gaaes
