@@ -20,6 +20,14 @@ To udgaver af samme app:
   `origin/main`. Bed aldrig om vedhæftning, udklip eller «send loggen» — den
   ligger der allerede. Er der ingen ny upload, sig det og vent: filen kommer
   først ved næste upload fra telefonen, og den kan ikke hentes før.
+- **Paamindelsesfilen skal altid være ladt igen.** `logs/paamindelse.json` er
+  engangs: et `id` vises kun én gang, og derefter gør filen ingenting. Efter
+  hver afsendelse, hver test og hver fejlretning skal der stå et **nyt, ubrugt**
+  `id` med `"naar": "udfald"`, `"send": true` og et `efter` fra samme dag —
+  ellers kommer der ingen log ved næste fyring. Tjek det ved hvert log-tjek,
+  sammen med loggen: står id'et allerede i en `paamindelse;vist` eller
+  `paamindelse;sendt`-linje, er filen brugt op og skal lades igen med det
+  samme. Sig det højt, når den lades, og hvad det nye id er.
 - **Før hver build: skriv først, hvad der er under test lige nu, og om
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
