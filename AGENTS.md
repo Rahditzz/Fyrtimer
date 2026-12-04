@@ -214,6 +214,23 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.05 (bygget 4/12)
+
+Tre huller i påmindelsen fra 5.04 er lukket:
+
+1. **Kvittering for læsning.** Når appen henter et nyt id, skriver den
+   `paamindelse;laest;id=;naar=;efter=;minutter=` én gang. Før kunne «der kom
+   ingen besked» og «filen blev aldrig hentet» ikke ses fra hinanden i loggen.
+2. **Vinduet er 72 timer** i stedet for 18. En telefon, der er offline et døgn
+   efter udfaldet, får stadig beskeden — den kommer bare bagefter.
+3. **Eget notifikations-id** (`REMINDER_ID = 4724`). Før delte påmindelsen id med
+   «brændet er snart brugt», så den ene erstattede den anden i skuffen.
+
+Forsinkelsen kan stadig ikke give en forkert besked: alt er absolutte
+tidspunkter, og et mislykket hent forsøges igen ved næste tjek (5–10 min). Der
+går op til ~15 min fra filen lægges ind, til beskeden vises — op til 5 min
+CDN-cache på `raw.githubusercontent.com` plus op til 10 min mellem tjekkene.
+
 ## 5.04 (bygget 4/12)
 
 Appen kan minde om at sende en log. Hvornaar står ikke i appen, men i
@@ -300,7 +317,7 @@ modellen, læringen og buddet er urørt, mens fyringen 3/12 testes.
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.05**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.06**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
@@ -370,7 +387,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.05 og senere)
+## 5.0-listen (besluttet 3/12 - bliver 5.06 og senere)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud

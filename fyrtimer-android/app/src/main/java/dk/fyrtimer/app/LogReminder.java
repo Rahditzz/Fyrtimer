@@ -24,7 +24,7 @@ final class LogReminder {
     private static final String ADDRESS =
             "https://raw.githubusercontent.com/Rahditzz/Fyrtimer/main/logs/paamindelse.json";
     /** En paamindelse maa ikke bygge paa en fyring, der sluttede for dage siden. */
-    private static final long MAX_AGE = 18 * 3600L;
+    private static final long MAX_AGE = 72 * 3600L;
     /** Fejl skrives hoejst hver sjette time, saa loggen ikke fyldes med dem. */
     private static final long ERROR_EVERY = 6 * 3600L;
 
@@ -38,11 +38,22 @@ final class LogReminder {
                 return;
             }
             String id = file.optString("id", "").trim();
-            if (id.isEmpty() || id.equals(TimerStore.reminderShown(context))) {
+            if (id.isEmpty()) {
+                return;
+            }
+            String when = file.optString("naar", "at").trim();
+            // En kvittering for at filen blev laest. Uden den kan "der kom ingen
+            // besked" og "filen blev aldrig hentet" ikke ses fra hinanden.
+            if (!id.equals(TimerStore.reminderSeen(context))) {
+                TimerStore.setReminderSeen(context, id);
+                Diag.log(context, "paamindelse;laest;id=" + id + ";naar=" + when
+                        + ";efter=" + file.optLong("efter", 0L)
+                        + ";minutter=" + file.optLong("minutter", 10));
+            }
+            if (id.equals(TimerStore.reminderShown(context))) {
                 return;
             }
             long now = System.currentTimeMillis() / 1000L;
-            String when = file.optString("naar", "at").trim();
             long at;
             if ("udfald".equals(when)) {
                 long end = lastBurnEnd(context);
@@ -58,7 +69,7 @@ final class LogReminder {
             if (at <= 0 || now < at) {
                 return;
             }
-            Notify.showWood(context, "Send log",
+            Notify.showLogReminder(context, "Send log",
                     file.optString("tekst",
                             "Fyringen er ude - send log, naar du har et oejeblik."));
             TimerStore.setReminderShown(context, id);

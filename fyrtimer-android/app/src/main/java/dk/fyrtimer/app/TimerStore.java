@@ -954,6 +954,15 @@ final class TimerStore {
         saveNow(prefs(context).edit().putString("log_reminder_shown", id == null ? "" : id));
     }
 
+    /** Id paa den seneste paamindelse, appen har hentet - uanset om den blev vist. */
+    static String reminderSeen(Context context) {
+        return prefs(context).getString("log_reminder_seen", "");
+    }
+
+    static void setReminderSeen(Context context, String id) {
+        saveNow(prefs(context).edit().putString("log_reminder_seen", id == null ? "" : id));
+    }
+
     /** Hvornaar der sidst blev skrevet en fejl om paamindelsen - 0 hvis aldrig. */
     static long reminderErrorAt(Context context) {
         return prefs(context).getLong("log_reminder_error_at", 0L);

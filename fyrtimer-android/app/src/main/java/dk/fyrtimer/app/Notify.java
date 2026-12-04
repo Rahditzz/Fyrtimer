@@ -35,6 +35,8 @@ final class Notify {
     static final int SNOOZE_ID = 4721;
     static final int WOOD_ID = 4722;
     static final int QUIET_ID = 4723;
+    /** Eget id til paamindelsen om at sende en log. */
+    static final int REMINDER_ID = 4724;
 
     private Notify() {
     }
@@ -243,6 +245,14 @@ final class Notify {
     /** Besked 30 minutter før brændet efter beregningen er brugt. */
     static void showWood(Context context, String title, String text) {
         post(context, WOOD_CHANNEL, title, text, WOOD_ID);
+    }
+
+    /**
+     * Paamindelse om at sende en log. Eget id, saa den ikke erstatter beskeden
+     * om at braendet er ved at vaere brugt.
+     */
+    static void showLogReminder(Context context, String title, String text) {
+        post(context, WOOD_CHANNEL, title, text, REMINDER_ID);
     }
 
     private static void post(Context context, String channel, String title, String text, int id) {
