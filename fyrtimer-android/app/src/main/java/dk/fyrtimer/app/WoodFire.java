@@ -1342,19 +1342,26 @@ final class WoodFire {
             // varighed, der er målt helt anderledes, er den rigtige.
             WoodModel.Burn near = WoodModel.findNear(known, start, times.get(down));
             if (near != null) {
+                // To maalinger af samme fyring skal ligge taet for at vaere
+                // den samme: 18/11 blev 854 min afvist som dublet af 754 min,
+                // selv om forskellen var 100 min. Graensen er derfor 5 % + 15
+                // min i stedet for 15 % + 20 min.
                 boolean better = flat == 0 && (near.flat
                         || Math.abs(near.minutes - burn.minutes)
-                        > Math.max(20, 0.15 * near.minutes));
-                // Start og slut paa begge, ellers kan det ikke ses, hvilken
-                // fyring der blev fundet, og hvorfor den blev afvist.
-                Diag.log(context, "laert;nej;grund=dublet;gammel=" + Math.round(near.minutes)
-                        + ";ny=" + Math.round(burn.minutes) + ";flad=" + near.flat
-                        + ";erstat=" + (better ? "ja" : "nej")
-                        + ";gammel_start=" + near.at
-                        + ";ny_start=" + start + ";ny_slut=" + times.get(down));
+                        > Math.max(15, 0.05 * near.minutes));
+                // En fyring bliver maalt igen ved hvert tjek, saa laenge den
+                // staar i historikken. Foer skrev hvert tjek en linje - 398 af
+                // de 1272 linjer i loggen 4/12 var denne ene. Nu skrives der
+                // kun, naar maalingen faktisk erstatter den gamle.
                 if (!better) {
                     continue;
                 }
+                // Start og slut paa begge, saa det kan ses, hvilken fyring der
+                // blev erstattet.
+                Diag.log(context, "laert;ret;gammel=" + Math.round(near.minutes)
+                        + ";ny=" + Math.round(burn.minutes) + ";flad=" + near.flat
+                        + ";gammel_start=" + near.at
+                        + ";ny_start=" + start + ";ny_slut=" + times.get(down));
                 WoodModel.remove(context, near);
                 known.remove(near);
                 retook = true;

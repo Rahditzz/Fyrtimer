@@ -214,6 +214,26 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.03 (bygget 4/12)
+
+Loggen druknede i gentagelser: **398 af 1272 linjer** den 4/12 var den samme
+`laert;nej;grund=dublet`. En fyring bliver målt igen ved hvert tjek, så længe
+den står i historikken, og hvert tjek skrev en linje — også når den nye måling
+var præcis den samme som den gemte.
+
+Linjen skrives nu kun, når målingen **faktisk erstatter** den gamle, og hedder
+`laert;ret;gammel=;ny=;flad=;gammel_start=;ny_start=;ny_slut=`. Afviste
+gentagelser står ikke længere i loggen.
+
+Grænsen for, hvornår en ny måling er bedre end den gemte, er samtidig strammet
+fra 15 % + 20 min til **5 % + 15 min**. 18/11 blev 854 min afvist som dublet af
+754 min, fordi forskellen på 100 min lå under 0,15 × 754 = 113 — den længere
+måling blev aldrig gemt. To målinger skal nu ligge inden for 5 % for at tælles
+som den samme.
+
+Ingen ændring i `WoodModel`, `burn_avg`, dæmpningen fra 5.02 eller i hvordan
+optænding og udfald findes — fyringens længde måles stadig på samme måde.
+
 ## 5.02 (bygget 3/12)
 
 Buddet gik op og ned. På samme fyring 3/12 svingede det viste tal mellem 232 og
@@ -253,7 +273,7 @@ modellen, læringen og buddet er urørt, mens fyringen 3/12 testes.
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.03**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.04**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
@@ -323,7 +343,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.03)
+## 5.0-listen (besluttet 3/12 - bliver 5.04 og senere)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
@@ -340,7 +360,11 @@ Første gang to trin er målt i samme døgn, med samme fyr og samme setpunkt:
 
 - **Morgen, `lille`:** 09.28.36 → 14.35.06 = **307 min**, `amp` **2,5**.
 - **Eftermiddag, `fyldt`:** start 15.07.44, `amp` **4,0** (top 29 min efter
-  start). Varigheden kendes ikke endnu.
+  start). Udfald 4/12 kl. 07.43 = **966 min** — buddet sagde 601 min, altså
+  61 % for lavt.
+- **Aften, `fyldt` (anden måling):** tændt 4/12 kl. 13.09.39, mærket sat samme
+  minut (`kl=1796386179`, ikke gårsdagens `burn_start`). `amp` og udfald
+  kendes ikke endnu.
 
 `amp` er altså ca. **1,6× større** på den fyldte fyring. Det er det målte
 fyldsignal til 5.0, og det skal læses i opstartsvinduet, ikke over hele fyringen.
