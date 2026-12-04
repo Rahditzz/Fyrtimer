@@ -185,6 +185,38 @@ final class LogReminder {
         }
     }
 
+    /**
+     * Sender loggen én gang efter en ny version, saa en opdatering melder sig
+     * selv. Uden den skal man vente paa nattens afsendelse - eller trykke selv
+     * - for at se fra loggen, hvad der koerer.
+     *
+     * Fejler den (intet net, doedt token), proeves der igen ved naeste tjek;
+     * fejlen skrives hoejst hver sjette time.
+     */
+    static void announceVersion(Context context) {
+        String version = BuildConfig.APP_VERSION;
+        if (version.equals(TimerStore.announcedVersion(context))) {
+            return;
+        }
+        String token = TimerStore.githubToken(context);
+        if (token.isEmpty()) {
+            return;
+        }
+        try {
+            JSONObject out = GitHubLog.send(context, token, version);
+            TimerStore.setLogSent(context, out.optLong("at"), out.optInt("lines"));
+            TimerStore.setAnnouncedVersion(context, version);
+            Diag.log(context, "app;sendt;version=" + version
+                    + ";linjer=" + out.optInt("lines"));
+        } catch (Exception exc) {
+            long now = System.currentTimeMillis() / 1000L;
+            if (now - TimerStore.reminderErrorAt(context) >= ERROR_EVERY) {
+                TimerStore.setReminderErrorAt(context, now);
+                Diag.log(context, "app;sendt;nej;fejl=" + exc);
+            }
+        }
+    }
+
     /** Hvornaar den seneste fyring, appen selv har maalt faerdig, sluttede. */
     private static long lastBurnEnd(Context context) {
         List<WoodModel.Burn> burns = WoodModel.load(context);

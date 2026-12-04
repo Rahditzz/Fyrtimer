@@ -990,6 +990,20 @@ final class TimerStore {
                 version == null ? "" : version));
     }
 
+    /**
+     * Den version, loggen er sendt for ved opstart - tom indtil det lykkes.
+     * Den er sin egen noegle, saa et forsoeg uden net proeves igen ved naeste
+     * tjek i stedet for at gaa tabt.
+     */
+    static String announcedVersion(Context context) {
+        return prefs(context).getString("app_version_announced", "");
+    }
+
+    static void setAnnouncedVersion(Context context, String version) {
+        saveNow(prefs(context).edit().putString("app_version_announced",
+                version == null ? "" : version));
+    }
+
     /** Hvornaar der sidst blev skrevet en fejl om paamindelsen - 0 hvis aldrig. */
     static long reminderErrorAt(Context context) {
         return prefs(context).getLong("log_reminder_error_at", 0L);

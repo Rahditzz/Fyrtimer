@@ -222,6 +222,20 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.08 (bygget 4/12)
+
+- **En ny version melder sig selv.** Det foerste tjek efter en installation
+  skriver versionslinjen og sender loggen én gang (`app;sendt;version=…`).
+  Fejler det, proeves der igen ved naeste tjek.
+- **Baandet er klippet.** Den oevre graense bindes til 1,3 gange den laengste
+  fyring, der er maalt, og den nedre maa ikke ligge over buddet selv. Foer
+  kunne et bud paa 650 minutter faa en oevre graense paa 27 timer.
+- Udsat til 5.09, fordi det roerer maalingen: anker ved optaendingen,
+  frysning af vist bud, aeldre gennemsnit i den foerste time, ét ur i stedet
+  for to (`total` og `min` er uenige med 7 %), strammere paafyldningsregel i
+  optaendingsfasen, omdoebning af `fill_at`, log-komprimering og fyldmodellen
+  (alle 9 gemte fyringer har et fyldmaerke).
+
 ## 5.07 (bygget 4/12)
 
 - **Paamindelsesfilen kan undvaere `id`.** Uden id laves noeglen af fyringens

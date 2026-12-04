@@ -751,6 +751,19 @@ final class WoodFire {
                     high = minutes * spread[1] / median;
                 }
             }
+            // Baandet maa ikke blive bredere, end historikken kan baere. 4/12
+            // fik et bud paa 650 minutter en oevre graense paa 1622 minutter (27
+            // timer), og det siger ingenting om, hvornaar braendet slipper op.
+            // Den oevre kant bindes derfor til den laengste fyring, der faktisk
+            // er maalt, og den nedre maa ikke ligge over buddet selv.
+            if (!Double.isNaN(low) && !Double.isNaN(high)) {
+                double[] seen = WoodModel.spread(burns);
+                if (seen != null && seen[1] > 0) {
+                    high = Math.min(high, Math.max(minutes * 1.05, 1.3 * seen[1]));
+                }
+                low = Math.max(5, Math.min(low, minutes));
+                high = Math.max(high, minutes);
+            }
             if (!Double.isNaN(low) && !Double.isNaN(high)) {
                 long lowMinutes = Math.max(1, Math.round(low));
                 long highMinutes = Math.round(high);

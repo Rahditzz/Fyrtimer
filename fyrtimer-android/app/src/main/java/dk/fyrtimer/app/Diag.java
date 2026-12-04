@@ -243,10 +243,10 @@ final class Diag {
      * faktisk kom paa telefonen, og saa maa man gætte ud fra en manuel
      * afsendelse.
      */
-    static void logVersionOnce(Context context) {
+    static boolean logVersionOnce(Context context) {
         try {
             if (BuildConfig.APP_VERSION.equals(TimerStore.loggedVersion(context))) {
-                return;
+                return false;
             }
             TimerStore.setLoggedVersion(context, BuildConfig.APP_VERSION);
             List<WoodModel.Burn> burns = WoodModel.load(context);
@@ -259,8 +259,10 @@ final class Diag {
             log(context, "app;version=" + BuildConfig.APP_VERSION
                     + ";kode=" + BuildConfig.VERSION_CODE
                     + ";burns=" + burns.size() + ";fyld=" + fill);
+            return true;
         } catch (Exception ignored) {
             // En versionslinje maa ikke kunne stoppe et tjek.
+            return false;
         }
     }
 }
