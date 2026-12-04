@@ -1,6 +1,3 @@
-2026-12-03 13:13:52;braende;historik;foer=370;efter=369
-2026-12-03 13:13:53;laert;nej;grund=dublet;gammel=754;ny=854;flad=false;erstat=nej
-2026-12-03 13:13:53;baggrund;temp=70;kw=0;braende={"threshold":60,"now":69.8,"trend":-0.8,"margin":9.8,"amp":0.8,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.193,"out":7.8,"wind":3.1,"burn":214,"burn_avg":592,"measured":false,"low":350,"high":693,"hits":1,"tries":3,"ok":true,"decline":141,"min":318,"clock":1796319112,"burns":7,"complete":7,"learned":0,"peak":74.4,"draws":0,"burn_start":1796287170,"fill_at":1796288056,"bias":0,"cooling":6.069251103326678E-4,"fc_low":-0.7,"fc_high":6.8,"fill_rise":10.2,"fill_jump":10,"fill_range":3.2,"rise":32.5,"start":41.9,"drift":-0.8,"total":634,"by":318,"steady":1,"conf":"sikkert","updated":1796300032}
 2026-12-03 13:22:37;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
 2026-12-03 13:22:37;braende;historik;foer=369;efter=368
 2026-12-03 13:22:37;laert;nej;grund=dublet;gammel=754;ny=854;flad=false;erstat=nej
@@ -1258,4 +1255,18 @@
 2026-12-04 13:09:44;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
 2026-12-04 13:09:44;status;temp=26.8;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=386;aaldste=1437min;braende={"threshold":60,"now":26.8,"trend":-1.8,"margin":-33.2,"amp":0.1,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796386184}
 2026-12-04 13:09:48;tryk Send log til GitHub
-2026-12-04 13:09:48;log;vist=24t;linjer=1260;udeladt=2320
+2026-12-04 13:09:51;log;github;sendt;linjer=1261;kB=314;sti=logs/fyrtimer-log.txt
+2026-12-04 13:13:11;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
+2026-12-04 13:13:11;baggrund;temp=28;kw=0;braende={"threshold":60,"now":27.9,"trend":-1.8,"margin":-32.1,"amp":0.3,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796386391}
+2026-12-04 13:15:59;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
+2026-12-04 13:15:59;status;temp=28.6;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=386;aaldste=1436min;braende={"threshold":60,"now":28.6,"trend":-1.6,"margin":-31.4,"amp":0.4,"samples":35,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796386559}
+2026-12-04 13:16:01;tryk Opdater
+2026-12-04 13:16:03;graf;offset=60min;brugt=ja;raa=3545s
+2026-12-04 13:16:03;status;temp=28.6;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=386;aaldste=1436min;braende={"threshold":60,"now":28.6,"trend":-1.6,"margin":-31.4,"amp":0.4,"samples":35,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796386559}
+2026-12-04 13:16:06;tryk 1 time 3 timer 6 timer 12 timer 24 timer
+2026-12-04 13:16:07;valg 1 time 3 timer 6 timer 12 timer 24 timer=1
+2026-12-04 13:16:07;tryk 1 time 3 timer 6 timer 12 timer 24 timer
+2026-12-04 13:16:07;graf;offset=60min;brugt=ja;raa=3595s
+2026-12-04 13:16:14;status;temp=28.9;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=386;aaldste=1437min;braende={"threshold":60,"now":28.6,"trend":-1.6,"margin":-31.4,"amp":0.4,"samples":35,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796386559}
+2026-12-04 13:16:15;tryk Send log til GitHub
+2026-12-04 13:16:15;log;vist=24t;linjer=1271;udeladt=2323
