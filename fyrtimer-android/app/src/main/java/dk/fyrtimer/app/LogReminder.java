@@ -69,6 +69,11 @@ final class LogReminder {
             if (at <= 0 || now < at) {
                 return;
             }
+            // "send": true betyder, at appen selv sender loggen - saa der ikke
+            // skal trykkes om natten. Fejler den, vises beskeden som foer.
+            if (file.optBoolean("send", false) && autoSend(context, id)) {
+                return;
+            }
             Notify.showLogReminder(context, "Send log",
                     file.optString("tekst",
                             "Fyringen er ude - send log, naar du har et oejeblik."));
@@ -80,6 +85,31 @@ final class LogReminder {
                 TimerStore.setReminderErrorAt(context, now);
                 Diag.log(context, "paamindelse;fejl=" + exc);
             }
+        }
+    }
+
+    /**
+     * Sender loggen med det samme. Findes der ikke noget token, eller svarer
+     * GitHub nej, falder vi tilbage til beskeden, saa loggen ikke bare mangler.
+     */
+    private static boolean autoSend(Context context, String id) {
+        String token = TimerStore.githubToken(context);
+        if (token.isEmpty()) {
+            Diag.log(context, "paamindelse;sendt;nej;grund=token");
+            return false;
+        }
+        try {
+            JSONObject out = GitHubLog.send(context, token, BuildConfig.APP_VERSION);
+            TimerStore.setLogSent(context, out.optLong("at"), out.optInt("lines"));
+            TimerStore.setReminderShown(context, id);
+            Notify.showLogReminder(context, "Log sendt",
+                    "Loggen blev sendt automatisk efter fyringen.");
+            Diag.log(context, "paamindelse;sendt;id=" + id
+                    + ";linjer=" + out.optInt("lines"));
+            return true;
+        } catch (Exception exc) {
+            Diag.log(context, "paamindelse;sendt;nej;fejl=" + exc);
+            return false;
         }
     }
 

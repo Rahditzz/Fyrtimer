@@ -1,6 +1,8 @@
 {
-  "id": "test-4-12",
-  "naar": "at",
-  "at": 1796389404,
-  "tekst": "Test: paamindelsen virker. Du skal ikke sende log nu."
+  "id": "log-4-12-udfald",
+  "naar": "udfald",
+  "efter": 1796380000,
+  "minutter": 15,
+  "send": true,
+  "tekst": "Fyringen er ude - loggen sendes automatisk."
 }

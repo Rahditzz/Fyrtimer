@@ -214,6 +214,25 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.06 (bygget 4/12)
+
+Fyringen går typisk ud om natten, og der bliver ikke sendt en log kl. 05.55 af
+sig selv. Med `"send": true` i `logs/paamindelse.json` sender appen nu loggen
+selv, når påmindelsen er due — med det samme token og den samme
+`GitHubLog.send` som knappen «Send log til GitHub», inkl. 409-forsøget hvis
+filen er ændret i mellemtiden.
+
+Rækkefølgen er:
+
+1. Hentes filen og er tiden inde, sendes loggen. Virker det, står der
+   `paamindelse;sendt;id=;linjer=`, og der vises en kort besked «Log sendt».
+2. Findes intet token (`grund=token`) eller svarer GitHub nej (`fejl=`),
+   vises den almindelige besked om selv at sende loggen. Loggen mangler altså
+   ikke bare i tavshed.
+
+Feltet er valgfrit; uden det opfører 5.05 sig som før. Ingen ændring i
+`WoodFire`, `WoodModel`, dæmpningen eller målingen af fyringen.
+
 ## 5.05 (bygget 4/12)
 
 Tre huller i påmindelsen fra 5.04 er lukket:
@@ -317,7 +336,7 @@ modellen, læringen og buddet er urørt, mens fyringen 3/12 testes.
 
 Versionsnumrene er tilbage til x.xx: 4.99.10 hedder nu 5.0, så der ikke længere
 er tre led. Et x.xx-nummer kan kun bruges én gang, så denne build tager 5.0, og
-fyld-modellen på 5.0-listen nedenfor bliver **5.06**.
+fyld-modellen på 5.0-listen nedenfor bliver **5.07**.
 
 **Versionsnumre herfra:** 5.0, 5.01, 5.02, 5.03 osv. - altid to cifre efter
 punktum, så de sorterer rigtigt som tekst. `appVersionCode` stiger med én for
@@ -387,7 +406,7 @@ og et tryk uden en fundet optænding gemmes på «nu» i stedet for at blive afv
 halvanden time, så mærket hænger på den rigtige fyring. Det valgte står
 fremhævet, til siden skiftes.
 
-## 5.0-listen (besluttet 3/12 - bliver 5.06 og senere)
+## 5.0-listen (besluttet 3/12 - bliver 5.07 og senere)
 
 1. Punkt 28: spørg «Er du sikker?» før «Tving fyr i gang».
 2. Punkt 29: et gammelt bud må ikke vises som en frisk nedtælling. Find først ud
