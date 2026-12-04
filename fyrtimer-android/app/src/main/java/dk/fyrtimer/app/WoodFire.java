@@ -400,7 +400,12 @@ final class WoodFire {
                     rawHistory[i] = historyValues.get(i);
                 }
                 long rawUp = lastUpCross(historyTimes, rawHistory, threshold);
-                long next = Math.max(candidate, rawUp);
+                // Stigningen begynder, foer graensen krydses. Foer blev den sene
+                // af de to valgt, og saa laa ankeret midt i optaendingen: 4/12
+                // kl. 13.59 i stedet for 13.42, hvor stigningen begyndte.
+                long next = candidate > 0 && rawUp > candidate
+                        && rawUp - candidate <= 120 * 60L
+                        ? candidate : Math.max(candidate, rawUp);
                 burnStart = next > previousStart ? next : previousStart;
             }
             boolean newBurn = false;
@@ -482,15 +487,32 @@ final class WoodFire {
                 // regel som ved optaendingen. 2/12 blev et spring kl. 19.09
                 // laest som paafyldning, selv om der ikke var fyldt paa siden
                 // 17.09, og det forlaengede laasen med 121 min.
+                // 4/12 blev optaendingen selv laest som paafyldning (et spring
+                // paa 10,2 K kl. 14.12), fordi reglen ikke skelnede mellem at
+                // varme op og at fylde paa. En rigtig paafyldning kommer efter
+                // halvanden time paa et fyr, der var begyndt at falde.
                 boolean refilled = settled && fillAt > 0 && fillAt > fillSeen
-                        && fillAt > burnStart + 45 * 60L
+                        && fillAt > burnStart + 90 * 60L
                         && now - fillAt >= 20 * 60L
-                        && !Double.isNaN(fillRise) && fillRise >= 8;
+                        && !Double.isNaN(fillRise) && fillRise >= 10;
                 refilledNow = refilled;
                 if (!settled) {
-                    // Den første tid efter optændingen er toppen ikke sat endnu,
-                    // så længden regnes forfra, til billedet har sat sig.
-                    total = (now - burnStart) / 60.0 + burnMinutes;
+                    // Den foerste time efter optaendingen er toppen ikke sat
+                    // endnu, saa laengden regnes ud fra de aeldre fyringer. Den
+                    // maa ikke springe: 4/12 gik buddet fra 775 til 650 minutter
+                    // paa en time, fordi laengden blev regnet forfra ved hvert
+                    // tjek. Naar der er maalt i tyve minutter, laegges den fast.
+                    double fresh = (now - burnStart) / 60.0 + burnMinutes;
+                    if (sameBurn && !Double.isNaN(wasTotal) && wasTotal > 0) {
+                        if ((now - burnStart) / 60.0 >= 20) {
+                            fresh = wasTotal;
+                        } else {
+                            double limit = Math.max(20, 0.15 * wasTotal);
+                            fresh = Math.max(wasTotal - limit,
+                                    Math.min(wasTotal + limit, fresh));
+                        }
+                    }
+                    total = fresh;
                 } else if (refilled) {
                     // Der er fyldt på: brændet brænder en optænding frem fra
                     // påfyldningen - ikke fra nu, hvis påfyldningen er sket,
@@ -787,9 +809,11 @@ final class WoodFire {
             // både at faldet har varet ved, at fyret er tæt på grænsen, og at
             // nedtællingen faktisk er løbet ud. Før blev et hvil som helst tæt
             // på grænsen kaldt tomt, også midt i en fyring.
+            // "Tomt" skal foelge det ur, der vises. Foer blev det afgjort ud fra
+            // total, mens nedtaellingen var rettet af skaevhed og fald - to ure,
+            // der 4/12 var 45 minutter fra hinanden.
             boolean usedUp = (!Double.isNaN(minutes) && minutes <= 15)
-                    || (!Double.isNaN(elapsed) && !Double.isNaN(total)
-                    && elapsed >= total - 10);
+                    || (!Double.isNaN(byDuration) && byDuration <= 10);
             if (burningOut && decline >= 45 && current - threshold <= 12 && usedUp) {
                 out.put("empty", 1);
             }
@@ -1046,17 +1070,28 @@ final class WoodFire {
             }
             begin = back;
         }
+        // Ankeret skal ligge ved optaendingen, ikke ved den krydsning, hvor
+        // temperaturen naaede tom-graensen. 4/12 blev fyret taendt kl. 13.09,
+        // men ankeret faldt kl. 13.59 - halvtreds minutter inde i fyringen, og
+        // hver maalt fyring blev derfor for kort. Derfor gaaes der tilbage til
+        // det koldeste punkt op til halvanden time foer stigningen.
+        int cold = begin;
+        for (int i = begin; i >= 1 && times.get(begin) - times.get(i) <= 90 * 60L; i--) {
+            if (values.get(i) < values.get(cold)) {
+                cold = i;
+            }
+        }
         // Et spring, der ikke løftede fyret ret langt, er et sving omkring setpunktet og ikke
         // en optænding.
-        double low = values.get(begin);
+        double low = values.get(cold);
         double high = low;
-        for (int i = begin; i <= last; i++) {
+        for (int i = cold; i <= last; i++) {
             high = Math.max(high, values.get(i));
         }
         if (high - low < 8.0) {
             return 0L;
         }
-        return times.get(begin);
+        return times.get(cold);
     }
 
     /**

@@ -222,6 +222,19 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.10 (bygget 4/12)
+
+- **Ankeret ligger ved optaendingen.** Der vaelges nu den tidlige af
+  stigningen og krydsningen (hoejst 2 timer fra hinanden), og ankeret gaaes
+  tilbage til det koldeste punkt op til halvanden time foer stigningen.
+  4/12: taendt 13.09, anker 13.59 - halvtreds minutter inde i fyringen.
+- **Den foerste time er stabil.** Laengden regnes ud fra de aeldre fyringer,
+  maa flytte sig hoejst 15 % pr. tjek og laegges fast efter tyve minutter.
+- **Ét ur.** "Tomt" afgoeres nu af samme tal som nedtaellingen
+  (`by`), ikke af `total`, der var 45 minutter foran 4/12.
+- **Paafyldning kraever 90 minutter og 10 K.** Optaendingen blev 4/12 laest
+  som paafyldning, fordi reglen ikke skelnede mellem at varme op og fylde paa.
+
 ## 5.09 (bygget 4/12)
 
 - **Versionen melder sig, naar appen aabnes.** `MainActivity.onCreate` kalder
