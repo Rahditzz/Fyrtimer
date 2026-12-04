@@ -73,11 +73,11 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                 try {
                     // Det foerste tjek efter en ny version skriver versionen i
                     // loggen, saa et hvilket som helst tjek viser, hvad der koerer.
-                    if (Diag.logVersionOnce(appContext)) {
-                        // En ny version melder sig selv, saa en opdatering ikke
-                        // skal vente paa nattens afsendelse.
-                        LogReminder.announceVersion(appContext);
-                    }
+                    // En ny version melder sig selv, saa en opdatering ikke skal
+                    // vente paa nattens afsendelse. Er den allerede meldt, goer
+                    // kaldet ingenting.
+                    Diag.logVersionOnce(appContext);
+                    LogReminder.announceVersion(appContext);
                     LogReminder.check(appContext);
                 } catch (Exception ignored) {
                     // Et tjek er vigtigere end en paamindelse.

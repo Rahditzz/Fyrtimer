@@ -222,6 +222,14 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.09 (bygget 4/12)
+
+- **Versionen melder sig, naar appen aabnes.** `MainActivity.onCreate` kalder
+  `Diag.logVersionOnce` og `LogReminder.announceVersion` i en egen traad, saa
+  en opdatering kan ses fra GitHub i det oejeblik appen aabnes - ikke foerst
+  ved naeste baggrundstjek. Der sendes stadig kun én gang pr. version, og et
+  forsoeg uden net proeves igen ved naeste aabning eller tjek.
+
 ## 5.08 (bygget 4/12)
 
 - **En ny version melder sig selv.** Det foerste tjek efter en installation

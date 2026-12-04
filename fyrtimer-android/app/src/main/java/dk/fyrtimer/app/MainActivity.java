@@ -123,6 +123,25 @@ public class MainActivity extends Activity {
 
         askForNotificationPermission();
         restoreAlarm();
+        // En ny version skal melde sig med det samme, naar appen aabnes - ikke
+        // foerst ved naeste baggrundstjek.
+        announceVersion();
+    }
+
+    /**
+     * Sender loggen, naar appen aabnes efter en ny version, saa en opdatering
+     * kan ses fra GitHub med det samme. Der sendes kun én gang pr. version
+     * (noeglen huskes), og netvaerket maa ikke ligge paa hovedtraaden.
+     */
+    private void announceVersion() {
+        new Thread(() -> {
+            try {
+                Diag.logVersionOnce(this);
+                LogReminder.announceVersion(this);
+            } catch (Exception ignored) {
+                // Naeste aabning eller naeste tjek proever igen.
+            }
+        }, "fyrtimer-version").start();
     }
 
     @Override
