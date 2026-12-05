@@ -1,11 +1,3 @@
-2026-12-05 00:08:47;braende;historik;foer=374;efter=373
-2026-12-05 00:08:47;braende;loft;min=205;ny=360
-2026-12-05 00:08:47;baggrund;temp=68;kw=0;braende={"threshold":60,"now":67.8,"trend":-0.4,"margin":7.8,"amp":0.8,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.25,"out":1,"wind":2.2,"burn":609,"burn_avg":583,"measured":true,"share":1,"burn_start":1796389181,"low":193,"high":405,"hits":2,"tries":4,"ok":true,"decline":180,"min":205,"clock":1796438027,"burns":9,"complete":9,"learned":0,"peak":74.8,"draws":0,"fill_at":1796398025,"bias":0.25,"cooling":3.2966237631626427E-4,"fc_low":-1.2,"fc_high":6.3,"fill_rise":13.7,"fill_jump":10,"fill_range":3.8,"rise":45.9,"start":28.9,"drift":1.5,"total":997,"by":479,"proj":360,"steady":1,"conf":"sikkert","updated":1796425727}
-2026-12-05 00:10:32;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
-2026-12-05 00:10:32;braende;historik;foer=373;efter=372
-2026-12-05 00:10:32;braende;loft;min=205;ny=400
-2026-12-05 00:10:32;status;temp=67.9;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=372;aaldste=1437min;braende={"threshold":60,"now":67.9,"trend":-0.4,"margin":7.9,"amp":0.8,"samples":33,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.25,"out":1,"wind":2.2,"burn":611,"burn_avg":583,"measured":true,"share":1,"burn_start":1796389181,"low":193,"high":405,"hits":2,"tries":4,"ok":true,"decline":178,"min":205,"clock":1796438132,"burns":9,"complete":9,"learned":0,"peak":74.8,"draws":0,"fill_at":1796398025,"bias":0.25,"cooling":3.0716462060809135E-4,"fc_low":-1.2,"fc_high":6.3,"fill_rise":13.7,"fill_jump":10,"fill_range":3.8,"rise":45.9,"start":28.9,"drift":1.5,"total":1011,"by":400,"proj":400,"steady":1,"conf":"sikkert","updated":1796425832}
-2026-12-05 00:10:33;tryk Appen skriver, hvad den beslutter: statu
 2026-12-05 00:15:40;braende;loft;min=205;ny=470
 2026-12-05 00:15:40;baggrund;temp=68;kw=0;braende={"threshold":60,"now":68.2,"trend":-0.4,"margin":8.2,"amp":0.9,"samples":33,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.25,"out":1,"wind":2.2,"burn":616,"burn_avg":583,"measured":true,"share":1,"burn_start":1796389181,"low":193,"high":405,"hits":2,"tries":4,"ok":true,"decline":180,"min":205,"clock":1796438440,"burns":9,"complete":9,"learned":0,"peak":74.8,"draws":0,"fill_at":1796398025,"bias":0.25,"cooling":2.7941298321820796E-4,"fc_low":-1.2,"fc_high":6.3,"fill_rise":13.7,"fill_jump":10,"fill_range":3.8,"rise":45.9,"start":28.9,"drift":0.2,"total":1071,"by":455,"proj":470,"steady":1,"conf":"sikkert","updated":1796426140}
 2026-12-05 00:24:26;braende;historik;foer=372;efter=370
@@ -1251,4 +1243,27 @@
 2026-12-06 00:07:34;braende;spring;start=37.6;burn_start=1796507478;temp=72.4;dip=1;fra=1796507148
 2026-12-06 00:07:34;baggrund;temp=72;kw=0;hopper=8.0;braende={"threshold":60,"now":72.4,"trend":17.7,"margin":12.4,"stigning25":18.5,"amp":0.9,"samples":43,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":0,"swing":1.325,"burn_start":1796507478,"out":3.2,"wind":4,"burn":76,"burn_avg":580,"measured":false,"low":515,"high":1101,"hits":4,"tries":6,"ok":true,"decline":0,"min":554,"clock":1796545293,"burns":11,"complete":11,"learned":0,"peak":72.4,"draws":0,"fill_at":0,"bias":0.01,"cooling":4.214475047774613E-4,"fc_low":-1.8,"fc_high":7.9,"rise":34.8,"start":37.6,"drift":20.4,"total":656,"by":554,"steady":1,"jump":451,"conf":"foreløbigt","updated":1796512053}
 2026-12-06 00:07:34;indstilling;wood_rise_anchor=1796507148→1796507478
-2026-12-06 00:07:34;log;vist=24t;linjer=1253;udeladt=3987
+2026-12-06 00:07:37;log;github;sendt;linjer=1254;kB=267;sti=logs/fyrtimer-log.txt
+2026-12-06 00:07:37;besked;fyrtimer-stille;Log sendt;stille=ja
+2026-12-06 00:07:37;paamindelse;sendt;id=udfald-1796500688;linjer=1254
+2026-12-06 00:12:34;tjek;sikring=1
+2026-12-06 00:12:36;froe;raa=[1796343184,73.5];[1796515926,74.2];antal=413
+2026-12-06 00:12:36;froe;offset=60min;brugt=ja;raa=3570s
+2026-12-06 00:12:36;laert;ret;gammel=680;ny=763;flad=false;gammel_start=1796459888;ny_start=1796455084;ny_slut=1796500868
+2026-12-06 00:12:36;optænding;udfald=763;bud=631;top=77;start=25;stigning=52;fald1t=-6;aftapninger=0;flad=0
+2026-12-06 00:12:36;braende;laert;grund=froe;bud=631;min=763;start=1796455084;fyld=fyldt;anker=98;fejl=21
+2026-12-06 00:12:36;braende;laert;ny=0;ret=1;komplet=11;gemt=11
+2026-12-06 00:12:36;braende;gemt;antal=11;liste=1796455084=763;1796386265=763;1796284804=357;1796229309=847;1796308698=966;1796147465=490;1796070663=840;1796073965=677;1796017324=822;1795940827=581;1795887907=315
+2026-12-06 00:12:36;braende;dom;antal=5;median=10;vaerst=61;graense=15
+2026-12-06 00:12:36;froe;laert=0;serie=413;fra=2879min
+2026-12-06 00:12:36;froe;punkter=413;tilfoejet=207;ok=1
+2026-12-06 00:12:36;froe;gemt=455;laest=455
+2026-12-06 00:12:36;braende;anker;stigning=1796507782;krydsning=1796510214;valgt=1796507782;grund=stigning;temp=74.2;pille_top=0;foer=1796507478
+2026-12-06 00:12:36;braende;anker;stigning=1796507782;krydsning=1796509580;valgt=1796507782;grund=stigning;pille_top=0
+2026-12-06 00:12:36;braende;start;temp=74.2;stigning=0.37;pellet=state_9
+2026-12-06 00:12:36;braende;spring;start=37.6;burn_start=1796507782;temp=74.2;dip=1;fra=1796507478
+2026-12-06 00:12:36;baggrund;temp=74;kw=0;hopper=8.0;braende={"threshold":60,"now":74.2,"trend":18.8,"margin":14.2,"stigning25":16.8,"amp":0.9,"samples":47,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":0,"swing":1.325,"burn_start":1796507782,"out":3.2,"wind":4,"burn":76,"burn_avg":568,"measured":false,"low":520,"high":1101,"hits":3,"tries":6,"ok":true,"decline":1,"min":559,"clock":1796545896,"burns":11,"complete":11,"learned":0,"peak":74.2,"draws":0,"fill_at":0,"bias":0.07,"cooling":4.214475047774613E-4,"fc_low":-1.8,"fc_high":7.9,"rise":36.6,"start":37.6,"drift":19.7,"total":644,"by":559,"steady":0,"jump":445,"conf":"foreløbigt","updated":1796512356}
+2026-12-06 00:12:36;indstilling;wood_bias=0.01→0.07
+2026-12-06 00:12:36;indstilling;wood_rise_anchor=1796507478→1796507782
+2026-12-06 00:12:37;paamindelse;laest;id=udfald-1796500864;naar=udfald;efter=1796455366;minutter=15;derefter=0
+2026-12-06 00:12:37;log;vist=24t;linjer=1268;udeladt=3995
