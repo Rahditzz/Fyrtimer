@@ -108,14 +108,17 @@ To udgaver af samme app:
   loggen ikke kan give, saa foreslaa `tools/stoker.ts` i dette repo: den skal
   ligge uden for `app/src`, saa den aldrig kommer i APK'en, og dens `.env`
   skal i `.gitignore`.
-- **Fyldknapperne skal fjernes.** De tre knapper (Lille/Normal/Fyldt) er en
-  overgangsløsning. Fyldningen skal tælles af optændingen selv, ikke af et tryk,
-  og knapperne forsvinder, når tællingen kan stå alene.
-- **Årstælleren starter fra 5.13.** `wood_fills_year` tæller kun tryk fra 5.13
-  og frem, og der findes ingen data fra før: loggen er 24 timer og bliver
-  overskrevet ved hver upload. 2026 bliver derfor for lavt, medmindre der lægges
-  en startbeholdning ind. Sig det højt, hver gang forbruget vises for et år,
-  appen ikke har set fra 1. januar.
+- **Fyldknapperne fjernes kun, hvis det giver mening.** De tre knapper
+  (Lille/Normal/Fyldt) er en overgangsløsning, og fyldningen skal helst tælles af
+  optændingen selv. Men de bliver stående, indtil loggen viser, at en fyring
+  aldrig bliver uden mærke - og at mængden stadig kan læses. En knap, der fjernes
+  for tidligt, giver et forbrug, der er for lavt uden at nogen opdager det.
+- **2026 er delvis med vilje.** `wood_fills_year` tæller kun tryk fra 5.13 og
+  frem, og der findes ingen data fra før: loggen er 24 timer og bliver
+  overskrevet ved hver upload. Thomas har besluttet at regne forbruget for resten
+  af året i stedet for at taste en startbeholdning. 2026 bliver altså "fra
+  5. december", og 2027 er det første hele år. Sig det som et faktum - og foreslå
+  ikke en startbeholdning igen.
 - **`trend` i `braende` er en 120-minutters hældning, ikke temperaturen nu.**
   Et fyr, der lige er tændt, kan stige i ti minutter, mens `trend` stadig er
   stærkt negativ (5/12: 37,7 → 37,7 → 38,0 → 38,8 på otte minutter, mens
