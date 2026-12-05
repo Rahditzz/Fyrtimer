@@ -1,9 +1,8 @@
 {
-  "naar": "udfald",
-  "efter": 1796380000,
-  "minutter": 15,
+  "naar": "at",
+  "at": 1796468400,
   "send": true,
-  "tekst": "Fyringen er ude - loggen sendes automatisk.",
+  "tekst": "Loggen sendes automatisk efter pillefyrstesten.",
   "stille": {
     "minutter": 180,
     "send": true,
