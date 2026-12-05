@@ -1,8 +1,8 @@
 {
   "naar": "at",
-  "at": 1796456400,
+  "at": 1796455102,
   "send": true,
-  "tekst": "Pillefyrstesten er kørt - loggen sendes automatisk.",
+  "tekst": "Pillefyret er startet - loggen sendes automatisk.",
   "stille": {
     "minutter": 180,
     "send": true,
