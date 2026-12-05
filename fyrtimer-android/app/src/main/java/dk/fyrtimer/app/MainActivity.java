@@ -802,6 +802,18 @@ public class MainActivity extends Activity {
             config.put("wood_chamber_liters", WoodVolume.liters(this));
             config.put("wood_rm_fill", WoodVolume.perFill(this));
             config.put("wood_fills_year", TimerStore.woodFillsYear(this));
+            // 5.24: forbruget skal kunne ses for i dag og for ugen, ikke kun aar
+            // for aar. Taellerne pr. dag findes allerede (5.13) - her summeres
+            // de blot, saa regnestykket bliver det samme som for aaret.
+            long nowSec = System.currentTimeMillis() / 1000L;
+            config.put("wood_fills_today",
+                    TimerStore.woodFillsDay(this, TimerStore.dayText(nowSec)));
+            int weekFills = 0;
+            for (int back = 0; back < 7; back++) {
+                weekFills += TimerStore.woodFillsDay(this,
+                        TimerStore.dayText(nowSec - back * 86400L));
+            }
+            config.put("wood_fills_week", weekFills);
             java.util.List<WoodModel.Burn> measured = WoodModel.load(this);
             config.put("wood_burns", measured.size());
             config.put("wood_complete", WoodModel.completeCount(measured));

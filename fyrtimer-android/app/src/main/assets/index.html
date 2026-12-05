@@ -1214,6 +1214,12 @@ function renderWood(config) {
    saa en rettelse af fyldningsgraden rammer alle aar paa én gang. */
 let volumePrefilled = false;
 
+/* "3 fyldninger · 0,273 rm" - samme skrivemaade for dag, uge og aar. */
+function fillText(count, perFill) {
+  const word = count === 1 ? " fyldning" : " fyldninger";
+  return count + word + " · " + (perFill > 0 ? rmText(count * perFill) + " rm" : "–");
+}
+
 /* Rummeter med tre cifre under 1, saa én fyldning ikke bliver rundet til 0,09. */
 function rmText(value) {
   return (value < 1 ? value.toFixed(3) : value.toFixed(2)).replace(".", ",");
@@ -1240,18 +1246,15 @@ function renderVolume(config) {
   $("chamberState").textContent = liters > 0
     ? "Målene er gemt."
     : "Tre mål i cm. Uden dem kan forbruget ikke regnes.";
+  const rows = [
+    "I dag: " + fillText(Number(config.wood_fills_today) || 0, perFill),
+    "Sidste 7 dage: " + fillText(Number(config.wood_fills_week) || 0, perFill)
+  ];
   const counts = String(config.wood_fills_year || "").split(";").filter(Boolean);
-  if (!counts.length) {
-    years.textContent = "Ingen fyldninger talt endnu.";
-    return;
-  }
-  const rows = counts.map((item) => {
+  for (const item of counts) {
     const parts = item.split(":");
-    const count = Number(parts[1]) || 0;
-    const rm = perFill > 0 ? rmText(count * perFill) + " rm" : "–";
-    return parts[0] + ": " + count
-      + (count === 1 ? " fyldning · " : " fyldninger · ") + rm;
-  });
+    rows.push(parts[0] + ": " + fillText(Number(parts[1]) || 0, perFill));
+  }
   years.textContent = rows.join("\n");
   years.style.whiteSpace = "pre-line";
 }

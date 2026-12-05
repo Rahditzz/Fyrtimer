@@ -293,6 +293,20 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.24 (bygget 5/12)
+
+**Forbruget vises nu pr. dag og pr. uge**, ikke kun pr. år. Tallene fandtes
+allerede — `wood_fills_day` er talt pr. dato siden 5.13 — så det er kun visning:
+`I dag`, `Sidste 7 dage` og derefter år for år, alle med samme skrivemåde
+`N fyldninger · X rm` via `fillText`.
+
+- `wood_fills_today` = `woodFillsDay(dayText(now))`
+- `wood_fills_week` = sum af de sidste syv dage inkl. i dag
+- Ugen er **rullende syv dage**, ikke kalenderuge. Et forbrug er lettere at læse
+  som «de sidste syv dage» end som en uge, der lige er startet. Skal det være
+  kalenderuge (mandag-søndag), er det kun de linjer i `MainActivity`, der skal
+  skiftes.
+
 ## 5.23 (bygget 5/12)
 
 **Hjælpeteksten sagde stadig 0,9.** 5.18 satte `FILL_SHARE` til 0,8, men
