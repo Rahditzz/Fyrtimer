@@ -99,6 +99,13 @@ To udgaver af samme app:
   fyrets menu, og StokerCloud svarer med `val`/`min`/`max`. Log dem én gang
   pr. version som `pille;anlaeg;...`, saa skalaen staar i loggen. Kun
   telefonen kan hente dem.
+- **Naar loggen ikke kan svare, saa mind om `tools/stoker.ts`.** Beslutning
+  5/12: anlaeggets indstillinger og feltnavne skal i loggen én gang pr.
+  version (`pille;anlaeg`, `pille;noegler`), saa der ikke skal et projekt mere
+  til for at laese dem. Viser det sig to gange, at vi mangler et opslag, som
+  loggen ikke kan give, saa foreslaa `tools/stoker.ts` i dette repo: den skal
+  ligge uden for `app/src`, saa den aldrig kommer i APK'en, og dens `.env`
+  skal i `.gitignore`.
 
 ## Sådan regulerer brændefyret (Vigas)
 
