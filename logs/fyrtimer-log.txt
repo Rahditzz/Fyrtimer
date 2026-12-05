@@ -1,21 +1,3 @@
-2026-12-04 07:18:52;alarm;ring;grund=lav;temp=60;graense=60
-2026-12-04 07:18:52;braende;historik;foer=429;efter=428
-2026-12-04 07:18:52;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 07:18:52;braende;tilstand=below;min=-1;prov=0;temp=60;kw=0;state=state_9;pct=0;hopper=10.0;vejr=true
-2026-12-04 07:18:52;status;temp=59.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=428;aaldste=1439min;braende={"threshold":60,"now":59.7,"trend":-3.8,"margin":-0.3,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365132}
-2026-12-04 07:18:53;pille;min=407.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=7.8;grund=ok
-2026-12-04 07:18:53;status;temp=59.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=428;aaldste=1439min;braende={"threshold":60,"now":59.7,"trend":-3.8,"margin":-0.3,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365132}
-2026-12-04 07:19:03;alarm;afvist;ringede=ja;snoozet=nej
-2026-12-04 07:19:07;status;temp=59.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=428;aaldste=1439min;braende={"threshold":60,"now":59.7,"trend":-3.8,"margin":-0.3,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365132}
-2026-12-04 07:19:32;braende;historik;foer=428;efter=427
-2026-12-04 07:19:32;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 07:19:32;status;temp=59.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=427;aaldste=1437min;braende={"threshold":60,"now":59.7,"trend":-3.8,"margin":-0.3,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365172}
-2026-12-04 07:19:57;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 07:19:57;status;temp=59.6;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=427;aaldste=1437min;braende={"threshold":60,"now":59.6,"trend":-3.8,"margin":-0.4,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365197}
-2026-12-04 07:20:24;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 07:20:24;baggrund;temp=60;kw=0;braende={"threshold":60,"now":59.6,"trend":-3.8,"margin":-0.4,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365224}
-2026-12-04 07:22:33;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 07:22:33;status;temp=59.3;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=427;aaldste=1438min;braende={"threshold":60,"now":59.3,"trend":-4.2,"margin":-0.7,"amp":0.4,"samples":32,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796365353}
 2026-12-04 07:29:10;braende;historik;foer=427;efter=426
 2026-12-04 07:29:10;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
 2026-12-04 07:29:10;pille;min=322.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=9.3;grund=ok
@@ -954,4 +936,15 @@
 2026-12-05 07:18:07;tryk Opdater til nyeste version
 2026-12-05 07:18:10;start;version=5.11;android=37
 2026-12-05 07:18:10;app;version=5.11;kode=151;burns=10;fyld=10
-2026-12-05 07:18:11;log;vist=24t;linjer=956;udeladt=3333
+2026-12-05 07:18:11;pille;min=46.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=1.5;grund=ok
+2026-12-05 07:18:11;braende;historik;foer=409;efter=408
+2026-12-05 07:18:11;status;temp=26.1;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=408;aaldste=1437min;braende={"threshold":60,"now":26.1,"trend":-1.9,"margin":-33.9,"amp":0,"samples":37,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.25,"ok":false,"reason":"below","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796451486}
+2026-12-05 07:18:12;graf;offset=60min;brugt=ja;raa=3593s
+2026-12-05 07:18:13;log;github;sendt;linjer=957;kB=213;sti=logs/fyrtimer-log.txt
+2026-12-05 07:18:13;app;sendt;version=5.11;linjer=957
+2026-12-05 07:25:20;braende;historik;foer=408;efter=407
+2026-12-05 07:25:20;status;temp=26.0;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=407;aaldste=1437min;braende={"threshold":60,"now":26,"trend":-1.8,"margin":-34,"amp":0.1,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.25,"ok":false,"reason":"below","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796451920}
+2026-12-05 07:25:23;tryk Opdater til nyeste version
+2026-12-05 07:25:25;start;version=5.12;android=37
+2026-12-05 07:25:25;app;version=5.12;kode=152;burns=10;fyld=10
+2026-12-05 07:25:26;log;vist=24t;linjer=949;udeladt=3351
