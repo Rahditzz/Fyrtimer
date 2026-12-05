@@ -340,7 +340,7 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
   <details class="card" data-card="forbrug">
     <summary>Brændeforbrug</summary>
     <div class="hint">Forbruget regnes i rummeter ud fra brændkammerets tre indvendige mål i cm,
-ganget med 0,9 — kammeret regnes for fyldt næsten helt, og der er ingen knap at dreje på.</div>
+ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. Der er ingen knap at dreje på.</div>
     <div class="grid2" style="margin-top:10px">
       <input type="number" id="chamberH" step="0.5" inputmode="decimal" placeholder="Højde (cm)" />
       <input type="number" id="chamberB" step="0.5" inputmode="decimal" placeholder="Bredde (cm)" />
@@ -1214,6 +1214,11 @@ function renderWood(config) {
    saa en rettelse af fyldningsgraden rammer alle aar paa én gang. */
 let volumePrefilled = false;
 
+/* Rummeter med tre cifre under 1, saa én fyldning ikke bliver rundet til 0,09. */
+function rmText(value) {
+  return (value < 1 ? value.toFixed(3) : value.toFixed(2)).replace(".", ",");
+}
+
 function renderVolume(config) {
   if (!config) return;
   const line = $("volumeLine");
@@ -1222,7 +1227,7 @@ function renderVolume(config) {
   const liters = Number(config.wood_chamber_liters) || 0;
   if (liters > 0) {
     line.textContent = "Brændkammer: " + Math.round(liters) + " liter · "
-      + (perFill > 0 ? perFill.toFixed(2).replace(".", ",") + " rm pr. fyldning" : "–");
+      + (perFill > 0 ? rmText(perFill) + " rm pr. fyldning" : "–");
   } else {
     line.textContent = "Brændkammeret er ikke målt endnu — tast højde, bredde og længde indvendigt.";
   }
@@ -1243,9 +1248,9 @@ function renderVolume(config) {
   const rows = counts.map((item) => {
     const parts = item.split(":");
     const count = Number(parts[1]) || 0;
-    const rm = perFill > 0
-      ? (count * perFill).toFixed(2).replace(".", ",") + " rm" : "–";
-    return parts[0] + ": " + count + " fyldninger · " + rm;
+    const rm = perFill > 0 ? rmText(count * perFill) + " rm" : "–";
+    return parts[0] + ": " + count
+      + (count === 1 ? " fyldning · " : " fyldninger · ") + rm;
   });
   years.textContent = rows.join("\n");
   years.style.whiteSpace = "pre-line";

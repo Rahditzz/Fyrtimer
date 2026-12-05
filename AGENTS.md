@@ -293,6 +293,21 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.23 (bygget 5/12)
+
+**Hjælpeteksten sagde stadig 0,9.** 5.18 satte `FILL_SHARE` til 0,8, men
+forklaringen i kortet «Brændeforbrug» er skrevet i hånden og blev ikke rettet. Så
+skærmen regnede med 0,8 og forklarede 0,9 — 114 L × 0,8 = 0,0912 rm — og det får
+et rigtigt tal til at se forkert ud. Teksten siger nu 0,8.
+
+- Rummeter vises med **tre cifre under 1** (0,091) og to derover (1,09), så én
+  fyldning ikke bliver rundet til 0,09.
+- «1 fyldning», ikke «1 fyldninger».
+
+Læren er den samme som i 5.20: en konstant, der står to steder, er en fejl der
+venter. Konstanten står i `WoodVolume.FILL_SHARE` — teksten i `index.html`
+henviser til den og skal rettes med.
+
 ## 5.22 (bygget 5/12) — TESTUDGAVE
 
 **Sikringsalarmen skal afprøves.** Den bliver planlagt otte gange i døgnet, men

@@ -8,7 +8,7 @@ import java.util.Locale;
  * Braendeforbrug i rummeter.
  *
  * Rummeter = braendkammerets volumen i liter divideret med 1000 og ganget med
- * 0,9. De 0,9 er en fast antagelse, ikke en indstilling: Thomas vil ikke kunne
+ * 0,8. De 0,8 er en fast antagelse, ikke en indstilling: Thomas vil ikke kunne
  * dreje paa en knap, og der bliver ikke maalt maengder. Braendet er laengere
  * end normalt og stables, og der bliver ikke pakket helt taet, saa kammeret
  * regnes for fyldt lidt under 100 %. Tallet staar her og ganges paa ved
