@@ -1,8 +1,9 @@
 {
-  "naar": "at",
-  "at": 1796455102,
+  "naar": "udfald",
+  "efter": 1796455366,
+  "minutter": 15,
   "send": true,
-  "tekst": "Pillefyret er startet - loggen sendes automatisk.",
+  "tekst": "Braendefyringen er ude - loggen sendes automatisk.",
   "stille": {
     "minutter": 180,
     "send": true,
