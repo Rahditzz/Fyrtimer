@@ -275,6 +275,27 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.18 (bygget 5/12)
+
+**Fyldningsgraden er 0,8, ikke 0,9.** Billedet af det fyldte 114-liters kammer
+5/12 viste store luftlommer mellem stykkerne og en ujævn top, så 0,9 gjorde
+årstallet for højt. Rummeter pr. fyldning er nu 114 ÷ 1000 × 0,8 = **0,091**.
+Tallet står ét sted (`WoodVolume.FILL_SHARE`) og ganges på ved visning.
+
+**Hvorfor ankeret kommer sent — målt, ikke gættet.** 5/12 steg kedlen 37,7 →
+44,2 °C på tyve minutter, ca. **0,33 K/min**, og appen kaldte det stadig
+«pellet»: `RISE_LIMIT` er **0,9 K/min**, og under den er et fyr med små udsving
+ikke et brændefyr i estimatets øjne. 4/12 målte 0,88 — også under grænsen.
+Derfor bliver fyringen først oprettet ved krydsningen af 60 °C.
+
+Dertil: så længe krydsningen ikke er sket, er `rawUp` (sidste krydsning op over
+grænsen) den **forrige** fyrings, og `next = max(candidate, rawUp)` holder
+derfor starten fast på den gamle.
+
+Næste skridt (5.19) er to ting, som skal besluttes **uden for** en igangværende
+måling: (a) sænk `RISE_LIMIT` mod de målte 0,3 K/min, og (b) brug stigningen
+selv — ikke `rawUp` — når kurven endnu er under grænsen.
+
 ## 5.17 (bygget 5/12)
 
 Teksten for `rise` sagde «der er noget andet, der varmer kedlen». Det er

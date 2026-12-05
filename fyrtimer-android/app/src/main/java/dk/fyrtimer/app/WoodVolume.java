@@ -16,8 +16,15 @@ import java.util.Locale;
  */
 final class WoodVolume {
 
-    /** Fyldningsgraden. Fast antagelse - ikke en knap. */
-    static final double FILL_SHARE = 0.9;
+    /**
+     * Fyldningsgraden. Fast antagelse - ikke en knap.
+     *
+     * 0,8 og ikke 0,9: billedet af en fyldt 114-liters kammer 5/12 viste store
+     * luftlommer mellem stykkerne og en ujaevn top, saa 0,9 var for optimistisk
+     * og gjorde aarstallet for hoejt. Thomas valgte 0,8. Tallet staar her og
+     * ganges paa ved visning, saa en senere rettelse rammer alle aar paa én gang.
+     */
+    static final double FILL_SHARE = 0.8;
 
     private WoodVolume() {
     }
