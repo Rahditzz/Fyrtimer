@@ -275,6 +275,28 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.20 (bygget 5/12)
+
+**5.19 virkede ikke, fordi ankerblokken lå efter returen ved 60 °C.** Hele
+ankerkoden (`candidate`, `dipped`, `burnStart`, `braende;anker`) ligger efter
+`if (current <= threshold) return reason(out, "below")`. Derfor kunne reglen om
+at sætte ankeret under grænsen **aldrig** køre — loggen fra 23.06 viste 5.19 på
+telefonen, 54,4 °C, pillefyret stoppet, og ingen ankerlinje.
+
+Læren: en regel, der skal gælde *under* en tidlig retur, skal stå **før** den.
+Det blev ikke fanget af build (koden kompilerede fint) — kun af loggen.
+
+- Ankeret sættes nu før returen: `riseStart` (koldeste punkt i den sidste time,
+  mindst 1 K rejsning) bliver `burn_start`, og `out` gemmes af kalderen.
+- `armed`-værnet (`TimerStore.woodRiseAnchor`): ankeret må kun flyttes, når den
+  fyring, der står i estimatet, er forbi — enten er starten ikke sat af denne
+  regel, eller også er den krydset og slukket siden (`lastUp > earlierStart`).
+  Uden det ville en påfyldning midt i en fyring flytte starten (fejlen 2/12) og
+  det koldeste punkt ville vandre med vinduet.
+- `dippedSince`: temperaturen skal have været nede ved tom-grænsen siden den
+  gamle start, ellers er det ikke en ny optænding.
+- Linjen skriver `;foer=` med den start, der blev erstattet.
+
 ## 5.19 (bygget 5/12)
 
 **Ankeret sættes nu ud fra pillefyrets fravær — ikke ud fra en stigningstærskel.**

@@ -322,6 +322,35 @@ final class WoodFire {
             // og skævheden kunne ikke rettes (2/12: fyringen 21.16-02.36 blev
             // lært af froe kl. 04.12 med bud=0).
             learnHistory(context, historyTimes, historyValues, threshold, outdoor, wind, true);
+            // 5.20: ankeret skal ikke vente paa krydsningen af tom-graensen.
+            // Hele ankerblokken nedenfor ligger efter returen her, saa 5.19's
+            // regel kunne aldrig komme til at koere, mens temperaturen var under
+            // graensen - og det var praecis hele pointen (5/12: temperaturen
+            // vendte 22.25, men ankeret faldt foerst ved krydsningen 23.1x).
+            // Gaar pillefyret ikke, og stiger temperaturen, saettes ankeret nu.
+            long riseAt = woodRiseOnly ? riseStart(historyTimes, historySmooth) : 0L;
+            if (riseAt > 0) {
+                JSONObject earlier = TimerStore.woodEstimateJson(context);
+                long earlierStart = earlier.optLong("burn_start", 0L);
+                // Ankeret maa kun flyttes, naar den fyring, der staar i estimatet,
+                // er forbi: enten er den ikke sat af denne regel, eller ogsaa er
+                // den krydset og slukket siden. Ellers ville en paafyldning midt i
+                // en fyring flytte starten, og det var netop fejlen 2/12.
+                boolean armed = earlierStart <= 0
+                        || TimerStore.woodRiseAnchor(context) != earlierStart
+                        || lastUp > earlierStart;
+                boolean dippedSince = earlierStart <= 0
+                        || dipSince(historyTimes, historyValues, earlierStart, threshold, 10);
+                if (armed && dippedSince && riseAt > earlierStart) {
+                    out.put("burn_start", riseAt);
+                    TimerStore.setWoodRiseAnchor(context, riseAt);
+                    Diag.log(context, "braende;anker;stigning=" + riseAt
+                            + ";krydsning=" + lastUp + ";valgt=" + riseAt
+                            + ";grund=stigning;temp=" + round(current, 1)
+                            + ";pille_top=" + TimerStore.pelletTopAt(context)
+                            + ";foer=" + earlierStart);
+                }
+            }
             if (current <= threshold) {
                 return reason(out, "below");
             }
@@ -404,7 +433,6 @@ final class WoodFire {
             // det er den eneste anden varmekilde paa den maalte kedel.
             boolean riseAnchor = false;
             if (woodRiseOnly) {
-                long riseAt = riseStart(historyTimes, historySmooth);
                 if (riseAt > candidate) {
                     candidate = riseAt;
                     pelletAnchor = false;

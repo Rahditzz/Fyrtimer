@@ -581,6 +581,19 @@ final class TimerStore {
         prefs(context).edit().putLong("wood_wait_at", at).apply();
     }
 
+    /**
+     * 5.20: ankeret, naar det blev sat af stigningen alene - altsaa foer
+     * temperaturen naaede tom-graensen. Bruges til at holde det fast, saa det
+     * ikke vandrer med, naar det koldeste punkt glider ud af vinduet.
+     */
+    static long woodRiseAnchor(Context context) {
+        return prefs(context).getLong("wood_rise_anchor", 0L);
+    }
+
+    static void setWoodRiseAnchor(Context context, long at) {
+        prefs(context).edit().putLong("wood_rise_anchor", at).apply();
+    }
+
     static boolean woodOn(Context context) {
         return prefs(context).getBoolean("wood_on", false);
     }
