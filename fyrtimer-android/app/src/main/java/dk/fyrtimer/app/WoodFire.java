@@ -45,6 +45,14 @@ final class WoodFire {
     /** Et brændefyr varmer hurtigere op end pillefyret (°C pr. minut). */
     private static final double RISE_LIMIT = 0.9;
     /**
+     * 5.19: Saa meget skal temperaturen stige pr. minut, foer det regnes som
+     * en ny fyring, NAAR pillefyret ikke koerer. Graensen er lav med vilje:
+     * braendefyret varmer langsomt op (5/12: 0,33 K/min), og en cirkulations-
+     * pumpe kan ikke loefte temperaturen - den flytter kun varme. Pumpens eget
+     * sving er ca. 0,015 K/min, saa 0,05 kan skelne stoj fra en optaending.
+     */
+    private static final double WOOD_RISE = 0.05;
+    /**
      * Foreløbig længde på en optænding. Den bruges kun, til appen har målt den
      * første optænding fra påfyldning til udbrændt.
      */
@@ -246,6 +254,11 @@ final class WoodFire {
             boolean woodRise = !Double.isNaN(effectKw) && effectKw <= EFFECT_LIMIT
                     && recentRise > RISE_LIMIT;
             double swingLimit = TimerStore.woodSwingLimit(context);
+            // 5.19: koerer pillefyret ikke, er der kun braendet tilbage. Saa er
+            // en stigning braende - ogsaa selv om den er langsom (5/12: 0,33
+            // K/min mod RISE_LIMIT paa 0,9). Det afgoer baade, om det maa kaldes
+            // et braendefyr, og hvor ankeret ligger.
+            boolean woodRiseOnly = !pelletEffect && recentRise > WOOD_RISE;
             // Graensen og alderen paa "ligner pillefyr" skrives med, saa et
             // forkert svar kan forklares ud fra tallene i stedet for at gaettes.
             out.put("swing", round(swingLimit, 3));
@@ -284,7 +297,8 @@ final class WoodFire {
             // Grænsen må ikke vokse sig så høj, at et rigtigt brændefyr bliver
             // kaldt pillefyr.
             boolean looksLikePellet = !burningOut && amplitude >= 0
-                    && amplitude < Math.min(swingLimit, 1.2) && !woodRise;
+                    && amplitude < Math.min(swingLimit, 1.2) && !woodRise
+                    && !woodRiseOnly;
             if (looksLikePellet) {
                 // Et pillefyr eller et køligt fyr svinger kun lidt - så er der
                 // ikke noget brændefyr at regne tiden på. Men et brændefyr, der
@@ -381,6 +395,22 @@ final class WoodFire {
             if (candidate <= 0) {
                 candidate = fillAt;
             }
+            // 5.19: koerer pillefyret ikke, er der kun braendet tilbage. Saa er
+            // en stigning en ny fyring, ogsaa selv om kurven endnu ikke er over
+            // tom-graensen - og stigningen selv er ankeret. Foer blev et fyr,
+            // der steg 0,33 K/min, kaldt "pillefyr", indtil det krydsede 60,
+            // og ankeret faldt derfor ved krydsningen i stedet for ved
+            // optaendingen. Pillefyrets effekt og tilstand er det sikre svar:
+            // det er den eneste anden varmekilde paa den maalte kedel.
+            boolean riseAnchor = false;
+            if (woodRiseOnly) {
+                long riseAt = riseStart(historyTimes, historySmooth);
+                if (riseAt > candidate) {
+                    candidate = riseAt;
+                    pelletAnchor = false;
+                    riseAnchor = true;
+                }
+            }
             JSONObject previousEstimate = TimerStore.woodEstimateJson(context);
             // Skaevheden blev laert, mens optaendingen blev talt fra et spring,
             // der laa for sent. Den nulstilles én gang, saa den kan laeres
@@ -431,7 +461,8 @@ final class WoodFire {
                 // krydset, og hvad der blev valgt.
                 Diag.log(context, "braende;anker;stigning=" + candidate
                         + ";krydsning=" + rawUp + ";valgt=" + burnStart
-                        + ";grund=" + (pelletAnchor ? "pille_top" : "spring")
+                        + ";grund=" + (pelletAnchor ? "pille_top"
+                        : riseAnchor ? "stigning" : "spring")
                         + ";pille_top=" + pelletTop);
             }
             boolean newBurn = false;
@@ -1193,6 +1224,28 @@ final class WoodFire {
      * maalepunkt kan godt. Derfor taelles den samlede tid under graensen - ikke
      * om den har vaeret der et ojeblik - saa et sving ikke bliver en ny fyring.
      */
+    /**
+     * Hvor den stigning, der er i gang, begyndte: det koldeste punkt i den
+     * sidste time. Returnerer 0, hvis temperaturen ikke er steget mindst 1 K
+     * siden - saa er der ikke tale om en optaending, men om stoj.
+     */
+    private static long riseStart(List<Long> times, double[] smooth) {
+        if (times.isEmpty() || smooth == null || smooth.length != times.size()) {
+            return 0L;
+        }
+        int newest = times.size() - 1;
+        int low = newest;
+        for (int i = newest; i >= 0 && times.get(newest) - times.get(i) <= 3600L; i--) {
+            if (smooth[i] < smooth[low]) {
+                low = i;
+            }
+        }
+        if (smooth[newest] - smooth[low] < 1.0) {
+            return 0L;
+        }
+        return times.get(low);
+    }
+
     private static boolean dipSince(List<Long> times, List<Double> values, long since,
             double level, long minutes) {
         double under = 0;

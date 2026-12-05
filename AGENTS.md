@@ -275,6 +275,23 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.19 (bygget 5/12)
+
+**Ankeret sættes nu ud fra pillefyrets fravær — ikke ud fra en stigningstærskel.**
+Thomas' regel: pillefyret er den eneste anden varmekilde på den målte kedel.
+Kører det ikke, og stiger temperaturen, er det brændefyret — og så er der en ny
+fyring, uanset om kurven er over tom-grænsen endnu.
+
+- `woodRiseOnly = !pelletEffect && recentRise > WOOD_RISE` (**0,05 K/min**). Den
+  er med i `looksLikePellet`, så et langsomt fyr ikke længere bliver kaldt
+  «pillefyr» i 15 minutter, før det krydser 60.
+- `riseStart(times, smooth)`: det koldeste punkt i den sidste time, og der skal
+  være rejst mindst 1 K. Det er ankeret, og loggen skriver
+  `grund=stigning`. Det slår `pille_top` og `spring`, når det ligger senere.
+- `RISE_LIMIT` (0,9 K/min) står **urørt**: den bruges stadig til spring og til
+  `braende;venter` under pillefyrets drift. Målt: 0,33 K/min 5/12, 0,88 K/min
+  4/12 — begge under grænsen, og det var derfor ankeret faldt ved krydsningen.
+
 ## 5.18 (bygget 5/12)
 
 **Fyldningsgraden er 0,8, ikke 0,9.** Billedet af det fyldte 114-liters kammer
