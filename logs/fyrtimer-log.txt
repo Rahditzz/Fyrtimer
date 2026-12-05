@@ -1131,4 +1131,10 @@
 2026-12-05 23:27:50;indstilling;known_diff_over_at=1796507484→1796508665
 2026-12-05 23:27:50;indstilling;wood_rise_anchor=(ny)→1796506722
 2026-12-05 23:27:50;indstilling;wood_swing_wood2=2.081→1.945
-2026-12-05 23:27:51;log;vist=24t;linjer=1133;udeladt=3965
+2026-12-05 23:27:53;log;github;sendt;linjer=1134;kB=240;sti=logs/fyrtimer-log.txt
+2026-12-05 23:27:53;besked;fyrtimer-stille;Log sendt;stille=ja
+2026-12-05 23:27:53;paamindelse;sendt;id=temperatur-60-2026-12-05;linjer=1134
+2026-12-05 23:27:53;paamindelse;temperatur;id=temperatur-60-2026-12-05;temp=62;over=60
+2026-12-05 23:28:50;braende;anker;stigning=1796506722;krydsning=1796509580;valgt=1796506722;grund=stigning;pille_top=0
+2026-12-05 23:28:50;baggrund;temp=63;kw=0;hopper=8.0;braende={"threshold":60,"now":62.7,"trend":4.3,"margin":2.7,"stigning25":27.7,"amp":0.9,"samples":42,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.325,"out":2.6,"wind":3.6,"burn":50,"burn_avg":653,"measured":false,"low":930,"high":1101,"hits":4,"tries":6,"ok":true,"decline":0,"min":1001,"clock":1796569790,"burns":11,"complete":11,"learned":0,"peak":62.7,"draws":0,"burn_start":1796506722,"fill_at":1796471336,"bias":0.01,"cooling":4.214475047774613E-4,"fc_low":-1.8,"fc_high":7.9,"rise":25.1,"start":37.6,"drift":24.7,"total":1041,"by":1001,"steady":0,"conf":"foreløbigt","updated":1796509730}
+2026-12-05 23:28:51;log;vist=24t;linjer=1139;udeladt=3965
