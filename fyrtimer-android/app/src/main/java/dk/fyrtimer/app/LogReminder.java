@@ -127,7 +127,7 @@ final class LogReminder {
         // "send": true betyder, at appen selv sender loggen - saa der ikke
         // skal trykkes om natten. Fejler den, vises beskeden som foer.
         if (file.optBoolean("send", false)
-                && autoSend(context, id, false,
+                && autoSend(context, id, false, "Log sendt",
                 "Loggen blev sendt automatisk efter fyringen.")) {
             return;
         }
@@ -176,7 +176,8 @@ final class LogReminder {
         }
         if (block.optBoolean("send", false)
                 && autoSend(context, id, false,
-                "Temperaturen er over " + Math.round(over) + " grader.")) {
+                "Temperaturen er " + Math.round(temp) + " grader",
+                "Over graensen " + Math.round(over) + " - loggen er sendt.")) {
             TimerStore.setReminderTempShown(context, id);
             Diag.log(context, "paamindelse;temperatur;id=" + id
                     + ";temp=" + Math.round(temp) + ";over=" + Math.round(over));
@@ -215,8 +216,9 @@ final class LogReminder {
             return;
         }
         if (quiet.optBoolean("send", false)
-                && autoSend(context, id, true,
-                "Der har ikke vaeret maalt i " + (minutes / 60) + " timer.")) {
+                && autoSend(context, id, true, "Ingen maalinger",
+                "Der har ikke vaeret maalt i " + (minutes / 60)
+                        + " timer - loggen er sendt.")) {
             return;
         }
         Notify.showLogReminder(context, "Ingen maalinger",
@@ -230,7 +232,14 @@ final class LogReminder {
      * Sender loggen med det samme. Findes der ikke noget token, eller svarer
      * GitHub nej, falder vi tilbage til beskeden, saa loggen ikke bare mangler.
      */
-    private static boolean autoSend(Context context, String id, boolean warn, String note) {
+    /**
+     * 5.21: titlen er med, saa beskeden siger, hvad den handler om. Foer stod
+     * der "Log sendt" i titlen paa ALLE automatiske afsendelser - ogsaa naar det
+     * var temperaturreglen, der slog til, og saa lignede det en logfil-besked i
+     * stedet for en advarsel om kedlen (5/12 kl. 23.27, temp=62).
+     */
+    private static boolean autoSend(Context context, String id, boolean warn,
+            String title, String note) {
         String token = TimerStore.githubToken(context);
         if (token.isEmpty()) {
             Diag.log(context, "paamindelse;sendt;nej;grund=token");
@@ -244,7 +253,7 @@ final class LogReminder {
             } else {
                 TimerStore.setReminderShown(context, id);
             }
-            Notify.showLogReminder(context, "Log sendt", note);
+            Notify.showLogReminder(context, title, note);
             Diag.log(context, "paamindelse;sendt;id=" + id
                     + ";linjer=" + out.optInt("lines"));
             return true;

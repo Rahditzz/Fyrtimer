@@ -275,6 +275,36 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## Kriteriet for at estimatet er faerdigt (aftalt 5/12)
+
+**15 %.** Maalt paa fyringer EFTER 5.20 — de aeldre er maalt med det gamle
+anker og taeller ikke med i samme stikproeve.
+
+- **Fungerer:** median fejl <= 15 % over de sidste fem fyringer, og ingen
+  enkelt over 25 %.
+- **Stabilt:** det holder fem fyringer i traek **uden at koden rettes imellem**.
+  Rettes der noget for hver fyring, er det tilpasset, ikke faerdigt.
+- **Faerdigt kraever derudover:** ankeret inden for ca. 15 min af den maalte
+  optaending, at nedtaellingen aldrig naar nul, mens fyret er over tom-graensen,
+  og at hver linje i loggen kan forklares uden at gaette.
+- **100 % kan ikke naas.** Fem fyringer med samme bud paa 801 min gav 695, 721,
+  760 og 763 minutter — 68 minutters spredning (9 %) paa det samme fyr. Modellen
+  kan ikke blive bedre end spredningen i det, den maaler.
+- Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
+  én god aften.
+
+## 5.21 (bygget 5/12)
+
+**Notifikationen sagde "Log sendt", ogsaa naar det var temperaturen.** 5/12 kl.
+23.27 slog temperaturreglen til (`temp=62;over=60`) og sendte loggen — men
+beskeden hed "Log sendt" i titlen, og så lignede det en logfil-besked i stedet
+for en advarsel om kedlen. `autoSend` tager nu titlen med:
+
+- Temperatur: titel «Temperaturen er 62 grader», tekst «Over graensen 60 —
+  loggen er sendt.»
+- Ingen målinger: titel «Ingen maalinger».
+- Udfald: titel «Log sendt» (uændret).
+
 ## 5.20 (bygget 5/12)
 
 **5.19 virkede ikke, fordi ankerblokken lå efter returen ved 60 °C.** Hele
