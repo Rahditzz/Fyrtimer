@@ -106,6 +106,17 @@ To udgaver af samme app:
   loggen ikke kan give, saa foreslaa `tools/stoker.ts` i dette repo: den skal
   ligge uden for `app/src`, saa den aldrig kommer i APK'en, og dens `.env`
   skal i `.gitignore`.
+- **Mind Thomas om at maale braendkammeret, foer der taendes op naeste gang.**
+  Der skal bruges tre indvendige maal i cm: hoejde x bredde x laengde. Uden
+  dem viser kortet "Braendeforbrug" en streg, og der kan ikke regnes rummeter.
+  Braendet er laengere end normalt og skal kunne ligge i kammeret, saa det er
+  laengden indvendigt, der taeller.
+- **Fyldningsgraden er en fast antagelse, ikke en knap.** Thomas vil ikke
+  justere i appen, og der bliver ikke maalt maengder. Derfor regnes der med
+  0,9 - lidt under 100 %, fordi som i pallebraendet stikker ud og fyret ikke
+  bliver pakket helt taet. Tallet staar ét sted i koden med begrundelsen, og
+  det ganges paa ved visning, saa en senere rettelse rammer alle aar paa én
+  gang. Det rettes kun, hvis aarstallet viser sig forkert mod et kendt indkoeb.
 
 ## Sådan regulerer brændefyret (Vigas)
 
