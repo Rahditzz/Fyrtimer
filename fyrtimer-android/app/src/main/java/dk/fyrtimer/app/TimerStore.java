@@ -1107,6 +1107,20 @@ final class TimerStore {
                 .putString("plant_logged_version", version == null ? "" : version));
     }
 
+    /**
+     * Id paa den seneste temperaturbesked. Den har sin egen plads, saa den
+     * hverken overskriver paamindelsen om fyringens udfald eller tavsheds-
+     * advarslen.
+     */
+    static String reminderTempShown(Context context) {
+        String value = prefs(context).getString("log_reminder_temp", "");
+        return value == null ? "" : value;
+    }
+
+    static void setReminderTempShown(Context context, String id) {
+        saveNow(prefs(context).edit().putString("log_reminder_temp", id == null ? "" : id));
+    }
+
     /** Datoen for den seneste dagsresume, saa den kun skrives én gang i doegnet. */
     static String daySummaryDate(Context context) {
         String value = prefs(context).getString("day_summary_date", "");

@@ -60,6 +60,9 @@ final class LogReminder {
             }
             long now = System.currentTimeMillis() / 1000L;
             checkBurnEnd(context, file, now);
+            // 5.15: en besked naar kedeltemperaturen gaar over en graense.
+            // Den ligger ved siden af udfaldsreglen, saa begge kan bruges.
+            checkTemp(context, file, now);
             if (safety) {
                 checkQuiet(context, file, now);
             }
@@ -133,6 +136,57 @@ final class LogReminder {
                         "Fyringen er ude - send log, naar du har et oejeblik."));
         TimerStore.setReminderShown(context, id);
         Diag.log(context, "paamindelse;vist;id=" + id + ";naar=" + when + ";at=" + at);
+    }
+
+    /**
+     * Besked naar kedeltemperaturen gaar over en graense - fx 60 grader, naar
+     * optaendingen lige er fundet.
+     *
+     * Reglen staar som sin egen blok i paamindelsesfilen og kan derfor bruges
+     * sammen med udfaldsreglen:
+     *
+     *     "temperatur": {"over": 60, "send": true, "tekst": "..."}
+     *
+     * Der mindes én gang pr. dag pr. graense, saa en fyring, der ligger og
+     * svinger omkring graensen, ikke giver besked ved hvert tjek. Temperaturen
+     * skal vaere maalt inden for den sidste halve time - ellers kunne et gammelt
+     * tal udloese beskeden.
+     */
+    private static void checkTemp(Context context, JSONObject file, long now) {
+        JSONObject block = file.optJSONObject("temperatur");
+        if (block == null) {
+            return;
+        }
+        double over = block.optDouble("over", Double.NaN);
+        if (Double.isNaN(over)) {
+            return;
+        }
+        JSONObject estimate = TimerStore.woodEstimateJson(context);
+        double temp = estimate.optDouble("now", Double.NaN);
+        long updated = estimate.optLong("updated", 0L);
+        if (Double.isNaN(temp) || updated <= 0L || now - updated > 30 * 60L) {
+            return;
+        }
+        if (temp < over) {
+            return;
+        }
+        String id = "temperatur-" + Math.round(over) + "-" + TimerStore.dayText(updated);
+        if (id.equals(TimerStore.reminderTempShown(context))) {
+            return;
+        }
+        if (block.optBoolean("send", false)
+                && autoSend(context, id, false,
+                "Temperaturen er over " + Math.round(over) + " grader.")) {
+            TimerStore.setReminderTempShown(context, id);
+            Diag.log(context, "paamindelse;temperatur;id=" + id
+                    + ";temp=" + Math.round(temp) + ";over=" + Math.round(over));
+            return;
+        }
+        Notify.showLogReminder(context, "Temperaturen er over " + Math.round(over) + " grader",
+                block.optString("tekst", "Send log, naar du har et oejeblik."));
+        TimerStore.setReminderTempShown(context, id);
+        Diag.log(context, "paamindelse;temperatur;vist;id=" + id
+                + ";temp=" + Math.round(temp) + ";over=" + Math.round(over));
     }
 
     /**

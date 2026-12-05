@@ -4,6 +4,11 @@
   "minutter": 15,
   "send": true,
   "tekst": "Braendefyringen er ude - loggen sendes automatisk.",
+  "temperatur": {
+    "over": 60,
+    "send": true,
+    "tekst": "Kedeltemperaturen er over 60 grader - loggen sendes."
+  },
   "stille": {
     "minutter": 180,
     "send": true,

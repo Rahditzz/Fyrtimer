@@ -257,6 +257,27 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.15 (bygget 5/12)
+
+**En temperaturregel i påmindelsesfilen.** Filen kan nu have sin egen blok ved
+siden af udfaldsreglen, så begge virker samtidig:
+
+    "temperatur": {"over": 60, "send": true, "tekst": "..."}
+
+- Beskeden kommer, når den målte kedeltemperatur går over grænsen — og kun hvis
+  målingen er højst 30 minutter gammel. Ellers kunne et gammelt tal udløse den.
+- Én gang pr. dag pr. grænse (`temperatur-60-<dato>`, gemt i
+  `log_reminder_temp`), så et fyr, der svinger omkring grænsen, ikke giver
+  besked ved hvert tjek.
+- Med `send: true` sendes loggen med det samme, og der vises «Log sendt» — så
+  loggen er på GitHub uden at nogen skal trykke.
+- Reglen rører ikke udfaldsreglen: `naar`, `efter` og `minutter` gælder som
+  før. Filen kan altså både sende ved 60 grader og 15 minutter efter udfaldet.
+- Log: `paamindelse;temperatur;id=;temp=;over=` (eller `;vist;` hvis der
+  ikke blev sendt).
+
+Filen står nu med `over: 60` og `send: true`, mens udfaldsreglen er urørt.
+
 ## 5.14 (bygget 5/12)
 
 De fem punkter, der ventede på at se 5.13, plus batteristatus i log og UI.
