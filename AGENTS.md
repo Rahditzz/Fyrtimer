@@ -84,9 +84,11 @@ To udgaver af samme app:
   cirkulationspumpe. Hvor hurtigt varmen fra brændefyret når den målte kedel
   afhænger derfor af pumpens aktuelle trin og af anlægget — ikke af et fast
   tal. Forsinkelsen skal læses af temperaturkurven, ikke regnes ud fra pumpen.
-- **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
-  (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
-  rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
+- **Uret på fyret passer — det er StokerCloud, der skriver lokal tid som UTC.**
+  Thomas kan ikke stille fyrets ur, og det skal han heller ikke. Forskellen er
+  +1 time om vinteren og +2 om sommeren, og appen trækker den fra selv
+  (`froe;offset=…;brugt=ja` og `graf;offset=…;brugt=ja`). Bed aldrig om at
+  stille uret — flyt i stedet rettelsen ind i appen, så tiden passer dér.
 - **Spoerg om skalaen, naar et tal ikke kan laeses alene.** `pct=29` eller
   `kw=4,9` siger intet, foer baade bunden og toppen er kendt - her 10 % til
   16 kW. Staar skalaen, enheden eller en graense ikke i loggen, saa spoerg om
@@ -106,6 +108,19 @@ To udgaver af samme app:
   loggen ikke kan give, saa foreslaa `tools/stoker.ts` i dette repo: den skal
   ligge uden for `app/src`, saa den aldrig kommer i APK'en, og dens `.env`
   skal i `.gitignore`.
+- **Fyldknapperne skal fjernes.** De tre knapper (Lille/Normal/Fyldt) er en
+  overgangsløsning. Fyldningen skal tælles af optændingen selv, ikke af et tryk,
+  og knapperne forsvinder, når tællingen kan stå alene.
+- **Årstælleren starter fra 5.13.** `wood_fills_year` tæller kun tryk fra 5.13
+  og frem, og der findes ingen data fra før: loggen er 24 timer og bliver
+  overskrevet ved hver upload. 2026 bliver derfor for lavt, medmindre der lægges
+  en startbeholdning ind. Sig det højt, hver gang forbruget vises for et år,
+  appen ikke har set fra 1. januar.
+- **`trend` i `braende` er en 120-minutters hældning, ikke temperaturen nu.**
+  Et fyr, der lige er tændt, kan stige i ti minutter, mens `trend` stadig er
+  stærkt negativ (5/12: 37,7 → 37,7 → 38,0 → 38,8 på otte minutter, mens
+  `trend=-12.8`). Læs de målte temperaturer, før du siger, at varmen ikke er
+  kommet.
 - **Mind Thomas om at maale braendkammeret, foer der taendes op naeste gang.**
   Der skal bruges tre indvendige maal i cm: hoejde x bredde x laengde. Uden
   dem viser kortet "Braendeforbrug" en streg, og der kan ikke regnes rummeter.
