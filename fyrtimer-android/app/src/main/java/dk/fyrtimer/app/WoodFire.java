@@ -1042,13 +1042,13 @@ final class WoodFire {
      * Der ledes efter en stigning på mindst RISE_LIMIT grader pr. minut over
      * fem minutter, og ankeret lægges, hvor stigningen begyndte.
      */
-    private static long jumpStart(List<Long> times, List<Double> values, double threshold) {
-        if (values.size() < 4) {
-            return 0L;
+    /** Ankeret for en optaending: indekset hvor ilden blev taendt, eller -1. */
+    private static int anchorIndex(List<Long> times, List<Double> values, int up, int threshold) {
+        if (up < 1 || values.size() < 4) {
+            return -1;
         }
-        int last = values.size() - 1;
         int trigger = -1;
-        for (int i = last; i >= 1; i--) {
+        for (int i = up; i >= 1; i--) {
             int back = indexBefore(times, i, 5);
             if (back < 0 || times.get(i) - times.get(back) < 4 * 60L) {
                 break;
@@ -1061,7 +1061,14 @@ final class WoodFire {
             }
         }
         if (trigger < 0) {
-            return 0L;
+            // Et koldt fyr stiger for svagt til at naa RISE_LIMIT: 4/12 gik hele
+            // optaendingen fra 26,8 til 67,7 grader med hoejst 0,88 K/min, saa
+            // der blev ikke fundet noget spring. Ankeret faldt derfor ved
+            // krydsningen kl. 13.59, og den gemte fyring endnu senere - 69 min
+            // inde i en fyring, der var taendt kl. 13.07. Uden et spring bruges
+            // det koldeste punkt i vinduet foer krydsningen, for det er der,
+            // ilden blev taendt.
+            return coldStart(times, values, up, threshold);
         }
         // Gå tilbage til det sted, hvor stigningen begyndte.
         int begin = trigger;
@@ -1100,13 +1107,51 @@ final class WoodFire {
         // en optænding.
         double low = values.get(cold);
         double high = low;
-        for (int i = cold; i <= last; i++) {
+        for (int i = cold; i <= up; i++) {
             high = Math.max(high, values.get(i));
         }
         if (high - low < 8.0) {
-            return 0L;
+            return -1;
         }
-        return times.get(cold);
+        return cold;
+    }
+
+    /**
+     * Ankeret, naar der slet ikke er noget spring at maale paa. Findes som det
+     * nyeste af de koldeste punkter i vinduet foer krydsningen - der laa fyret
+     * koldt, og der blev ilden taendt. Et fyr, der aldrig kom under graensen,
+     * har ingen optaending at finde, og saa maa ankeret blive, hvor det var.
+     */
+    private static int coldStart(List<Long> times, List<Double> values, int up, int threshold) {
+        int cold = -1;
+        double lowest = Double.POSITIVE_INFINITY;
+        long since = times.get(up) - 180 * 60L;
+        for (int i = up; i >= 0 && times.get(i) >= since; i--) {
+            // Det nyeste af de koldeste punkter: efter en lang pause staar
+            // temperaturen stille, og ankeret skal ligge ved optaendingen - ikke
+            // tre timer tidligere.
+            if (values.get(i) <= lowest) {
+                lowest = values.get(i);
+                cold = i;
+            }
+        }
+        if (cold < 0 || cold >= up || lowest >= threshold - 10) {
+            return -1;
+        }
+        double high = lowest;
+        for (int i = cold; i <= up; i++) {
+            high = Math.max(high, values.get(i));
+        }
+        if (high - lowest < 8.0) {
+            return -1;
+        }
+        return cold;
+    }
+
+    /** Ankeret som tidspunkt - bruges af estimatet. */
+    private static long jumpStart(List<Long> times, List<Double> values, double threshold) {
+        int at = anchorIndex(times, values, values.size() - 1, (int) Math.round(threshold));
+        return at < 0 ? 0L : times.get(at);
     }
 
     /**
@@ -1368,6 +1413,15 @@ final class WoodFire {
                 flat = 1;
             }
             int begin = i;
+            // Fyringen regnes fra optaendingen, ikke fra den krydsning, hvor den
+            // udjævnede kurve nåede tom-graensen. 4/12 blev fyret tændt 13.07,
+            // men krydsningen faldt 14.16, saa den gemte fyring blev 69 minutter
+            // for kort - og det var det tal, modellen lærte af.
+            int anchor = anchorIndex(times, values, i, threshold);
+            if (anchor >= 0 && anchor < begin) {
+                begin = anchor;
+                start = times.get(begin);
+            }
             int minutes = (int) Math.round((times.get(down) - start) / 60.0);
             if (minutes > LONG_BURN_MINUTES) {
                 // En fyring over 12 timer er som regel fyldt op undervejs, og så
@@ -1466,7 +1520,8 @@ final class WoodFire {
                     + ";bud=" + Math.round(burn.predicted)
                     + ";min=" + Math.round(burn.minutes)
                     + ";start=" + burn.at
-                    + ";fyld=" + TimerStore.woodFillNear(context, burn.at));
+                    + ";fyld=" + TimerStore.woodFillNear(context, burn.at)
+                    + ";anker=" + Math.round((times.get(i) - start) / 60.0));
         }
         if (added > 0 || replaced > 0) {
             // Et fast sted i loggen at se, om historikken vokser, saa det ikke

@@ -28,6 +28,11 @@ To udgaver af samme app:
   sammen med loggen: står id'et allerede i en `paamindelse;vist` eller
   `paamindelse;sendt`-linje, er filen brugt op og skal lades igen med det
   samme. Sig det højt, når den lades, og hvad det nye id er.
+- **Siden 5.07 behøver filen intet `id`.** Nøglen laves da af fyringens
+  slutning (`udfald-<tid>`), og filen kan ligge permanent. Står der et `id`,
+  vinder det. Et nyt `id` på en fyring, der allerede er sendt, giver en ekstra
+  afsendelse — og en fyring, der måles om med en anden længde, får en ny nøgle
+  og sender igen.
 - **Før hver build: skriv først, hvad der er under test lige nu, og om
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
@@ -221,6 +226,31 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    11 timer den 2/12): spring besked og hændelse over, når `left` er over 180
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
+
+## 5.12 (bygget 5/12)
+
+Ankeret skal ligge ved **optændingen**, ikke ved den krydsning, hvor
+temperaturen nåede tom-grænsen.
+
+- Målt 4/12: fyret blev tændt kl. 13.07, men hele optændingen steg med højst
+  **0,88 K/min** — aldrig over grænsen 0,9, som `jumpStart` krævede. Der blev
+  derfor intet spring fundet, og ankeret faldt ved krydsningen kl. 13.59.
+- Den **gemte** fyring var værre: `learnHistory` tog den udjævnede kurves
+  krydsning, altså 14.16 — 69 minutter inde i fyringen. Fyringen blev gemt som
+  695 min i stedet for ca. 764, og det var det tal, modellen lærte af. Appens
+  bud var 801, altså kun 5 % for højt: det var **målingen**, der var gal.
+- `jumpStart` er delt i `anchorIndex(times, values, up, threshold)` (indeks) og
+  en tynd `jumpStart` (tid). Uden et spring bruges `coldStart(...)`: det nyeste
+  af de koldeste punkter op til 180 min før krydsningen, kræver under
+  `threshold - 10` og mindst 8 K stigning. Ingen nye tal — begge grænser
+  fandtes i forvejen.
+- `learnHistory` bruger nu samme anker, så estimat og gemt fyring ikke længere
+  kan pege på hvert sit tidspunkt. `braende;laert` har fået `;anker=` (minutter
+  fra optænding til krydsning).
+- Skal bekræftes ved næste fyring: `braende;anker;…;valgt=` skal ligge ved det
+  tidspunkt, ilden blev tændt, og `braende;laert;…;anker=` skal vise ~67.
+- Fyringen 4/12 ligger stadig i historikken til ca. 13.07 den 5/12. Når den
+  måles igen med det nye anker, retter den sig selv til ca. 764 min.
 
 ## 5.11 (bygget 4/12)
 
