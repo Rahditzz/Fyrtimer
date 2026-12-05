@@ -275,6 +275,29 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.16 (bygget 5/12)
+
+**Pillefyr-linjen lovede en start, mens kedlen allerede steg.** 5/12 stod der
+"Pillefyret starter om ca. 3 t 26 min — kl. 02.10 (ved 25 °C)", mens
+temperaturen gik 37,7 → 38,8 på otte minutter. Årsagen er fittet: det regner på
+60 minutters nedkøling, og efter et langt fald peger det nedad længe efter, at
+temperaturen er vendt.
+
+- Der regnes nu på de sidste tyve minutter **først**. Stiger temperaturen mere
+  end **0,15 K/min** dér, vises ingen nedtælling, men `reason=rise`:
+  «Temperaturen stiger, så pillefyret starter ikke lige nu — der er noget andet,
+  der varmer kedlen.» Pumpens sving er ca. 0,015 K/min og et nyttændt fyr ca.
+  0,5 K/min, så grænsen kan skelne dem.
+- `rise=` (K/time) skrives i pille-estimatet, så grunden kan ses.
+
+To ting mere, som ikke rører fyringens måling:
+
+1. **`stigning25=`** i `braende`: den korte hældning (25 min) ved siden af
+   `trend` (120 min), så en stigning ikke bliver læst som fortsat fald.
+2. **`fyld_daekning=9/10`** i `dag;resume`: hvor mange af de seneste ti
+   fyringer der har et fyldmærke. Det er tallet, der afgør, om fyldknapperne kan
+   fjernes — og om et tryk bliver tabt.
+
 ## 5.15 (bygget 5/12)
 
 **En temperaturregel i påmindelsesfilen.** Filen kan nu have sin egen blok ved

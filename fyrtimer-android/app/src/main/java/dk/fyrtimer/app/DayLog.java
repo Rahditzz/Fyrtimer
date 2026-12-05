@@ -47,6 +47,20 @@ final class DayLog {
                     }
                 }
             }
+            // Hvor mange af de seneste ti fyringer der faktisk har et
+            // fyldmaerke. Det er tallet, der afgoer, om fyldknapperne kan
+            // undvaeres - og om et tryk bliver tabt.
+            int marked = 0;
+            int counted = 0;
+            for (WoodModel.Burn burn : burns) {
+                if (counted >= 10) {
+                    break;
+                }
+                counted++;
+                if (!TimerStore.woodFillNear(context, burn.at).isEmpty()) {
+                    marked++;
+                }
+            }
             double perFill = WoodVolume.perFill(context);
             Diag.log(context, "dag;resume;dato=" + yesterday
                     + ";maalte_i_dag=" + measured
@@ -54,7 +68,8 @@ final class DayLog {
                     + ";fyld_i_aar=" + fillsYear
                     + ";rm_i_aar=" + (perFill > 0
                     ? WoodVolume.rm(fillsYear * perFill) : "-")
-                    + ";kammer=" + (perFill > 0 ? "ja" : "nej"));
+                    + ";kammer=" + (perFill > 0 ? "ja" : "nej")
+                    + ";fyld_daekning=" + marked + "/" + counted);
         } catch (Exception ignored) {
             // Et resume maa ikke kunne stoppe et tjek.
         }

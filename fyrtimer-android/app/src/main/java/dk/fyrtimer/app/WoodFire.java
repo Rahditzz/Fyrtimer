@@ -212,6 +212,11 @@ final class WoodFire {
             // Afstanden til tom-graensen skrives med, saa det kan ses, om et bud
             // bygger paa et lille spring eller paa naesten hele skalaen.
             out.put("margin", round(current - threshold, 1));
+            // Den korte haeldning ved siden af den lange: "trend" er 120
+            // minutter og hanger efter et fald, saa et fyr, der lige er taendt,
+            // kan stige, mens trend stadig er staerkt negativ (5/12). Uden det
+            // tal blev en stigning laest som fortsat fald.
+            out.put("stigning25", round(recentRise * 60.0, 1));
             out.put("amp", round(Math.max(0, amplitude), 1));
             out.put("samples", times.size());
             if (!Double.isNaN(effectKw)) {

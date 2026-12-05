@@ -34,6 +34,13 @@ final class PelletEstimate {
     /** Mindste tidsrum mellem første og sidste måling i fittet. */
     private static final long MIN_SPAN_SECONDS = 10 * 60L;
     /**
+     * Hvor meget temperaturen skal stige pr. minut over de sidste tyve, foer
+     * der slet ikke regnes paa en start. Et sving fra cirkulationspumpen er
+     * ca. 0,3 K over tyve minutter (0,015 K/min), mens et fyr, der lige er
+     * taendt, stiger 0,5 K/min - saa graensen kan skelne de to.
+     */
+    private static final double MIN_RISE = 0.15;
+    /**
      * Varmetab pr. minut pr. grad over udeluften, til det første bud før
      * brændefyr-estimatet har målt, hvor hurtigt netop dette fyr køler af.
      */
@@ -80,6 +87,23 @@ final class PelletEstimate {
             // falder mod grænsen.
             if (woodBurning(context, now)) {
                 return store(context, reason(out, "wood"));
+            }
+            // Stiger temperaturen, er der noget, der varmer kedlen - typisk
+            // braendet. Saa giver en nedtaelling til pillefyret ingen mening,
+            // heller ikke selv om 60-minutters fittet stadig peger nedad efter
+            // et langt fald: 5/12 steg kedlen 37,7 -> 38,8 paa otte minutter,
+            // mens appen stadig lovede "starter om 3 t 26 min".
+            List<Long> recentTimes = new ArrayList<>();
+            List<Double> recentValues = new ArrayList<>();
+            samples.copySince(now - 20 * 60L, recentTimes, recentValues);
+            double recent = recentTimes.size() >= 3
+                    && recentTimes.get(recentTimes.size() - 1) - recentTimes.get(0) >= 8 * 60L
+                    ? slopePerMinute(recentTimes, recentValues) : Double.NaN;
+            if (!Double.isNaN(recent)) {
+                out.put("rise", round(recent * 60.0, 1));
+            }
+            if (!Double.isNaN(recent) && recent > MIN_RISE) {
+                return store(context, reason(out, "rise"));
             }
             double setpoint = number(controller, "boiler_temp_wanted");
             double diff = diffUnder(context, controller);

@@ -1274,6 +1274,9 @@ function pelletText(est) {
   if (est.reason === "threshold") {
     return "Pillefyret starter ved setpunktet minus differens under — tallene er ikke hentet endnu.";
   }
+  if (est.reason === "rise") {
+    return "Temperaturen stiger, så pillefyret starter ikke lige nu — der er noget andet, der varmer kedlen.";
+  }
   if (est.reason === "slow") {
     return "Temperaturen falder ikke, så pillefyret starter ikke af sig selv lige nu.";
   }
