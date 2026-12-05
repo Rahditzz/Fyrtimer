@@ -293,6 +293,33 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.22 (bygget 5/12) — TESTUDGAVE
+
+**Sikringsalarmen skal afprøves.** Den bliver planlagt otte gange i døgnet, men
+har aldrig ringet (`tjek;sikring=1` findes ikke i loggen), fordi det normale tjek
+altid kom først. Den er appens livline, hvis kæden knækker — og en livline, der
+aldrig er prøvet, er ingen livline.
+
+- `SAFETY_MINUTES = 5` og `SAFETY_TEST = true`: den normale kæde holdes på 60
+  minutter, så det er sikringen, der vælter den. Ellers ville sikringen blot
+  blive planlagt 5 minutter frem ved hvert normalt tjek og aldrig nå at ringe.
+- Testen er bestået, når `tjek;sikring=1` står i loggen med jævne mellemrum.
+- **Bagefter:** `SAFETY_MINUTES = 30` og `SAFETY_TEST = false` (5.23).
+- Under testen måler appen hvert 5. minut via sikringsvejen i stedet for den
+  normale kæde. Det er de samme målinger, blot en anden vækkeur-vej.
+
+Tre ting mere i samme udgave:
+
+1. **`braende;dom;antal=5;median=…;vaerst=…;graense=15`** — appen måler nu selv
+   kriteriet på de fem nyeste fyringer med et bud. `braende;laert;…` har også
+   fået `;fejl=` pr. fyring (positiv = fyringen varede længere end buddet).
+2. **Ankerlinjen skrives kun, når ankeret flytter sig.** Før blev den skrevet ved
+   hvert tjek, så længe temperaturen lå inden for 2 K af grænsen (5/12: 23.11,
+   23.23, 23.26, 23.28 — samme værdi hver gang).
+3. **Ankeret vælges nu på den rå kurve** inden for tyve minutter af det udjævnede
+   minimum, så de ~10 minutters efterslæb forsvinder (5/12: 22.36 mod 22.25).
+   Vinduet holder pumpens sving væk fra resten af timen.
+
 ## 5.21 (bygget 5/12)
 
 **Notifikationen sagde "Log sendt", ogsaa naar det var temperaturen.** 5/12 kl.

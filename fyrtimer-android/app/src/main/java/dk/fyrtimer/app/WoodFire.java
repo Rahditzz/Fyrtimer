@@ -328,7 +328,8 @@ final class WoodFire {
             // graensen - og det var praecis hele pointen (5/12: temperaturen
             // vendte 22.25, men ankeret faldt foerst ved krydsningen 23.1x).
             // Gaar pillefyret ikke, og stiger temperaturen, saettes ankeret nu.
-            long riseAt = woodRiseOnly ? riseStart(historyTimes, historySmooth) : 0L;
+            long riseAt = woodRiseOnly
+                    ? riseStart(historyTimes, historySmooth, historyValues) : 0L;
             if (riseAt > 0) {
                 JSONObject earlier = TimerStore.woodEstimateJson(context);
                 long earlierStart = earlier.optLong("burn_start", 0L);
@@ -487,11 +488,17 @@ final class WoodFire {
                 // Ankeret er det, hele maalingen hviler paa. Derfor skrives alle
                 // tre tidspunkter: hvor stigningen begyndte, hvor graensen blev
                 // krydset, og hvad der blev valgt.
-                Diag.log(context, "braende;anker;stigning=" + candidate
-                        + ";krydsning=" + rawUp + ";valgt=" + burnStart
-                        + ";grund=" + (pelletAnchor ? "pille_top"
-                        : riseAnchor ? "stigning" : "spring")
-                        + ";pille_top=" + pelletTop);
+                // 5.22: linjen blev skrevet ved HVERT tjek, saa længe
+                // temperaturen laa inden for 2 K af graensen (5/12 kl. 23.11,
+                // 23.23, 23.26, 23.28 - samme vaerdi hver gang). Nu skrives den
+                // kun, naar ankeret flytter sig.
+                if (burnStart != previousStart) {
+                    Diag.log(context, "braende;anker;stigning=" + candidate
+                            + ";krydsning=" + rawUp + ";valgt=" + burnStart
+                            + ";grund=" + (pelletAnchor ? "pille_top"
+                            : riseAnchor ? "stigning" : "spring")
+                            + ";pille_top=" + pelletTop);
+                }
             }
             boolean newBurn = false;
             if (burnStart > 0 && burnStart != previousStart) {
@@ -1257,7 +1264,7 @@ final class WoodFire {
      * sidste time. Returnerer 0, hvis temperaturen ikke er steget mindst 1 K
      * siden - saa er der ikke tale om en optaending, men om stoj.
      */
-    private static long riseStart(List<Long> times, double[] smooth) {
+    private static long riseStart(List<Long> times, double[] smooth, List<Double> raw) {
         if (times.isEmpty() || smooth == null || smooth.length != times.size()) {
             return 0L;
         }
@@ -1271,7 +1278,18 @@ final class WoodFire {
         if (smooth[newest] - smooth[low] < 1.0) {
             return 0L;
         }
-        return times.get(low);
+        // 5.22: den udjaevnde kurve hanger ca. ti minutter efter - 5/12 landede
+        // ankeret 22.36, mens det raa vendepunkt var 22.25. Det koldeste raa
+        // punkt inden for tyve minutter af det udjaevnde minimum er vendepunktet;
+        // vinduet holder pumpens sving vaek fra resten af timen.
+        int best = low;
+        for (int i = 0; i < times.size(); i++) {
+            if (Math.abs(times.get(i) - times.get(low)) <= 20 * 60L
+                    && raw.get(i) < raw.get(best)) {
+                best = i;
+            }
+        }
+        return times.get(best);
     }
 
     private static boolean dipSince(List<Long> times, List<Double> values, long since,
@@ -1632,7 +1650,11 @@ final class WoodFire {
                     + ";min=" + Math.round(burn.minutes)
                     + ";start=" + burn.at
                     + ";fyld=" + TimerStore.woodFillNear(context, burn.at)
-                    + ";anker=" + Math.round((times.get(i) - start) / 60.0));
+                    + ";anker=" + Math.round((times.get(i) - start) / 60.0)
+                    + ";fejl=" + (burn.predicted >= 20
+                            ? String.valueOf(Math.round((burn.minutes - burn.predicted)
+                                    / burn.predicted * 100))
+                            : "?"));
         }
         if (added > 0 || replaced > 0) {
             // Et fast sted i loggen at se, om historikken vokser, saa det ikke
@@ -1652,6 +1674,29 @@ final class WoodFire {
                 list.append(one.at).append('=').append(Math.round(one.minutes));
             }
             Diag.log(context, "braende;gemt;antal=" + stored.size() + ";liste=" + list);
+            // 5.22: kriteriet (15 %, aftalt 5/12) maales af appen selv, saa det
+            // kan ses i loggen uden at nogen regner det ud bagefter. Listen er
+            // nyeste foerst, saa de fem nyeste fyringer med et bud taeller.
+            List<Double> errors = new ArrayList<>();
+            for (WoodModel.Burn one : stored) {
+                if (one.predicted >= 20 && one.minutes >= 20) {
+                    errors.add(Math.abs(one.minutes - one.predicted) / one.predicted * 100.0);
+                    if (errors.size() >= 5) {
+                        break;
+                    }
+                }
+            }
+            if (!errors.isEmpty()) {
+                java.util.Collections.sort(errors);
+                int last = errors.size() - 1;
+                double median = last % 2 == 0
+                        ? errors.get(last / 2)
+                        : (errors.get(last / 2) + errors.get(last / 2 + 1)) / 2.0;
+                Diag.log(context, "braende;dom;antal=" + errors.size()
+                        + ";median=" + Math.round(median)
+                        + ";vaerst=" + Math.round(errors.get(last))
+                        + ";graense=15");
+            }
         }
         return added;
     }
@@ -2315,6 +2360,11 @@ final class WoodFire {
         } else {
             minutes = 5;
         }
+        if (SAFETY_TEST) {
+            // Ellers ville sikringen bare blive planlagt 5 minutter frem ved
+            // hvert normalt tjek og aldrig naa at ringe.
+            minutes = 60;
+        }
         AlarmScheduler.scheduleWood(context, System.currentTimeMillis() + minutes * 60000L);
         // 5.14: sikringsalarmen ligger ud over den planlagte. Kommer den
         // planlagte aldrig, rejser kaeden sig selv her.
@@ -2326,8 +2376,17 @@ final class WoodFire {
         }
     }
 
-    /** Hvor langt ude sikringsalarmen ligger, saa den ikke kan doe med kaeden. */
-    private static final int SAFETY_MINUTES = 30;
+    /**
+     * Hvor langt ude sikringsalarmen ligger, saa den ikke kan doe med kaeden.
+     *
+     * 5.22 TEST: 5 minutter, og den normale kaede holdes paa 60 minutter
+     * (SAFETY_TEST), saa det er sikringen, der vaelter kaeden. Den har aldrig
+     * ringet - den bliver planlagt otte gange i doegnet, men det normale tjek
+     * kommer altid foerst, saa den er aldrig afproevet. Efter testen saettes
+     * baade tallet og flaget tilbage (30 og false).
+     */
+    private static final int SAFETY_MINUTES = 5;
+    private static final boolean SAFETY_TEST = true;
     private static int lastPlanned = -1;
 
     /** Tjek med det samme, når funktionen lige er slået til. */
