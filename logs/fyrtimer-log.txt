@@ -1,63 +1,3 @@
-2026-12-04 08:30:20;froe;raa=[1796200264,26.5];[1796373003,47.3];antal=413
-2026-12-04 08:30:20;froe;offset=60min;brugt=ja;raa=3583s
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=754;ny=854;flad=false;erstat=nej;gammel_start=1796234945;ny_start=1796229004;ny_slut=1796280246
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=307;ny=301;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796288221;ny_slut=1796306286
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=966;ny=966;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308809;ny_slut=1796366767
-2026-12-04 08:30:20;froe;laert=0;serie=413;fra=2879min
-2026-12-04 08:30:20;froe;punkter=413;tilfoejet=207;ok=1
-2026-12-04 08:30:20;froe;gemt=429;laest=429
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 08:30:20;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 08:30:20;pille;min=163.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=11.5;grund=ok
-2026-12-04 08:30:20;baggrund;temp=47;kw=0;braende={"threshold":60,"now":47.1,"trend":-9.3,"margin":-12.9,"amp":0.2,"samples":37,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796369420}
-2026-12-04 08:39:04;braende;historik;foer=430;efter=428
-2026-12-04 08:39:04;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 08:39:04;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 08:39:04;baggrund;temp=45;kw=0;braende={"threshold":60,"now":45.4,"trend":-9.9,"margin":-14.6,"amp":0.2,"samples":37,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796369944}
-2026-12-04 08:46:33;braende;historik;foer=428;efter=427
-2026-12-04 08:46:34;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 08:46:34;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 08:46:34;pille;min=128.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=11.9;grund=ok
-2026-12-04 08:46:34;baggrund;temp=44;kw=0;braende={"threshold":60,"now":44,"trend":-10.2,"margin":-16,"amp":0.2,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796370393}
-2026-12-04 08:55:19;braende;historik;foer=427;efter=425
-2026-12-04 08:55:19;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 08:55:19;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 08:55:19;baggrund;temp=43;kw=0;braende={"threshold":60,"now":42.5,"trend":-10.5,"margin":-17.5,"amp":0.1,"samples":35,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796370919}
-2026-12-04 08:57:38;pille;min=114.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=11.7;grund=ok
-2026-12-04 08:57:38;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 08:57:38;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 08:57:38;status;temp=42.0;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=426;aaldste=1438min;braende={"threshold":60,"now":42,"trend":-10.6,"margin":-18,"amp":0.1,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796371058}
-2026-12-04 08:57:53;status;temp=41.9;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=426;aaldste=1438min;braende={"threshold":60,"now":42,"trend":-10.6,"margin":-18,"amp":0.1,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796371058}
-2026-12-04 09:04:05;braende;historik;foer=426;efter=425
-2026-12-04 09:04:05;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 09:04:05;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:04:05;baggrund;temp=41;kw=0;braende={"threshold":60,"now":40.9,"trend":-10.8,"margin":-19.1,"amp":0.1,"samples":35,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796371445}
-2026-12-04 09:12:49;pille;min=101.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=11.0;grund=ok
-2026-12-04 09:12:50;braende;historik;foer=425;efter=423
-2026-12-04 09:12:50;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 09:12:50;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:12:50;baggrund;temp=40;kw=0;braende={"threshold":60,"now":39.6,"trend":-10.9,"margin":-20.4,"amp":0.1,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796371970}
-2026-12-04 09:17:55;braende;historik;foer=423;efter=422
-2026-12-04 09:17:56;laert;nej;grund=dublet;gammel=307;ny=305;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287716;ny_slut=1796305989
-2026-12-04 09:17:56;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:17:56;baggrund;temp=39;kw=0;braende={"threshold":60,"now":39,"trend":-10.9,"margin":-21,"amp":0.2,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796372275}
-2026-12-04 09:23:19;pille;min=101.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=10.0;grund=ok
-2026-12-04 09:23:20;laert;nej;grund=dublet;gammel=307;ny=307;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287566;ny_slut=1796305989
-2026-12-04 09:23:20;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:23:20;baggrund;temp=38;kw=0;braende={"threshold":60,"now":38.4,"trend":-10.9,"margin":-21.6,"amp":0.2,"samples":34,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796372600}
-2026-12-04 09:32:06;braende;historik;foer=422;efter=420
-2026-12-04 09:32:06;laert;nej;grund=dublet;gammel=307;ny=312;flad=false;erstat=nej;gammel_start=1796287716;ny_start=1796287291;ny_slut=1796305989
-2026-12-04 09:32:06;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:32:06;baggrund;temp=37;kw=0;braende={"threshold":60,"now":37.4,"trend":-11,"margin":-22.6,"amp":0.2,"samples":33,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796373126}
-2026-12-04 09:40:50;pille;min=104.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=8.2;grund=ok
-2026-12-04 09:40:51;braende;historik;foer=420;efter=419
-2026-12-04 09:40:51;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:40:51;baggrund;temp=37;kw=0;braende={"threshold":60,"now":36.6,"trend":-10.8,"margin":-23.4,"amp":0.3,"samples":33,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796373651}
-2026-12-04 09:46:14;braende;historik;foer=419;efter=417
-2026-12-04 09:46:14;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
-2026-12-04 09:46:14;baggrund;temp=36;kw=0;braende={"threshold":60,"now":36,"trend":-10.7,"margin":-24,"amp":0.3,"samples":33,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.248,"ok":false,"reason":"below","burn_start":1796308064,"total":1505,"fill_at":1796318470,"updated":1796373974}
 2026-12-04 09:51:20;pille;min=106.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=7.2;grund=ok
 2026-12-04 09:51:21;braende;historik;foer=417;efter=416
 2026-12-04 09:51:31;laert;nej;grund=dublet;gammel=966;ny=960;flad=false;erstat=nej;gammel_start=1796308698;ny_start=1796308698;ny_slut=1796366276
@@ -959,4 +899,76 @@
 2026-12-05 08:22:04;status;temp=24.8;oensket=50.0;kw=4.9;pct=29.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=399;aaldste=1437min;braende={"threshold":60,"now":24.8,"trend":-1.4,"margin":-35.2,"amp":0,"samples":36,"kw":4.9,"state":"state_5","pct":29,"hopper":10,"hopper24":0,"swing":1.236,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796455324}
 2026-12-05 08:22:05;status;temp=24.8;oensket=50.0;kw=4.9;pct=29.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=10.0;hopper24=0.0;diff=25;over=10;maalinger=399;aaldste=1438min;braende={"threshold":60,"now":24.8,"trend":-1.4,"margin":-35.2,"amp":0,"samples":36,"kw":4.9,"state":"state_5","pct":29,"hopper":10,"hopper24":0,"swing":1.236,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796455324}
 2026-12-05 08:22:07;tryk Send log til GitHub
-2026-12-05 08:22:07;log;vist=24t;linjer=961;udeladt=3397
+2026-12-05 08:22:10;log;github;sendt;linjer=962;kB=216;sti=logs/fyrtimer-log.txt
+2026-12-05 08:23:13;baggrund;temp=25;kw=7;braende={"threshold":60,"now":24.9,"trend":-1.4,"margin":-35.1,"amp":0.1,"samples":37,"kw":6.5,"state":"state_5","pct":39,"hopper":10,"hopper24":0,"swing":1.231,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796455393}
+2026-12-05 08:37:33;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-05 08:37:33;braende;historik;foer=400;efter=395
+2026-12-05 08:37:33;baggrund;temp=35;kw=16;braende={"threshold":60,"now":35.2,"trend":-1.1,"margin":-24.8,"amp":1.8,"samples":34,"kw":15.9,"state":"state_5","pct":100,"hopper":10,"hopper24":0.4,"swing":1.227,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796456253}
+2026-12-05 08:48:01;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-05 08:48:01;braende;historik;foer=395;efter=391
+2026-12-05 08:48:01;status;temp=37.8;oensket=50.0;kw=15.9;pct=100.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=0.4;diff=25;over=10;maalinger=391;aaldste=1438min;braende={"threshold":60,"now":37.8,"trend":0,"margin":-22.2,"amp":2.4,"samples":33,"kw":15.9,"state":"state_5","pct":100,"hopper":9,"hopper24":0.4,"swing":1.24,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796456881}
+2026-12-05 08:48:01;status;temp=37.8;oensket=50.0;kw=15.9;pct=100.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=1.2;diff=25;over=10;maalinger=391;aaldste=1438min;braende={"threshold":60,"now":37.8,"trend":0,"margin":-22.2,"amp":2.4,"samples":33,"kw":15.9,"state":"state_5","pct":100,"hopper":9,"hopper24":0.4,"swing":1.24,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796456881}
+2026-12-05 08:48:29;status;temp=37.8;oensket=50.0;kw=15.9;pct=100.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=1.2;diff=25;over=10;maalinger=391;aaldste=1439min;braende={"threshold":60,"now":37.8,"trend":0,"margin":-22.2,"amp":2.4,"samples":33,"kw":15.9,"state":"state_5","pct":100,"hopper":9,"hopper24":1.2,"swing":1.26,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796456909}
+2026-12-05 08:48:35;tryk Fyld Fyldt
+2026-12-05 08:48:35;braende;fyld=fyldt;burn_start=1796389181;kl=1796456915;levende=0
+2026-12-05 08:52:19;froe;raa=[1796287987,43.5];[1796460724,37.3];antal=413
+2026-12-05 08:52:19;froe;offset=60min;brugt=ja;raa=3585s
+2026-12-05 08:52:19;laert;ret;gammel=307;ny=357;flad=false;gammel_start=1796287716;ny_start=1796284804;ny_slut=1796306225
+2026-12-05 08:52:19;optænding;udfald=357;bud=325;top=74;start=44;stigning=31;fald1t=-3;aftapninger=0;flad=0
+2026-12-05 08:52:19;braende;laert;grund=froe;bud=325;min=357;start=1796284804;fyld=lille;anker=56
+2026-12-05 08:52:19;braende;laert;ny=0;ret=1;komplet=10;gemt=10
+2026-12-05 08:52:19;froe;laert=0;serie=413;fra=2879min
+2026-12-05 08:52:19;froe;punkter=413;tilfoejet=207;ok=1
+2026-12-05 08:52:19;froe;gemt=398;laest=398
+2026-12-05 08:52:25;baggrund;temp=38;kw=16;braende={"threshold":60,"now":37.9,"trend":1.3,"margin":-22.1,"amp":2.1,"samples":41,"kw":15.9,"state":"state_5","pct":100,"hopper":9,"hopper24":1.2,"swing":1.279,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457139}
+2026-12-05 08:52:25;paamindelse;laest;id=at-1796460300;naar=at;efter=1796455366;minutter=15
+2026-12-05 09:02:50;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-05 09:02:50;braende;historik;foer=399;efter=397
+2026-12-05 09:02:50;status;temp=43.7;oensket=50.0;kw=8.6;pct=53.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=1.2;diff=25;over=10;maalinger=397;aaldste=1438min;braende={"threshold":60,"now":43.7,"trend":3,"margin":-16.3,"amp":1.4,"samples":40,"kw":8.6,"state":"state_5","pct":53,"hopper":9,"hopper24":1.2,"swing":1.294,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457770}
+2026-12-05 09:02:56;status;temp=44.0;oensket=50.0;kw=8.5;pct=52.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=1.2;diff=25;over=10;maalinger=397;aaldste=1438min;braende={"threshold":60,"now":43.7,"trend":3,"margin":-16.3,"amp":1.4,"samples":40,"kw":8.6,"state":"state_5","pct":53,"hopper":9,"hopper24":1.2,"swing":1.294,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457770}
+2026-12-05 09:03:21;status;temp=44.0;oensket=50.0;kw=8.5;pct=52.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=2.0;diff=25;over=10;maalinger=397;aaldste=1439min;braende={"threshold":60,"now":44,"trend":3,"margin":-16,"amp":1.4,"samples":40,"kw":8.5,"state":"state_5","pct":52,"hopper":9,"hopper24":2,"swing":1.302,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457801}
+2026-12-05 09:03:46;status;temp=44.0;oensket=50.0;kw=8.5;pct=52.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=2.0;diff=25;over=10;maalinger=397;aaldste=1439min;braende={"threshold":60,"now":44,"trend":3,"margin":-16,"amp":1.4,"samples":40,"kw":8.5,"state":"state_5","pct":52,"hopper":9,"hopper24":2,"swing":1.311,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457826}
+2026-12-05 09:04:06;tryk Opdater
+2026-12-05 09:04:07;graf;offset=60min;brugt=ja;raa=3536s
+2026-12-05 09:04:07;braende;historik;foer=397;efter=396
+2026-12-05 09:04:07;status;temp=44.6;oensket=50.0;kw=7.7;pct=47.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=2.0;diff=25;over=10;maalinger=396;aaldste=1437min;braende={"threshold":60,"now":44.6,"trend":3,"margin":-15.4,"amp":1.5,"samples":40,"kw":7.7,"state":"state_5","pct":47,"hopper":9,"hopper24":2,"swing":1.319,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457847}
+2026-12-05 09:04:11;status;temp=44.6;oensket=50.0;kw=7.7;pct=47.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=2.0;diff=25;over=10;maalinger=396;aaldste=1438min;braende={"threshold":60,"now":44.6,"trend":3,"margin":-15.4,"amp":1.5,"samples":40,"kw":7.7,"state":"state_5","pct":47,"hopper":9,"hopper24":2,"swing":1.319,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457847}
+2026-12-05 09:04:13;tryk 1 time 3 timer 6 timer 12 timer 24 timer
+2026-12-05 09:04:15;valg 1 time 3 timer 6 timer 12 timer 24 timer=1
+2026-12-05 09:04:15;tryk 1 time 3 timer 6 timer 12 timer 24 timer
+2026-12-05 09:04:15;graf;offset=60min;brugt=ja;raa=3592s
+2026-12-05 09:04:23;tryk 1 time 3 timer 6 timer 12 timer 24 timer
+2026-12-05 09:04:24;valg 1 time 3 timer 6 timer 12 timer 24 timer=3
+2026-12-05 09:04:24;tryk 1 time 3 timer 6 timer 12 timer 24 timer
+2026-12-05 09:04:25;graf;offset=60min;brugt=ja;raa=3582s
+2026-12-05 09:04:36;status;temp=44.6;oensket=50.0;kw=7.7;pct=47.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=9.0;hopper24=2.0;diff=25;over=10;maalinger=396;aaldste=1438min;braende={"threshold":60,"now":44.6,"trend":3,"margin":-15.4,"amp":1.5,"samples":40,"kw":7.7,"state":"state_5","pct":47,"hopper":9,"hopper24":2,"swing":1.327,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796457876}
+2026-12-05 09:09:48;braende;historik;foer=396;efter=395
+2026-12-05 09:09:48;baggrund;temp=48;kw=6;braende={"threshold":60,"now":47.5,"trend":4.8,"margin":-12.5,"amp":1.3,"samples":40,"kw":5.7,"state":"state_5","pct":34,"hopper":9,"hopper24":2,"swing":1.336,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796458188}
+2026-12-05 09:17:02;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-05 09:17:02;braende;historik;foer=395;efter=394
+2026-12-05 09:17:02;status;temp=49.8;oensket=50.0;kw=4.6;pct=27.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=8.0;hopper24=2.0;diff=25;over=10;maalinger=394;aaldste=1439min;braende={"threshold":60,"now":49.8,"trend":7.1,"margin":-10.2,"amp":0.9,"samples":40,"kw":4.6,"state":"state_5","pct":27,"hopper":8,"hopper24":2,"swing":1.342,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796458622}
+2026-12-05 09:24:47;braende;historik;foer=394;efter=391
+2026-12-05 09:24:47;status;temp=55.0;oensket=50.0;kw=2.0;pct=10.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=8.0;hopper24=2.3;diff=25;over=10;maalinger=391;aaldste=1437min;braende={"threshold":60,"now":55,"trend":9.6,"margin":-5,"amp":0.9,"samples":39,"kw":2,"state":"state_5","pct":10,"hopper":8,"hopper24":2.3,"swing":1.344,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796459087}
+2026-12-05 09:24:53;tryk settingsCard>Fyrindstillinger 20 felter kl. 09.24
+2026-12-05 09:25:01;status;temp=55.2;oensket=50.0;kw=2.0;pct=10.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=8.0;hopper24=2.3;diff=25;over=10;maalinger=391;aaldste=1437min;braende={"threshold":60,"now":55,"trend":9.6,"margin":-5,"amp":0.9,"samples":39,"kw":2,"state":"state_5","pct":10,"hopper":8,"hopper24":2.3,"swing":1.344,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796459087}
+2026-12-05 09:25:16;tryk settingsCard>Fyrindstillinger 20 felter kl. 09.24
+2026-12-05 09:25:47;baggrund;temp=55;kw=2;braende={"threshold":60,"now":55.2,"trend":10.5,"margin":-4.8,"amp":0.9,"samples":39,"kw":2,"state":"state_5","pct":10,"hopper":8,"hopper24":2.3,"swing":1.346,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796459146}
+2026-12-05 09:32:24;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-05 09:32:24;braende;historik;foer=391;efter=390
+2026-12-05 09:32:24;status;temp=57.0;oensket=50.0;kw=2.0;pct=10.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=8.0;hopper24=2.3;diff=25;over=10;maalinger=390;aaldste=1438min;braende={"threshold":60,"now":57,"trend":12.8,"margin":-3,"amp":0.9,"samples":38,"kw":2,"state":"state_5","pct":10,"hopper":8,"hopper24":2.3,"swing":1.349,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796459544}
+2026-12-05 09:37:14;braende;historik;foer=390;efter=389
+2026-12-05 09:37:14;status;temp=58.3;oensket=50.0;kw=2.0;pct=10.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=8.0;hopper24=2.4;diff=25;over=10;maalinger=389;aaldste=1439min;braende={"threshold":60,"now":58.3,"trend":14,"margin":-1.7,"amp":0.7,"samples":38,"kw":2,"state":"state_5","pct":10,"hopper":8,"hopper24":2.4,"swing":1.351,"ok":false,"reason":"pellet","burn_start":1796389181,"total":1071,"fill_at":1796398025,"updated":1796459834}
+2026-12-05 09:43:16;pille;tilstand=state_5→state_9
+2026-12-05 09:43:16;pille;stop;kw=0,0;sek=4938
+2026-12-05 09:43:16;pille;forbrug=+2.4;niveau=10.0→8.0;min=83
+2026-12-05 09:43:16;pille;min=-;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=-;grund=slow
+2026-12-05 09:43:17;braende;historik;foer=389;efter=387
+2026-12-05 09:43:17;braende;anker;stigning=1796390164;krydsning=1796460197;valgt=1796460197
+2026-12-05 09:43:17;braende;start;temp=64.1;stigning=0.96;pellet=state_9
+2026-12-05 09:43:17;braende;spring;start=44.6;burn_start=1796460197;temp=64.1;dip=1;fra=1796389181
+2026-12-05 09:43:17;braende;tilstand=ok;min=631;prov=0;temp=64;kw=0;state=state_9;pct=0;hopper=8.0;vejr=true
+2026-12-05 09:43:17;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-05 09:43:17;baggrund;temp=64;kw=0;braende={"threshold":60,"now":64.1,"trend":15.9,"margin":4.1,"amp":1,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.4,"swing":1.351,"out":-0.9,"wind":4,"burn":0,"burn_avg":611,"measured":false,"low":581,"high":1117,"hits":3,"tries":5,"ok":true,"decline":0,"min":631,"clock":1796498057,"burns":10,"complete":10,"learned":0,"peak":64.1,"draws":0,"burn_start":1796460197,"fill_at":0,"bias":0.03,"cooling":3.235707990825176E-4,"fc_low":-1.5,"fc_high":6,"rise":19.5,"start":44.6,"drift":27.5,"total":611,"by":631,"steady":0,"conf":"foreløbigt","updated":1796460197}
+2026-12-05 09:44:32;baggrund;temp=65;kw=0;braende={"threshold":60,"now":64.9,"trend":15.9,"margin":4.9,"amp":1.1,"samples":37,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.4,"swing":1.351,"out":-0.9,"wind":4,"burn":1,"burn_avg":603,"measured":false,"low":573,"high":1117,"hits":3,"tries":5,"ok":true,"decline":1,"min":623,"clock":1796497652,"burns":10,"complete":10,"learned":0,"peak":64.9,"draws":0,"burn_start":1796460197,"fill_at":0,"bias":0.03,"cooling":3.235707990825176E-4,"fc_low":-1.5,"fc_high":6,"rise":20.3,"start":44.6,"drift":27.5,"total":604,"by":623,"steady":0,"conf":"foreløbigt","updated":1796460272}
+2026-12-05 09:46:18;baggrund;temp=66;kw=0;braende={"threshold":60,"now":66.2,"trend":17.5,"margin":6.2,"amp":1.1,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.4,"swing":1.351,"out":-0.9,"wind":4,"burn":3,"burn_avg":589,"measured":false,"low":560,"high":1117,"hits":3,"tries":5,"ok":true,"decline":0,"min":608,"clock":1796496858,"burns":10,"complete":10,"learned":0,"peak":66.2,"draws":0,"burn_start":1796460197,"fill_at":0,"bias":0.03,"cooling":3.235707990825176E-4,"fc_low":-1.5,"fc_high":6,"rise":21.6,"start":44.6,"drift":27.9,"total":592,"by":608,"steady":0,"conf":"foreløbigt","updated":1796460378}
+2026-12-05 09:46:18;log;vist=24t;linjer=973;udeladt=3457
