@@ -87,6 +87,18 @@ To udgaver af samme app:
 - **Thomas stiller pillefyrets ur 2. december.** Fyrets tid er en time foran telefonen
   (`froe;forskudt=60min;raa=3582s`). Mind ham om det, når vi taler sammen. Efter
   rettelsen skal `froe;forskudt` forsvinde af loggen og forskydningen blive ~0.
+- **Spoerg om skalaen, naar et tal ikke kan laeses alene.** `pct=29` eller
+  `kw=4,9` siger intet, foer baade bunden og toppen er kendt - her 10 % til
+  16 kW. Staar skalaen, enheden eller en graense ikke i loggen, saa spoerg om
+  den i stedet for at bygge videre paa tallet. 5.13 var paa vej til at bygge
+  en regel paa `pct` uden at vide, at pillefyret har et gulv paa 10 %, og
+  derfor blev 0,9 K/min foreslaaet som graense for noget, et 16 kW fyr selv
+  kan overskride.
+- **Anlaeggets indstillinger skal i loggen, ikke i en besked.** `Stoker
+  .settingValue("boiler", "boiler.diff_under", ...)` kan allerede laese
+  fyrets menu, og StokerCloud svarer med `val`/`min`/`max`. Log dem én gang
+  pr. version som `pille;anlaeg;...`, saa skalaen staar i loggen. Kun
+  telefonen kan hente dem.
 
 ## Sådan regulerer brændefyret (Vigas)
 
