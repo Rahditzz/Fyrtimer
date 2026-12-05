@@ -271,6 +271,7 @@
     </div>
     <div class="hint hidden" id="woodLine"></div>
     <div class="hint hidden" id="woodAge"></div>
+    <div class="hint" id="woodCount">–</div>
     <div class="hint hidden" id="woodFill" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span>Fyldte du?</span>
       <button class="btn ghost" data-fill="lille" aria-label="Fyld Lille" style="padding:6px 12px;font-size:13px">Lille</button>
@@ -331,6 +332,22 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
     <button class="btn ghost" id="woodForget" style="margin-top:10px">Slet sidste fyring</button>
     <div class="hint">Fjerner den nyeste målte optænding, hvis den blev målt forkert. Den bliver ikke lært igen fra historikken.</div>
     <div class="hint">Appen regner kun, når det er brændefyret, der varmer — pillefyret kører med effekt på over 0 kW. Tiden tælles ned fra de seneste optændingers varighed og rettes hele tiden efter temperaturen, så den følger, hvor meget der er fyldt på, og hvor hurtigt det brænder.</div>
+  </details>
+
+  <!-- Brændeforbrug -->
+  <details class="card" data-card="forbrug">
+    <summary>Brændeforbrug</summary>
+    <div class="hint">Forbruget regnes i rummeter ud fra brændkammerets tre indvendige mål i cm,
+ganget med 0,9 — kammeret regnes for fyldt næsten helt, og der er ingen knap at dreje på.</div>
+    <div class="grid2" style="margin-top:10px">
+      <input type="number" id="chamberH" step="0.5" inputmode="decimal" placeholder="Højde (cm)" />
+      <input type="number" id="chamberB" step="0.5" inputmode="decimal" placeholder="Bredde (cm)" />
+      <input type="number" id="chamberL" step="0.5" inputmode="decimal" placeholder="Længde (cm)" />
+    </div>
+    <button class="btn ghost" id="chamberSave" style="margin-top:10px">Gem mål</button>
+    <div class="hint" id="chamberState">–</div>
+    <div class="hint" id="volumeLine">–</div>
+    <div class="hint" id="volumeYears" style="margin-top:8px"></div>
   </details>
 
   <!-- Kørende timer -->
@@ -908,6 +925,7 @@ function render(status) {
     : "Log: der er ikke skrevet noget endnu.";
   renderTempAlarm(status.config);
   renderWood(status.config);
+  renderVolume(status.config);
   renderPellet(status.config);
   renderWatch(status.config);
   renderNotice(status.config);
@@ -1039,7 +1057,7 @@ function startWoodRefresh() {
   if (woodTick) return;
   woodTick = setInterval(() => {
     if (!document.hidden) refresh();
-  }, 5 * 60 * 1000);
+  }, 30 * 1000);
 }
 
 function fmtSpan(minutes) {
@@ -1178,6 +1196,47 @@ function renderWood(config) {
     woodPrefilled = true;
   }
   if (config.wood_on) startWoodRefresh();
+}
+
+/* Brændeforbrug: fyldningerne tælles pr. aar, og rummeter regnes ved visning,
+   saa en rettelse af fyldningsgraden rammer alle aar paa én gang. */
+let volumePrefilled = false;
+
+function renderVolume(config) {
+  if (!config) return;
+  const line = $("volumeLine");
+  const years = $("volumeYears");
+  const perFill = Number(config.wood_rm_fill) || 0;
+  const liters = Number(config.wood_chamber_liters) || 0;
+  if (liters > 0) {
+    line.textContent = "Brændkammer: " + Math.round(liters) + " liter · "
+      + (perFill > 0 ? perFill.toFixed(2).replace(".", ",") + " rm pr. fyldning" : "–");
+  } else {
+    line.textContent = "Brændkammeret er ikke målt endnu — tast højde, bredde og længde indvendigt.";
+  }
+  if (!volumePrefilled) {
+    $("chamberH").value = config.wood_chamber_h || "";
+    $("chamberB").value = config.wood_chamber_b || "";
+    $("chamberL").value = config.wood_chamber_l || "";
+    volumePrefilled = true;
+  }
+  $("chamberState").textContent = liters > 0
+    ? "Målene er gemt."
+    : "Tre mål i cm. Uden dem kan forbruget ikke regnes.";
+  const counts = String(config.wood_fills_year || "").split(";").filter(Boolean);
+  if (!counts.length) {
+    years.textContent = "Ingen fyldninger talt endnu.";
+    return;
+  }
+  const rows = counts.map((item) => {
+    const parts = item.split(":");
+    const count = Number(parts[1]) || 0;
+    const rm = perFill > 0
+      ? (count * perFill).toFixed(2).replace(".", ",") + " rm" : "–";
+    return parts[0] + ": " + count + " fyldninger · " + rm;
+  });
+  years.textContent = rows.join("\n");
+  years.style.whiteSpace = "pre-line";
 }
 
 function pelletText(est) {
@@ -2707,6 +2766,18 @@ async function saveWoodSettings() {
 }
 
 $("saveWood").addEventListener("click", saveWoodSettings);
+
+$("chamberSave").addEventListener("click", async () => {
+  const result = await call("saveWoodChamber",
+    $("chamberH").value, $("chamberB").value, $("chamberL").value);
+  if (!result || result.error) {
+    $("chamberState").textContent = (result && result.error) || "Kunne ikke gemme målene.";
+    return;
+  }
+  setError(null);
+  volumePrefilled = false;
+  render(result);
+});
 
 $("woodForget").addEventListener("click", async () => {
   const result = await call("deleteLastBurn");

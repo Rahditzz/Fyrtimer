@@ -1531,6 +1531,16 @@ final class WoodFire {
             Diag.log(context, "braende;laert;ny=" + added + ";ret=" + replaced
                     + ";komplet=" + WoodModel.completeCount(stored)
                     + ";gemt=" + stored.size());
+            // Hele listen, saa det kan ses hvilke fyringer der ligger bag
+            // modellen - uden at grave i prefs eller i de enkelte linjer.
+            StringBuilder list = new StringBuilder();
+            for (WoodModel.Burn one : stored) {
+                if (list.length() > 0) {
+                    list.append(';');
+                }
+                list.append(one.at).append('=').append(Math.round(one.minutes));
+            }
+            Diag.log(context, "braende;gemt;antal=" + stored.size() + ";liste=" + list);
         }
         return added;
     }

@@ -257,6 +257,49 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.13 (bygget 5/12)
+
+Tolv punkter, der ikke rører det, der måles på: **ankeret**, **kadencen**,
+**nedtællingen** og **fyld-trykket**. De seks, der gør, venter til 5.14 —
+ankeret ved pillefyrets effekttop (4), afventende fyld-tryk (6), præcise
+alarmer (11), kædens sikring (15a-c) og nedtællingens loft (16).
+
+1. **Optælling i Brændefyr-kortet.** `wood_burns` og `wood_complete` i
+   config; kortet viser, hvor mange fyringer der er målt, og hvor mange der er
+   komplette.
+2. **`pille`-linjen hvert kvarter, mens pillefyret kører.** Grunden skiftede
+   sjældent, så en drift på flere timer kunne se ud som stilhed. Grænsen er
+   15 min, når `pelletRunAt > 0`, og ellers 10 min som før.
+3. **`derefter` i påmindelsesfilen skrives med** i
+   `paamindelse;laest;…;derefter=`. Feltet ændrer ingen adfærd endnu — men en
+   fil, der holder igen, kan ses i loggen i stedet for at gættes.
+5. **`pille;noegler` og `pille;anlaeg`** én gang pr. version: fyrets feltnavne
+   plus `diff_under` og `diff_over` læst med `Stoker.settingValue`. Kun
+   telefonen kan hente dem.
+7. **`braende;gemt;antal=;liste=`** skrives, når historikken ændrer sig, med
+   hele listen som `start=minutter`.
+8. **Dagsresumé** ved første tjek efter midnat, for dagen der gik:
+   `dag;resume;dato=;maalte_i_dag=;fyld_i_dag=;fyld_i_aar=;rm_i_aar=;kammer=`.
+9. **Kortet «Brændeforbrug»** med brændkammerets tre indvendige mål i cm,
+   fyldninger pr. år (højst ti år) og rummeter regnet **ved visning**:
+   liter ÷ 1000 × 0,9. Fyldningen tælles på trykket på fyldknappen
+   (`wood_fills_year`, `wood_fills_day`) og skrives som `braende;kammer`.
+10. **Generisk indstillingslog.** `indstilling;<nøgle>=<fra>→<til>` for enhver
+    ændring i SharedPreferences. Standarden er at blive logget; hemmeligheder
+    og maskintilstand er undtaget, og en ny nøgle skrives som `(ny)`.
+12. **`hopper=` med på `baggrund`-linjen**, så forbruget kan ses ved hvert
+    tjek.
+13. Batteriknappen og `battery_ok` fandtes allerede i 5.12 — ingen ændring.
+14. **UI hvert 30. sekund** i stedet for hvert 5. minut, mens appen er åben.
+17. **En besked, der ikke må vises, skrives i loggen**
+    (`besked;nej;grund=tilladelse`), så «der kom ingen besked» kan forklares i
+    stedet for at gættes.
+
+Målt i 5.13's log: `besked;fyrtimer-braende;Log sendt` kom 21:14:31, 83 s efter
+auto-afsendelsen var sat til (20:58:28 + 15 min). Beskeden virkede altså — den
+kom bare sent, fordi kæden blev samlet op af Doze. Det er punkt 11/15, som
+venter.
+
 ## 5.12 (bygget 5/12)
 
 Ankeret skal ligge ved **optændingen**, ikke ved den krydsning, hvor

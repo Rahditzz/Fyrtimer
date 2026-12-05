@@ -345,6 +345,12 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Braendkammerets tre indvendige maal i cm. */
+        @JavascriptInterface
+        public void saveWoodChamber(int id, String height, String width, String length) {
+            background(id, () -> saveWoodChamberValues(height, width, length));
+        }
+
         @JavascriptInterface
         public void saveWood(int id, boolean enabled, String lat, String lon, boolean notify,
                             int empty) {
@@ -402,6 +408,9 @@ public class MainActivity extends Activity {
                         return out;
                     }
                     TimerStore.setWoodFill(MainActivity.this, anchor, clean, nowSeconds);
+                    // Fyldningen taelles paa aaret, saa forbruget kan vises aar
+                    // for aar - ogsaa naar maerket senere fjernes igen.
+                    TimerStore.addWoodFill(MainActivity.this, anchor);
                     Diag.log(MainActivity.this, "braende;fyld=" + clean
                             + ";burn_start=" + start + ";kl=" + anchor
                             + ";levende=" + (live ? 1 : 0));
@@ -778,6 +787,17 @@ public class MainActivity extends Activity {
                     ? woodEst.optLong("burn_start", 0L) : System.currentTimeMillis() / 1000L;
             config.put("wood_fill", TimerStore.woodFillNear(this,
                     fillAnchor > 0 ? fillAnchor : System.currentTimeMillis() / 1000L));
+            // Braendkammeret og forbruget pr. aar. Maalene er tomme, til de er
+            // tastet ind - kortet viser saa en streg i stedet for et gaet.
+            config.put("wood_chamber_h", TimerStore.woodChamber(this, "h"));
+            config.put("wood_chamber_b", TimerStore.woodChamber(this, "b"));
+            config.put("wood_chamber_l", TimerStore.woodChamber(this, "l"));
+            config.put("wood_chamber_liters", WoodVolume.liters(this));
+            config.put("wood_rm_fill", WoodVolume.perFill(this));
+            config.put("wood_fills_year", TimerStore.woodFillsYear(this));
+            java.util.List<WoodModel.Burn> measured = WoodModel.load(this);
+            config.put("wood_burns", measured.size());
+            config.put("wood_complete", WoodModel.completeCount(measured));
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             // Om loggen kan sendes til GitHub, og hvornaar den sidst blev det.
             config.put("log_token_set", !TimerStore.githubToken(this).isEmpty());
@@ -1543,6 +1563,38 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {
             // Uden svaret bliver den kendte værdi stående.
+        }
+    }
+
+    /**
+     * Gemmer braendkammerets tre indvendige maal. Tallene skrives i loggen med
+     * det samme, saa et forkert tryk kan ses og rettes.
+     */
+    private JSONObject saveWoodChamberValues(String height, String width, String length) {
+        double h = number(height);
+        double b = number(width);
+        double l = number(length);
+        if (h <= 0 || b <= 0 || l <= 0) {
+            return failure("Alle tre mål skal være større end nul (cm).");
+        }
+        TimerStore.setWoodChamber(this, "h", h);
+        TimerStore.setWoodChamber(this, "b", b);
+        TimerStore.setWoodChamber(this, "l", l);
+        Diag.log(this, "braende;kammer;h=" + h + ";b=" + b + ";l=" + l
+                + ";liter=" + Math.round(h * b * l / 1000.0)
+                + ";rm_fyld=" + String.format(java.util.Locale.US, "%.3f",
+                WoodVolume.perFill(this)));
+        return status();
+    }
+
+    private static double number(String text) {
+        if (text == null) {
+            return 0;
+        }
+        try {
+            return Double.parseDouble(text.trim().replace(',', '.'));
+        } catch (NumberFormatException exc) {
+            return 0;
         }
     }
 

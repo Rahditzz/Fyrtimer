@@ -177,8 +177,12 @@ final class PelletEstimate {
         String reason = estimate.optBoolean("ok", false)
                 ? "ok" : estimate.optString("reason", "");
         long now = System.currentTimeMillis();
+        // Koerer pillefyret, skrives linjen hvert kvarter, ogsaa selv om grunden
+        // ikke skifter: en drift paa flere timer maa ikke kunne ses som stilhed.
+        long every = TimerStore.pelletRunAt(context) > 0
+                ? 15 * 60L * 1000L : 10 * 60L * 1000L;
         synchronized (PelletEstimate.class) {
-            if (reason.equals(lastReason) && now - lastLogged < 10 * 60L * 1000L) {
+            if (reason.equals(lastReason) && now - lastLogged < every) {
                 return;
             }
             lastReason = reason;

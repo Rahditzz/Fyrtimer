@@ -1,0 +1,45 @@
+package dk.fyrtimer.app;
+
+import android.content.Context;
+
+import java.util.Locale;
+
+/**
+ * Braendeforbrug i rummeter.
+ *
+ * Rummeter = braendkammerets volumen i liter divideret med 1000 og ganget med
+ * 0,9. De 0,9 er en fast antagelse, ikke en indstilling: Thomas vil ikke kunne
+ * dreje paa en knap, og der bliver ikke maalt maengder. Braendet er laengere
+ * end normalt og stables, og der bliver ikke pakket helt taet, saa kammeret
+ * regnes for fyldt lidt under 100 %. Tallet staar her og ganges paa ved
+ * visning, saa en senere rettelse rammer alle aar paa én gang.
+ */
+final class WoodVolume {
+
+    /** Fyldningsgraden. Fast antagelse - ikke en knap. */
+    static final double FILL_SHARE = 0.9;
+
+    private WoodVolume() {
+    }
+
+    /** Braendkammerets volumen i liter, eller 0 naar det ikke er maalt. */
+    static double liters(Context context) {
+        double height = TimerStore.woodChamber(context, "h");
+        double width = TimerStore.woodChamber(context, "b");
+        double length = TimerStore.woodChamber(context, "l");
+        if (height <= 0 || width <= 0 || length <= 0) {
+            return 0;
+        }
+        return height * width * length / 1000.0;
+    }
+
+    /** Rummeter pr. fyldning, eller 0 naar kammeret ikke er maalt. */
+    static double perFill(Context context) {
+        double liters = liters(context);
+        return liters <= 0 ? 0 : liters / 1000.0 * FILL_SHARE;
+    }
+
+    static String rm(double value) {
+        return String.format(Locale.US, "%.2f", value);
+    }
+}

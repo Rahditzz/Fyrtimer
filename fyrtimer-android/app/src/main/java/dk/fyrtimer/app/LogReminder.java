@@ -101,7 +101,10 @@ final class LogReminder {
             TimerStore.setReminderSeen(context, id);
             Diag.log(context, "paamindelse;laest;id=" + id + ";naar=" + when
                     + ";efter=" + file.optLong("efter", 0L)
-                    + ";minutter=" + file.optLong("minutter", 10));
+                    + ";minutter=" + file.optLong("minutter", 10)
+                    // "derefter" er et tidligt tidspunkt, filen selv kan saette:
+                    // det skrives med, saa en fil der holder igen kan ses.
+                    + ";derefter=" + file.optLong("derefter", 0L));
         }
         if (id.equals(TimerStore.reminderShown(context)) || now < at) {
             return;

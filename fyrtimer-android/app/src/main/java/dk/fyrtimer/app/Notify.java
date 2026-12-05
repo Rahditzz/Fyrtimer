@@ -259,6 +259,9 @@ final class Notify {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
+            // Uden tilladelse forsvandt beskeden sporloest. Det skal kunne ses,
+            // naar "der kom ingen besked" skal forklares.
+            Diag.log(context, "besked;nej;grund=tilladelse;" + title);
             return;
         }
         ensureChannels(context);

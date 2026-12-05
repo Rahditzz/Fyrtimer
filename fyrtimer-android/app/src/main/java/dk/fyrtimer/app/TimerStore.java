@@ -7,6 +7,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.util.Calendar;
+import java.util.Locale;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -939,6 +941,151 @@ final class TimerStore {
             }
         }
         saveNow(prefs(context).edit().putString("wood_fill", text.toString()));
+    }
+
+    /**
+     * Fyldninger pr. aar og pr. dag, fx "2026:4". Taelles paa trykket paa
+     * fyldknappen - det er den eneste maaling af, hvor meget der er fyldt i.
+     * Hoejst ti aar gemmes, saa braendeforbruget kan vises aar for aar.
+     */
+    static String woodFillsYear(Context context) {
+        String raw = prefs(context).getString("wood_fills_year", "");
+        return raw == null ? "" : raw;
+    }
+
+    static void addWoodFill(Context context, long at) {
+        saveNow(prefs(context).edit()
+                .putString("wood_fills_year",
+                        trimYears(bump(woodFillsYear(context), yearText(at))))
+                .putString("wood_fills_day",
+                        bump(woodFillsDayRaw(context), dayText(at))));
+    }
+
+    /** Oeger den ene taeller i en liste som "2026:4;2025:22". */
+    private static String bump(String raw, String key) {
+        StringBuilder text = new StringBuilder();
+        boolean found = false;
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(";")) {
+                int colon = part.indexOf(':');
+                if (colon <= 0) {
+                    continue;
+                }
+                String name = part.trim().substring(0, colon);
+                int count;
+                try {
+                    count = Integer.parseInt(part.substring(colon + 1).trim());
+                } catch (NumberFormatException exc) {
+                    continue;
+                }
+                if (name.equals(key)) {
+                    count++;
+                    found = true;
+                }
+                if (text.length() > 0) {
+                    text.append(';');
+                }
+                text.append(name).append(':').append(count);
+            }
+        }
+        if (!found) {
+            if (text.length() > 0) {
+                text.append(';');
+            }
+            text.append(key).append(":1");
+        }
+        return text.toString();
+    }
+
+    /** Beholder de ti nyeste aar, saa listen ikke vokser ud af prefs. */
+    private static String trimYears(String raw) {
+        String[] parts = raw.split(";");
+        if (parts.length <= 10) {
+            return raw;
+        }
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        for (String part : parts) {
+            if (part.trim().isEmpty()) {
+                continue;
+            }
+            kept.add(part.trim());
+        }
+        kept.sort((left, right) ->
+                right.substring(0, right.indexOf(':')).compareTo(left.substring(0, left.indexOf(':'))));
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < kept.size() && i < 10; i++) {
+            if (text.length() > 0) {
+                text.append(';');
+            }
+            text.append(kept.get(i));
+        }
+        return text.toString();
+    }
+
+    static int woodFillsDay(Context context, String day) {
+        String raw = woodFillsDayRaw(context);
+        if (raw != null) {
+            for (String part : raw.split(";")) {
+                int colon = part.indexOf(':');
+                if (colon > 0 && part.substring(0, colon).trim().equals(day)) {
+                    try {
+                        return Integer.parseInt(part.substring(colon + 1).trim());
+                    } catch (NumberFormatException ignored) {
+                        return 0;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    private static String woodFillsDayRaw(Context context) {
+        String raw = prefs(context).getString("wood_fills_day", "");
+        return raw == null ? "" : raw;
+    }
+
+    /** Aaret for et tidspunkt som tekst, saa taellerne kan noegles. */
+    static String yearText(long at) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(at * 1000L);
+        return String.format(Locale.US, "%04d", cal.get(Calendar.YEAR));
+    }
+
+    static String dayText(long at) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(at * 1000L);
+        return String.format(Locale.US, "%04d-%02d-%02d", cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
+    }
+
+    /** Indvendige maal paa braendkammeret i cm. 0 betyder ikke maalt endnu. */
+    static double woodChamber(Context context, String side) {
+        return prefs(context).getFloat("wood_chamber_" + side, 0f);
+    }
+
+    static void setWoodChamber(Context context, String side, double cm) {
+        saveNow(prefs(context).edit().putFloat("wood_chamber_" + side, (float) cm));
+    }
+
+    /** Den version, fyrets indstillinger sidst blev skrevet i loggen for. */
+    static String plantLoggedVersion(Context context) {
+        String value = prefs(context).getString("plant_logged_version", "");
+        return value == null ? "" : value;
+    }
+
+    static void setPlantLoggedVersion(Context context, String version) {
+        saveNow(prefs(context).edit()
+                .putString("plant_logged_version", version == null ? "" : version));
+    }
+
+    /** Datoen for den seneste dagsresume, saa den kun skrives én gang i doegnet. */
+    static String daySummaryDate(Context context) {
+        String value = prefs(context).getString("day_summary_date", "");
+        return value == null ? "" : value;
+    }
+
+    static void setDaySummaryDate(Context context, String day) {
+        saveNow(prefs(context).edit().putString("day_summary_date", day == null ? "" : day));
     }
 
     /**

@@ -58,9 +58,14 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         PelletWatch.check(appContext, controller);
                         PelletEstimate.sample(appContext, controller);
                         // Loggen daekker ogsaa de tjek, der koerer uden appen aaben.
+                        // Hopper og pillefyrets egen tilstand med ved hvert
+                        // tjek, saa et forbrug kan ses uden appen aabnet.
+                        Double hopper = number(controller, "hopper");
                         Diag.log(appContext, "baggrund;temp=" + Math.round(temp)
                                 + ";kw=" + (kw == null ? "?" : Math.round(kw))
+                                + ";hopper=" + (hopper == null ? "?" : hopper)
                                 + ";braende=" + WoodFire.forLog(appContext));
+                        logPlantOnce(appContext, controller);
                     }
                 }
             } catch (Exception exc) {
@@ -77,6 +82,10 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                     // vente paa nattens afsendelse. Er den allerede meldt, goer
                     // kaldet ingenting.
                     Diag.logVersionOnce(appContext);
+                    // Aendringer i appens og fyrets indstillinger skal kunne ses
+                    // i loggen, ogsaa naar de sker uden appen aabnet.
+                    SettingsLog.check(appContext);
+                    DayLog.check(appContext);
                     LogReminder.announceVersion(appContext);
                     LogReminder.check(appContext);
                 } catch (Exception ignored) {
@@ -85,6 +94,43 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                 pending.finish();
             }
         }, "fyrtimer-wood").start();
+    }
+
+    /**
+     * Fyrets feltnavne og anlaeggets indstillinger - én gang pr. version.
+     * Kun telefonen kan hente dem, saa de skal staa i loggen og ikke i en besked.
+     */
+    private static void logPlantOnce(Context context, JSONObject controller) {
+        if (BuildConfig.APP_VERSION.equals(TimerStore.plantLoggedVersion(context))) {
+            return;
+        }
+        StringBuilder keys = new StringBuilder();
+        java.util.Iterator<String> names = controller.keys();
+        while (names.hasNext()) {
+            if (keys.length() > 0) {
+                keys.append(',');
+            }
+            keys.append(names.next());
+        }
+        Diag.log(context, "pille;noegler=" + keys);
+        String user = TimerStore.user(context);
+        String password = TimerStore.password(context);
+        try {
+            String under = Stoker.settingValue("boiler", "boiler.diff_under", user, password);
+            String over = Stoker.settingValue("boiler", "boiler.diff_over", user, password);
+            Diag.log(context, "pille;anlaeg;diff_under=" + text(under)
+                    + ";diff_over=" + text(over)
+                    + ";navne=boiler.diff_under,boiler.diff_over");
+        } catch (Exception exc) {
+            // Naeste tjek proever igen, til linjen staar der.
+            Diag.log(context, "pille;anlaeg;nej;fejl=" + exc);
+            return;
+        }
+        TimerStore.setPlantLoggedVersion(context, BuildConfig.APP_VERSION);
+    }
+
+    private static String text(String value) {
+        return value == null || value.isEmpty() ? "-" : value.trim();
     }
 
     private static Double number(JSONObject json, String key) {

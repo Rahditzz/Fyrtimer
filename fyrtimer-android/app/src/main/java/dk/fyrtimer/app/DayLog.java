@@ -1,0 +1,62 @@
+package dk.fyrtimer.app;
+
+import android.content.Context;
+
+import java.util.List;
+
+/**
+ * Dagsresume: én linje pr. doegn, saa dagen kan laeses uden at grave i
+ * statuslinjerne. Den skrives ved det foerste tjek efter midnat og daekker
+ * dagen, der lige er gaaet - ellers ville den altid vise nul.
+ */
+final class DayLog {
+
+    private DayLog() {
+    }
+
+    static void check(Context context) {
+        try {
+            long now = System.currentTimeMillis() / 1000L;
+            String today = TimerStore.dayText(now);
+            if (today.equals(TimerStore.daySummaryDate(context))) {
+                return;
+            }
+            TimerStore.setDaySummaryDate(context, today);
+            String yesterday = TimerStore.dayText(now - 24 * 3600L);
+            int measured = 0;
+            List<WoodModel.Burn> burns = WoodModel.load(context);
+            for (WoodModel.Burn burn : burns) {
+                if (burn.at > 0 && TimerStore.dayText(burn.at).equals(yesterday)) {
+                    measured++;
+                }
+            }
+            int fillsDay = TimerStore.woodFillsDay(context, yesterday);
+            int fillsYear = 0;
+            String year = TimerStore.yearText(now);
+            String raw = TimerStore.woodFillsYear(context);
+            if (raw != null && !raw.isEmpty()) {
+                for (String part : raw.split(";")) {
+                    int colon = part.indexOf(':');
+                    if (colon <= 0 || !part.substring(0, colon).trim().equals(year)) {
+                        continue;
+                    }
+                    try {
+                        fillsYear = Integer.parseInt(part.substring(colon + 1).trim());
+                    } catch (NumberFormatException ignored) {
+                        // Taelleren bliver staaende paa nul.
+                    }
+                }
+            }
+            double perFill = WoodVolume.perFill(context);
+            Diag.log(context, "dag;resume;dato=" + yesterday
+                    + ";maalte_i_dag=" + measured
+                    + ";fyld_i_dag=" + fillsDay
+                    + ";fyld_i_aar=" + fillsYear
+                    + ";rm_i_aar=" + (perFill > 0
+                    ? WoodVolume.rm(fillsYear * perFill) : "-")
+                    + ";kammer=" + (perFill > 0 ? "ja" : "nej"));
+        } catch (Exception ignored) {
+            // Et resume maa ikke kunne stoppe et tjek.
+        }
+    }
+}
