@@ -275,6 +275,14 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.17 (bygget 5/12)
+
+Teksten for `rise` sagde «der er noget andet, der varmer kedlen». Det er
+brændefyret — og der er ingen anden varmekilde på den målte kedel, når
+pillefyret ikke kører. Den siger nu: «Temperaturen stiger, fordi brændefyret
+varmer kedlen — så starter pillefyret ikke lige nu.» Kun teksten er ændret;
+`rise`-reglen og loglinjen er de samme.
+
 ## 5.16 (bygget 5/12)
 
 **Pillefyr-linjen lovede en start, mens kedlen allerede steg.** 5/12 stod der
