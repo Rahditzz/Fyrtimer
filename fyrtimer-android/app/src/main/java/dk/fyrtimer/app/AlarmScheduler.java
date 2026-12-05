@@ -18,6 +18,8 @@ final class AlarmScheduler {
     private static final int WATCH_REQUEST_CODE = 4715;
     private static final int SNOOZE_REQUEST_CODE = 4716;
     private static final int WOOD_REQUEST_CODE = 4717;
+    /** Sikringsalarmen: sin egen alarm, saa kaeden ikke kan doe med den ene. */
+    private static final int SAFETY_REQUEST_CODE = 4719;
     private static final int QUIET_REQUEST_CODE = 4718;
 
     private AlarmScheduler() {
@@ -87,9 +89,35 @@ final class AlarmScheduler {
         }
     }
 
-    /** Tjekket der samler historik til brændefyr-estimatet. */
+    /**
+     * Tjekket der samler historik til braendefyr-estimatet.
+     *
+     * Praecist: et tjek, der bliver forskubbet et kvarter, kan hverken se
+     * toppen eller faldet, og saa bliver hele nedtaellingen skaev. Uden
+     * tilladelse til praecise alarmer falder den tilbage til den upraecise.
+     */
     static void scheduleWood(Context context, long atMillis) {
-        scheduleIntent(context, atMillis, intent(context, WoodCheckReceiver.class, WOOD_REQUEST_CODE), false);
+        scheduleIntent(context, atMillis,
+                intent(context, WoodCheckReceiver.class, WOOD_REQUEST_CODE), true);
+    }
+
+    /**
+     * Sikringsalarm: en uafhaengig alarm til det samme tjek. Den ligger ud over
+     * den planlagte, saa kaeden kan rejse sig selv, hvis den ene alarm bliver
+     * spist af Doze, af en genstart eller af et netvaerkskald, der hanger.
+     */
+    static void scheduleSafety(Context context, long atMillis) {
+        Intent intent = new Intent(context, WoodCheckReceiver.class)
+                .putExtra(WoodCheckReceiver.EXTRA_SAFETY, true);
+        scheduleIntent(context, atMillis, pending(context, intent, SAFETY_REQUEST_CODE), true);
+    }
+
+    static void cancelSafety(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (manager != null) {
+            Intent intent = new Intent(context, WoodCheckReceiver.class);
+            manager.cancel(pending(context, intent, SAFETY_REQUEST_CODE));
+        }
     }
 
     static void cancelWood(Context context) {

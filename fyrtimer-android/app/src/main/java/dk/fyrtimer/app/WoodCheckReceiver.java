@@ -3,6 +3,8 @@ package dk.fyrtimer.app;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.os.PowerManager;
 
 import org.json.JSONObject;
 
@@ -13,12 +15,25 @@ import org.json.JSONObject;
  */
 public class WoodCheckReceiver extends BroadcastReceiver {
 
+    /** Sat paa sikringsalarmen, saa tjekket ved, at det er den, der vakte det. */
+    static final String EXTRA_SAFETY = "sikring";
+
     @Override
     public void onReceive(Context context, Intent intent) {
         final PendingResult pending = goAsync();
         final Context appContext = context.getApplicationContext();
+        final boolean safety = intent != null
+                && intent.getBooleanExtra(EXTRA_SAFETY, false);
         new Thread(() -> {
             try {
+                // 5.14: naeste alarm planlaegges FOER netvaerkskaldet, saa et
+                // kald der hanger eller fejler ikke kan tage kaeden med sig.
+                // Den planlaegges igen i finally, saa den ogsaa foelger dagens
+                // maaling.
+                WoodFire.reschedule(appContext);
+                if (safety) {
+                    Diag.log(appContext, "tjek;sikring=1");
+                }
                 if (TimerStore.woodOn(appContext) && TimerStore.configured(appContext)) {
                     String raw = Stoker.controllerData(
                             TimerStore.user(appContext), TimerStore.password(appContext));
@@ -82,12 +97,13 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                     // vente paa nattens afsendelse. Er den allerede meldt, goer
                     // kaldet ingenting.
                     Diag.logVersionOnce(appContext);
+                    logBatteryOnce(appContext);
                     // Aendringer i appens og fyrets indstillinger skal kunne ses
                     // i loggen, ogsaa naar de sker uden appen aabnet.
                     SettingsLog.check(appContext);
                     DayLog.check(appContext);
                     LogReminder.announceVersion(appContext);
-                    LogReminder.check(appContext);
+                    LogReminder.check(appContext, safety);
                 } catch (Exception ignored) {
                     // Et tjek er vigtigere end en paamindelse.
                 }
@@ -127,6 +143,28 @@ public class WoodCheckReceiver extends BroadcastReceiver {
             return;
         }
         TimerStore.setPlantLoggedVersion(context, BuildConfig.APP_VERSION);
+    }
+
+    /**
+     * Telefonens batteritilstand - én gang pr. version. Uden linjen kan det
+     * ikke ses af loggen, om Android har undtaget appen, eller om et taet
+     * tjek-interval bliver spist af producentens egen batteristyring.
+     */
+    private static void logBatteryOnce(Context context) {
+        if (BuildConfig.APP_VERSION.equals(TimerStore.batteryLoggedVersion(context))) {
+            return;
+        }
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        boolean exempt = power != null
+                && power.isIgnoringBatteryOptimizations(context.getPackageName());
+        Diag.log(context, "batteri;undtaget=" + (exempt ? "ja" : "nej")
+                + ";fabrikant=" + Build.MANUFACTURER
+                + ";model=" + Build.MODEL
+                + ";sdk=" + Build.VERSION.SDK_INT
+                + ";stromspare=" + (power != null && power.isPowerSaveMode() ? "ja" : "nej")
+                + ";alarmer=" + (AlarmScheduler.canScheduleExact(context)
+                ? "praecise" : "uproecise"));
+        TimerStore.setBatteryLoggedVersion(context, BuildConfig.APP_VERSION);
     }
 
     private static String text(String value) {

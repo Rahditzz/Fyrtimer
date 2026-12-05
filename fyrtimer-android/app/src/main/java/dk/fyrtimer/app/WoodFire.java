@@ -359,6 +359,20 @@ final class WoodFire {
             // spring på 53 K blev målt til 40).
             long jumpAt = jumpStart(historyTimes, historyValues, threshold);
             long candidate = jumpAt > 0 ? jumpAt : lastUp;
+            // 5.14: pillefyret kan have lavet den top, braendet har overtaget.
+            // Ligger dets effekttop lige foer krydsningen, er det det bedste
+            // anker - stigningen kan vaere for svag til at blive kaldt et
+            // spring (4/12: 0,88 mod graensen 0,9, og ankeret faldt 53 min for
+            // sent). Kun naar der ikke blev fundet et spring, og kun hvis
+            // toppen ligger efter en eventuel paafyldning.
+            long pelletTop = TimerStore.pelletTopAt(context);
+            boolean pelletAnchor = false;
+            if (jumpAt <= 0 && pelletTop > 0 && pelletTop < lastUp
+                    && lastUp - pelletTop <= 180 * 60L
+                    && (fillAt <= 0 || pelletTop >= fillAt)) {
+                candidate = pelletTop;
+                pelletAnchor = true;
+            }
             if (candidate <= 0) {
                 candidate = fillAt;
             }
@@ -411,7 +425,9 @@ final class WoodFire {
                 // tre tidspunkter: hvor stigningen begyndte, hvor graensen blev
                 // krydset, og hvad der blev valgt.
                 Diag.log(context, "braende;anker;stigning=" + candidate
-                        + ";krydsning=" + rawUp + ";valgt=" + burnStart);
+                        + ";krydsning=" + rawUp + ";valgt=" + burnStart
+                        + ";grund=" + (pelletAnchor ? "pille_top" : "spring")
+                        + ";pille_top=" + pelletTop);
             }
             boolean newBurn = false;
             if (burnStart > 0 && burnStart != previousStart) {
@@ -710,12 +726,21 @@ final class WoodFire {
             if (!provisional && !refilledNow && sameBurn && burnStart > 0
                     && previousStart == burnStart && trend * 60.0 < -0.3) {
                 double wasMin = previousEstimate.optDouble("min", Double.NaN);
+                // 5.14: loftet maa ikke laase nedtaellingen fast, naar laasen
+                // selv er vokset. 5/12 stod min stille paa 244, sprang til 480,
+                // og fyringen sluttede med 128 min tilbage, selv om laasen
+                // sagde 1041. Loftet er derfor det hoejeste af det viste tal og
+                // laasens egen nedtaelling (total - burn).
+                double lock = !Double.isNaN(total) && !Double.isNaN(elapsed)
+                        ? total - elapsed : Double.NaN;
+                double ceiling = Double.isNaN(lock) ? wasMin : Math.max(wasMin, Math.max(1, lock));
                 if (!Double.isNaN(wasMin) && wasMin >= 5 && minutes > wasMin + 3) {
-                    if (minutes > wasMin + 15) {
+                    if (minutes > ceiling + 15) {
                         Diag.log(context, "braende;loft;min=" + Math.round(wasMin)
-                                + ";ny=" + Math.round(minutes));
+                                + ";ny=" + Math.round(minutes)
+                                + ";laas=" + (Double.isNaN(lock) ? "-" : Math.round(lock)));
                     }
-                    minutes = wasMin;
+                    minutes = ceiling;
                 }
             }
             // Buddet maa ikke springe fra det ene tjek til det naeste. 3/12
@@ -2205,7 +2230,19 @@ final class WoodFire {
             minutes = 5;
         }
         AlarmScheduler.scheduleWood(context, System.currentTimeMillis() + minutes * 60000L);
+        // 5.14: sikringsalarmen ligger ud over den planlagte. Kommer den
+        // planlagte aldrig, rejser kaeden sig selv her.
+        AlarmScheduler.scheduleSafety(context, System.currentTimeMillis() + SAFETY_MINUTES * 60000L);
+        if (minutes != lastPlanned) {
+            lastPlanned = minutes;
+            Diag.log(context, "braende;naeste;min=" + minutes
+                    + ";sikring=" + SAFETY_MINUTES + ";exact=ja");
+        }
     }
+
+    /** Hvor langt ude sikringsalarmen ligger, saa den ikke kan doe med kaeden. */
+    private static final int SAFETY_MINUTES = 30;
+    private static int lastPlanned = -1;
 
     /** Tjek med det samme, når funktionen lige er slået til. */
     static void scheduleNow(Context context) {

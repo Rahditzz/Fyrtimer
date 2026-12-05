@@ -1058,6 +1058,35 @@ final class TimerStore {
                 cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
     }
 
+    /** Tidspunktet for pillefyrets stoerste effekt, eller 0. */
+    static long pelletTopAt(Context context) {
+        return prefs(context).getLong("pellet_top_at", 0L);
+    }
+
+    static void setPelletTopAt(Context context, long at) {
+        prefs(context).edit().putLong("pellet_top_at", at).apply();
+    }
+
+    /** Den stoerste effekt, der er maalt i den koersel, der er i gang. */
+    static double pelletTopKw(Context context) {
+        return prefs(context).getFloat("pellet_top_kw", 0f);
+    }
+
+    static void setPelletTopKw(Context context, double kw) {
+        prefs(context).edit().putFloat("pellet_top_kw", (float) kw).apply();
+    }
+
+    /** Den version, telefonens batteritilstand sidst blev skrevet i loggen for. */
+    static String batteryLoggedVersion(Context context) {
+        String value = prefs(context).getString("battery_logged_version", "");
+        return value == null ? "" : value;
+    }
+
+    static void setBatteryLoggedVersion(Context context, String version) {
+        saveNow(prefs(context).edit()
+                .putString("battery_logged_version", version == null ? "" : version));
+    }
+
     /** Indvendige maal paa braendkammeret i cm. 0 betyder ikke maalt endnu. */
     static double woodChamber(Context context, String side) {
         return prefs(context).getFloat("wood_chamber_" + side, 0f);

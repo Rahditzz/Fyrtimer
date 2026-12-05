@@ -74,6 +74,13 @@ final class PelletWatch {
         long now = System.currentTimeMillis() / 1000L;
         boolean running = kw > RUNNING_KW;
         boolean wasRunning = previous > RUNNING_KW;
+        // 5.14: pillefyrets effekttop gemmes. Den er det bedste anker for et
+        // braendefyr, der taender paa en kedel, pillerne lige har varmet op:
+        // stigningen kan vaere for svag til at blive kaldt et spring.
+        if (running && kw > TimerStore.pelletTopKw(context) + 0.05) {
+            TimerStore.setPelletTopAt(context, now);
+            TimerStore.setPelletTopKw(context, kw);
+        }
         if (!running) {
             // En maaling under graensen afslutter en start, der ikke blev
             // bekraeftet. Ogsaa en helt kort koersel skal staa i loggen - ellers

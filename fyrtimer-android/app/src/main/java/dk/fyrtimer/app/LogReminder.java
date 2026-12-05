@@ -43,6 +43,16 @@ final class LogReminder {
     }
 
     static void check(Context context) {
+        check(context, false);
+    }
+
+    /**
+     * @param safety sand naar det er sikringsalarmen, der har vakt appen. Kun
+     * den skriver tavshedsadvarslen (5.14): den er den eneste, der beviseligt
+     * kommer, naar kaeden er brudt - ellers ville advarslen afhaenge af den
+     * kaede, den skal overvaage.
+     */
+    static void check(Context context, boolean safety) {
         try {
             JSONObject file = fetch();
             if (file == null) {
@@ -50,7 +60,9 @@ final class LogReminder {
             }
             long now = System.currentTimeMillis() / 1000L;
             checkBurnEnd(context, file, now);
-            checkQuiet(context, file, now);
+            if (safety) {
+                checkQuiet(context, file, now);
+            }
         } catch (Exception exc) {
             long now = System.currentTimeMillis() / 1000L;
             if (now - TimerStore.reminderErrorAt(context) >= ERROR_EVERY) {

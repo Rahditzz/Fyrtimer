@@ -257,6 +257,42 @@ er lukket - den er den eneste linje om natten og må ikke fjernes, kun afdubbes.
    min, og skriv i stedet `braende;venter;grund=bud;min=…` i loggen.
 
 
+## 5.14 (bygget 5/12)
+
+De fem punkter, der ventede på at se 5.13, plus batteristatus i log og UI.
+
+1. **Ankeret kan ligge ved pillefyrets effekttop.** Pillefyrets største effekt
+   gemmes med sit tidspunkt (`pellet_top_at`, `pellet_top_kw`). Findes der
+   intet spring, og ligger toppen efter en eventuel påfyldning og højst 180 min
+   før krydsningen, bruges den som anker. Log:
+   `braende;anker;…;grund=pille_top|spring;pille_top=`. Grunden: 4/12 steg
+   fyret 0,88 K/min mod grænsen 0,9, og ankeret faldt 53 min for sent.
+2. **Et fyld-tryk uden forbindelse går i kø** (localStorage, højst 5) og prøves
+   igen ved næste 30-sekundstjek. Mærket gemmes med tryktiden, så det stadig
+   rammer den rigtige fyring.
+3. **Præcise alarmer.** `scheduleWood` bruger `setExactAndAllowWhileIdle` og
+   falder tilbage til den upræcise, hvis tilladelsen mangler.
+4. **Kæden kan ikke dø.** (a) næste alarm planlægges før netværkskaldet og igen
+   i `finally`; (b) en sikringsalarm 30 min ude på sit eget request code
+   (4719) rejser kæden, hvis den planlagte bliver spist, og genarmes også i
+   `onResume`; (c) tavshedsadvarslen (`stille`) skrives nu kun af
+   sikringsalarmen — ellers afhang den af den kæde, den skal overvåge.
+   Log: `braende;naeste;min=;sikring=30;exact=ja` og `tjek;sikring=1`.
+5. **Nedtællingens loft følger låsen.** Loftet er det højeste af det viste tal
+   og `total - burn`. 5/12 stod `min` stille på 244, sprang til 480, og
+   fyringen sluttede med 128 min tilbage, selv om låsen sagde 1041. Log:
+   `braende;loft;min=;ny=;laas=`.
+6. **Batteristatus.** Én gang pr. version:
+   `batteri;undtaget=;fabrikant=;model=;sdk=;stromspare=;alarmer=`. Status har
+   desuden `battery_exempt`, `battery_manufacturer`, `battery_model`,
+   `battery_sdk` og `battery_power_save`, og appen viser linjen
+   «Batteri: undtaget · Samsung SM-… · SDK 34». Producentens egen styring
+   (Samsung, Xiaomi, Huawei) er **ikke** dækket af Androids undtagelse.
+
+Ved næste optænding: `braende;anker;…;grund=` skal vise `pille_top` eller
+`spring` med en `valgt=` ved det tidspunkt, ilden blev tændt, og
+`braende;laert;…;anker=` omkring 67.
+
 ## 5.13 (bygget 5/12)
 
 Tolv punkter, der ikke rører det, der måles på: **ankeret**, **kadencen**,

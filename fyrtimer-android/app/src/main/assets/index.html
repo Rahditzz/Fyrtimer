@@ -255,6 +255,8 @@
     <button class="btn ghost" id="batteryFix" style="margin-top:10px">Undtag batterioptimering</button>
   </div>
 
+  <div class="hint" id="batteryState">Batteri: –</div>
+
   <!-- Status -->
   <details class="card" data-card="status">
     <summary>Status</summary>
@@ -914,6 +916,13 @@ function render(status) {
 
   $("alarmWarn").classList.toggle("hidden", status.exact_alarm !== false);
   $("batteryWarn").classList.toggle("hidden", status.battery_ok !== false);
+  $("batteryState").textContent = status.battery_ok === undefined
+    ? "Batteri: –"
+    : "Batteri: " + (status.battery_ok ? "undtaget" : "ikke undtaget")
+      + " · " + (status.battery_manufacturer || "?")
+      + " " + (status.battery_model || "")
+      + " · SDK " + (status.battery_sdk === undefined ? "?" : status.battery_sdk)
+      + (status.battery_power_save ? " · strømspare til" : "");
 
   const lastError = status.last_error || "";
   $("crashBox").classList.toggle("hidden", !lastError);
@@ -1056,7 +1065,10 @@ let woodTick = null;
 function startWoodRefresh() {
   if (woodTick) return;
   woodTick = setInterval(() => {
-    if (!document.hidden) refresh();
+    if (!document.hidden) {
+      refresh();
+      flushFillQueue();
+    }
   }, 30 * 1000);
 }
 
@@ -2791,6 +2803,45 @@ $("woodForget").addEventListener("click", async () => {
   render(result);
 });
 
+/* Et fyld-tryk, der ikke kunne gemmes (appen uden forbindelse), bliver ikke
+   kastet væk: det lægges i kø og prøves igen. Mærket gemmes med tryktiden, så
+   det stadig rammer den rigtige fyring, når appen får forbindelse. */
+const FILL_QUEUE = "fyrtimer_fill_queue";
+
+function queueFill(size, at) {
+  try {
+    const list = JSON.parse(localStorage.getItem(FILL_QUEUE) || "[]");
+    list.push({ size: size, at: at });
+    localStorage.setItem(FILL_QUEUE, JSON.stringify(list.slice(-5)));
+  } catch (ignore) {
+    // Uden localStorage gaar trykket tabt som foer.
+  }
+}
+
+async function flushFillQueue() {
+  let list;
+  try {
+    list = JSON.parse(localStorage.getItem(FILL_QUEUE) || "[]");
+  } catch (ignore) {
+    return;
+  }
+  if (!list || !list.length) return;
+  const left = [];
+  for (const item of list) {
+    const result = await call("setWoodFill", item.size);
+    if (result && result.ok) {
+      $("woodState").textContent = "Fyldmærket blev gemt, da appen fik forbindelse igen.";
+    } else {
+      left.push(item);
+    }
+  }
+  try {
+    localStorage.setItem(FILL_QUEUE, JSON.stringify(left));
+  } catch (ignore) {
+    // Kan ikke gemmes - naeste tryk proever igen.
+  }
+}
+
 /* Fyldmængden er et mærke på den fyring, der er i gang — ikke en indstilling.
    Den gemmes kun, når man trykker, og gælder ikke den næste fyring. */
 for (const [size, text] of [["lille", "Lille"], ["normal", "Normal"], ["fyldt", "Fyldt"]]) {
@@ -2799,7 +2850,9 @@ for (const [size, text] of [["lille", "Lille"], ["normal", "Normal"], ["fyldt", 
   button.addEventListener("click", async () => {
     const result = await call("setWoodFill", size);
     if (!result || !result.ok) {
-      setError((result && result.error) || "Kunne ikke gemme fyldmængden.");
+      // Trykket maa ikke forsvinde, fordi appen ikke kunne naa fyret.
+      queueFill(size, Math.floor(Date.now() / 1000));
+      $("woodState").textContent = "Ingen forbindelse — fyldmærket gemmes, når den er tilbage.";
       return;
     }
     setError(null);

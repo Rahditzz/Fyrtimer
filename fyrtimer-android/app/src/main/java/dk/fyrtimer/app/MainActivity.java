@@ -147,6 +147,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // 5.14: kaeden skal rejse sig selv, naar appen aabnes. En alarm, der
+        // blev spist i baggrunden, bliver ellers ikke planlagt igen.
+        try {
+            WoodFire.reschedule(this);
+        } catch (Exception ignored) {
+            // Et tjek maa ikke kunne forhindre appen i at aabne.
+        }
         if (webView != null) {
             // Timere og JavaScript genoptages, naar appen kommer frem igen.
             webView.onResume();
@@ -807,8 +814,17 @@ public class MainActivity extends Activity {
             out.put("exact_alarm", AlarmScheduler.canScheduleExact(this));
             // Uden undtagelse kan Android holde appen tilbage, saa alarmer kommer for sent.
             PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
-            out.put("battery_ok", power != null
-                    && power.isIgnoringBatteryOptimizations(getPackageName()));
+            boolean exempt = power != null
+                    && power.isIgnoringBatteryOptimizations(getPackageName());
+            out.put("battery_ok", exempt);
+            // 5.14: statusfeltet siger ikke bare ja/nej, men hvem der kan
+            // holde appen tilbage - producentens egen styring er ikke daekket
+            // af Androids undtagelse.
+            out.put("battery_exempt", exempt);
+            out.put("battery_manufacturer", Build.MANUFACTURER);
+            out.put("battery_model", Build.MODEL);
+            out.put("battery_sdk", Build.VERSION.SDK_INT);
+            out.put("battery_power_save", power != null && power.isPowerSaveMode());
             out.put("last_error", CrashLog.last(this));
             out.put("log_lines", Diag.lines(this));
             out.put("log_bytes", Diag.size(this));
