@@ -1082,4 +1082,18 @@
 2026-12-05 23:09:54;start;version=5.20;android=37
 2026-12-05 23:09:54;app;version=5.20;kode=160;burns=11;fyld=11
 2026-12-05 23:09:54;braende;naeste;min=5;sikring=30;exact=ja
-2026-12-05 23:09:55;log;vist=24t;linjer=1084;udeladt=3958
+2026-12-05 23:09:54;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=rise
+2026-12-05 23:09:54;status;temp=56.2;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=427;aaldste=1437min;braende={"threshold":60,"now":56.2,"trend":-4.7,"margin":-3.8,"stigning25":26.8,"amp":1.7,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.399,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796508587}
+2026-12-05 23:09:55;graf;offset=60min;brugt=ja;raa=3551s
+2026-12-05 23:09:55;status;temp=56.2;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=427;aaldste=1437min;braende={"threshold":60,"now":56.2,"trend":-4.7,"margin":-3.8,"stigning25":26.8,"amp":1.7,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.399,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796508587}
+2026-12-05 23:09:57;log;github;sendt;linjer=1085;kB=226;sti=logs/fyrtimer-log.txt
+2026-12-05 23:09:57;app;sendt;version=5.20;linjer=1085
+2026-12-05 23:11:00;braende;anker;stigning=1796506722;krydsning=1796460905;valgt=1796506722;grund=stigning;temp=56.6;pille_top=0;foer=1796460197
+2026-12-05 23:11:00;status;temp=56.6;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=427;aaldste=1438min;braende={"threshold":60,"now":56.6,"trend":-4.7,"margin":-3.4,"stigning25":30,"amp":1.7,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.396,"burn_start":1796506722,"ok":false,"reason":"below","total":1041,"fill_at":1796471336,"updated":1796508660}
+2026-12-05 23:11:04;start;version=5.20;android=37
+2026-12-05 23:11:04;braende;naeste;min=5;sikring=30;exact=ja
+2026-12-05 23:11:04;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=rise
+2026-12-05 23:11:04;status;temp=56.6;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=427;aaldste=1438min;braende={"threshold":60,"now":56.6,"trend":-4.7,"margin":-3.4,"stigning25":30,"amp":1.7,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.396,"burn_start":1796506722,"ok":false,"reason":"below","total":1041,"fill_at":1796471336,"updated":1796508660}
+2026-12-05 23:11:04;graf;offset=60min;brugt=ja;raa=3540s
+2026-12-05 23:11:10;tryk Send log til GitHub
+2026-12-05 23:11:10;log;vist=24t;linjer=1098;udeladt=3958
