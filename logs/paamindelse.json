@@ -1,9 +1,10 @@
 {
-  "naar": "udfald",
+  "naar": "at",
+  "at": 1796460300,
   "efter": 1796455366,
   "minutter": 15,
   "send": true,
-  "tekst": "Braendefyringen er ude - loggen sendes automatisk.",
+  "tekst": "Loggen fra optaendingen sendes automatisk.",
   "stille": {
     "minutter": 180,
     "send": true,
