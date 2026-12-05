@@ -1,7 +1,3 @@
-2026-12-04 22:20:08;braende;historik;foer=380;efter=379
-2026-12-04 22:20:08;braende;loft;min=235;ny=350
-2026-12-04 22:20:08;baggrund;temp=72;kw=0;braende={"threshold":60,"now":71.6,"trend":-1.6,"margin":11.6,"amp":1.1,"samples":31,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.292,"out":2.7,"wind":1.8,"burn":500,"burn_avg":583,"measured":true,"share":1,"burn_start":1796389181,"low":220,"high":481,"hits":2,"tries":4,"ok":true,"decline":99,"min":235,"clock":1796433308,"burns":9,"complete":9,"learned":0,"peak":74.8,"draws":0,"fill_at":1796398025,"bias":0.25,"cooling":4.951288574375212E-4,"fill_rise":13.7,"fill_jump":10,"fill_range":3.5,"rise":45.9,"start":28.9,"drift":-3,"total":850,"by":350,"proj":350,"steady":0,"conf":"foreløbigt","updated":1796419208}
-2026-12-04 22:24:57;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
 2026-12-04 22:28:54;braende;historik;foer=379;efter=377
 2026-12-04 22:28:55;braende;loft;min=235;ny=330
 2026-12-04 22:28:55;baggrund;temp=70;kw=0;braende={"threshold":60,"now":70,"trend":-1.8,"margin":10,"amp":1.1,"samples":30,"kw":0,"state":"state_9","pct":0,"hopper":10,"hopper24":0,"swing":1.292,"out":2.1,"wind":2,"burn":509,"burn_avg":583,"measured":true,"share":1,"burn_start":1796389181,"low":220,"high":481,"hits":2,"tries":4,"ok":true,"decline":108,"min":235,"clock":1796433835,"burns":9,"complete":9,"learned":0,"peak":74.8,"draws":0,"fill_at":1796398025,"bias":0.25,"cooling":4.661628045141697E-4,"fill_rise":13.7,"fill_jump":10,"fill_range":3.5,"rise":45.9,"start":28.9,"drift":-2,"total":850,"by":402,"proj":330,"steady":0,"conf":"foreløbigt","updated":1796419734}
@@ -991,4 +987,24 @@
 2026-12-05 22:18:52;pille;min=77.0;taerskel=25.0;setpunkt=50.0;diff=25.0;fald=12.6;grund=ok
 2026-12-05 22:19:07;status;temp=38.1;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=434;aaldste=1439min;braende={"threshold":60,"now":38.1,"trend":-12.7,"margin":-21.9,"amp":0.6,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796505547}
 2026-12-05 22:19:09;tryk Send log til GitHub
-2026-12-05 22:19:09;log;vist=24t;linjer=993;udeladt=3937
+2026-12-05 22:19:12;log;github;sendt;linjer=994;kB=213;sti=logs/fyrtimer-log.txt
+2026-12-05 22:20:44;braende;historik;foer=434;efter=433
+2026-12-05 22:20:44;status;temp=37.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=433;aaldste=1438min;braende={"threshold":60,"now":37.7,"trend":-12.7,"margin":-22.3,"amp":0.6,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796505644}
+2026-12-05 22:21:04;status;temp=37.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=433;aaldste=1438min;braende={"threshold":60,"now":37.7,"trend":-12.7,"margin":-22.3,"amp":0.6,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796505664}
+2026-12-05 22:21:08;status;temp=37.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=434;aaldste=1439min;braende={"threshold":60,"now":37.7,"trend":-12.7,"margin":-22.3,"amp":0.6,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796505664}
+2026-12-05 22:25:45;braende;historik;foer=434;efter=433
+2026-12-05 22:25:46;baggrund;temp=38;kw=0;hopper=8.0;braende={"threshold":60,"now":37.6,"trend":-12.8,"margin":-22.4,"amp":0.6,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796505945}
+2026-12-05 22:25:46;pille;noegler=connected,running,alarm,state_code,state,boiler_temp,boiler_temp_wanted,dhw_temp,dhw_temp_wanted,hopper,output_kw,output_pct,hopper_consumption_24h,diff_under,diff_over,pump
+2026-12-05 22:25:46;pille;anlaeg;diff_under=25;diff_over=10;navne=boiler.diff_under,boiler.diff_over
+2026-12-05 22:25:46;batteri;undtaget=ja;fabrikant=Google;model=Pixel 10;sdk=37;stromspare=nej;alarmer=praecise
+2026-12-05 22:25:46;indstilling;app_version_announced=5.13→5.14
+2026-12-05 22:25:46;indstilling;battery_logged_version=(ny)→5.14
+2026-12-05 22:25:46;indstilling;known_diff_over_at=1796504117→1796504861
+2026-12-05 22:28:35;status;temp=38.8;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=433;aaldste=1439min;braende={"threshold":60,"now":38.8,"trend":-12.9,"margin":-21.2,"amp":0.8,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796506115}
+2026-12-05 22:28:37;tryk Hændelser
+2026-12-05 22:28:38;tryk Opdater til nyeste version
+2026-12-05 22:28:38;status;temp=38.8;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=8.0;hopper24=2.5;diff=25;over=10;maalinger=433;aaldste=1439min;braende={"threshold":60,"now":38.8,"trend":-12.9,"margin":-21.2,"amp":0.8,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.398,"ok":false,"reason":"below","burn_start":1796460197,"total":1041,"fill_at":1796471336,"updated":1796506115}
+2026-12-05 22:28:40;braende;naeste;min=5;sikring=30;exact=ja
+2026-12-05 22:28:41;start;version=5.15;android=37
+2026-12-05 22:28:41;app;version=5.15;kode=155;burns=11;fyld=11
+2026-12-05 22:28:42;log;vist=24t;linjer=1009;udeladt=3941
