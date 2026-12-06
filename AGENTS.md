@@ -293,6 +293,22 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.49 (bygget 6/12)
+
+**Fyldningerne taeles af kurven - trykket skal ikke huskes.**
+
+En optaending eller en paafyldning er en fyldning, og begge findes allerede
+paa kurven (`learnHistory` og `braende;paafyldt`). `countFillAuto` tael-ler
+dem i sine egne noegler (`wood_auto_at`, `wood_auto_day`, `wood_auto_year`),
+saa den trykkede taelling staar urørt ved siden af og kan sammenlignes:
+`dag;resume;...;fyld_i_dag=2;fyld_i_aar=9;auto_i_dag=2;auto_i_aar=8` og
+`fyld;auto=1;grund=optaending;kl=...;dag=...;aar=...` pr. fyldning.
+
+Der taeles kun fremad i tid, og kun fyldninger fra de sidste 24 timer -
+en fyring, der bliver laert igen (ret), bliver ikke talt to gange, og
+grafen maa ikke fylde historikken op bagefter. Taellingen rører hverken
+anker, estimat, nedtaelling eller dom.
+
 ## 5.48 (bygget 6/12)
 
 **Trykket paa «Fyld» maa ikke vaere ankeret - knapperne skal kunne fjernes.**

@@ -816,6 +816,8 @@ final class WoodFire {
                     Diag.log(context, "braende;paafyldt;for="
                             + Math.round((now - fillAt) / 60.0) + "min;top="
                             + Math.round(peakNow) + ";i=" + Math.round(burnMinutes));
+                    // 5.49: en paafyldning er ogsaa en fyldning.
+                    countFillAuto(context, fillAt, "paafyldt");
                 } else {
                     total = wasTotal;
                 }
@@ -1949,6 +1951,29 @@ final class WoodFire {
      * så modellen kan lære af flere optændinger på én gang. Returnerer hvor
      * mange der blev gemt.
      */
+    /**
+     * 5.49: en fyldning talt af kurven. En optaending eller en paafyldning er
+     * en fyldning - trykket paa «Fyld» skal ikke huskes. Taellingen skrives ved
+     * siden af den, trykket giver, saa de kan holdes op mod hinanden. Den rører
+     * hverken anker, estimat, nedtaelling eller dom.
+     */
+    private static void countFillAuto(Context context, long at, String grund) {
+        try {
+            if (at <= 0 || System.currentTimeMillis() / 1000L - at > 24 * 3600L) {
+                return;
+            }
+            if (!TimerStore.countWoodFillAuto(context, at)) {
+                return;
+            }
+            Diag.log(context, "fyld;auto=1;grund=" + grund + ";kl=" + at
+                    + ";dag=" + TimerStore.woodAutoFillsDay(context,
+                            TimerStore.dayText(at))
+                    + ";aar=" + TimerStore.woodAutoFillsYear(context));
+        } catch (Exception ignored) {
+            // En taelling maa ikke kunne stoppe et tjek.
+        }
+    }
+
     private static int learnHistory(Context context, List<Long> times, List<Double> values,
             int threshold, double outdoor, double wind, boolean prediction) {
         int added = 0;
@@ -2101,6 +2126,8 @@ final class WoodFire {
                 TimerStore.learnWoodBias(context, burn.minutes / burn.predicted);
             }
             WoodModel.add(context, burn);
+            // 5.49: fyringen er en fyldning - den taeles uden et tryk.
+            countFillAuto(context, burn.at, "optaending");
             known.add(burn);
             if (retook) {
                 replaced++;

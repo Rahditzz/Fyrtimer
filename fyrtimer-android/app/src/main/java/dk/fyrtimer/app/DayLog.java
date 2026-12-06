@@ -47,6 +47,24 @@ final class DayLog {
                     }
                 }
             }
+            // 5.49: den automatiske taelling ved siden af den trykkede, saa de
+            // kan holdes op mod hinanden, indtil knapperne kan undvaeres.
+            int autoDay = TimerStore.woodAutoFillsDay(context, yesterday);
+            int autoYear = 0;
+            String autoRaw = TimerStore.woodAutoFillsYear(context);
+            if (autoRaw != null && !autoRaw.isEmpty()) {
+                for (String part : autoRaw.split(";")) {
+                    int colon = part.indexOf(':');
+                    if (colon <= 0 || !part.substring(0, colon).trim().equals(year)) {
+                        continue;
+                    }
+                    try {
+                        autoYear = Integer.parseInt(part.substring(colon + 1).trim());
+                    } catch (NumberFormatException ignored) {
+                        // Taelleren bliver staaende paa nul.
+                    }
+                }
+            }
             // Hvor mange af de seneste ti fyringer der faktisk har et
             // fyldmaerke. Det er tallet, der afgoer, om fyldknapperne kan
             // undvaeres - og om et tryk bliver tabt.
@@ -66,6 +84,8 @@ final class DayLog {
                     + ";maalte_i_dag=" + measured
                     + ";fyld_i_dag=" + fillsDay
                     + ";fyld_i_aar=" + fillsYear
+                    + ";auto_i_dag=" + autoDay
+                    + ";auto_i_aar=" + autoYear
                     + ";rm_i_aar=" + (perFill > 0
                     ? WoodVolume.rm(fillsYear * perFill) : "-")
                     + ";kammer=" + (perFill > 0 ? "ja" : "nej")

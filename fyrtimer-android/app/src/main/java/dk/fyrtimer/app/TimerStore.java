@@ -1090,6 +1090,53 @@ final class TimerStore {
         return raw == null ? "" : raw;
     }
 
+    /**
+     * 5.49: én fyldning talt af kurven i stedet for af et tryk. Samme
+     * taelling som trykket - dag og aar - men i sine egne noegler, saa de to
+     * kan holdes op mod hinanden, indtil den automatiske kan staa alene.
+     * Der taeles kun fremad: en fyring, der bliver laert igen med samme eller
+     * en tidligere start, maa ikke taeles som en ny fyldning.
+     */
+    static boolean countWoodFillAuto(Context context, long at) {
+        if (at <= 0) {
+            return false;
+        }
+        long newest = prefs(context).getLong("wood_auto_at", 0L);
+        if (at <= newest) {
+            return false;
+        }
+        String years = trimYears(bump(prefs(context).getString("wood_auto_year", ""),
+                yearText(at)));
+        String days = bump(prefs(context).getString("wood_auto_day", ""), dayText(at));
+        saveNow(prefs(context).edit()
+                .putLong("wood_auto_at", at)
+                .putString("wood_auto_year", years)
+                .putString("wood_auto_day", days));
+        return true;
+    }
+
+    static int woodAutoFillsDay(Context context, String day) {
+        String raw = prefs(context).getString("wood_auto_day", "");
+        if (raw != null) {
+            for (String part : raw.split(";")) {
+                int colon = part.indexOf(':');
+                if (colon > 0 && part.substring(0, colon).trim().equals(day)) {
+                    try {
+                        return Integer.parseInt(part.substring(colon + 1).trim());
+                    } catch (NumberFormatException ignored) {
+                        return 0;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    static String woodAutoFillsYear(Context context) {
+        String raw = prefs(context).getString("wood_auto_year", "");
+        return raw == null ? "" : raw;
+    }
+
     /** Aaret for et tidspunkt som tekst, saa taellerne kan noegles. */
     static String yearText(long at) {
         Calendar cal = Calendar.getInstance();
