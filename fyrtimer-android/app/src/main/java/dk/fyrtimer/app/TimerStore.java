@@ -1458,6 +1458,19 @@ final class TimerStore {
     }
 
     /**
+     * Fyringen, som paafyldningen hoerer til. Et tidsstempel alene kan vaere
+     * arvet fra en tidligere fyring eller fra en aeldre version, og saa maa det
+     * ikke give en stigning i nedtaellingen.
+     */
+    static long woodRefillBurn(Context context) {
+        return prefs(context).getLong("wood_refill_burn", 0L);
+    }
+
+    static void setWoodRefillBurn(Context context, long burnStart) {
+        saveNow(prefs(context).edit().putLong("wood_refill_burn", burnStart));
+    }
+
+    /**
      * 5.36: en rettelse gemmes pr. FYRING, ikke pr. tryk. Rettede man frem og
      * tilbage, blev medianen af trykkene meningsloes: 6/12 gav ni tryk et facit
      * paa 55 minutter, men medianen sagde 15. Nu gemmes «foerste anker minus den

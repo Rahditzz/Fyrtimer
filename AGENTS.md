@@ -293,6 +293,38 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.40 (bygget 6/12)
+
+**Påfyldningsvinduet hører nu til én bestemt fyring.**
+
+6/12 kl. 09.05 steg tallet 245 → 400 med `grund=paafyldt` uden en påfyldning:
+5.37 havde sat tidsstemplet ved sit sidste tjek (08.47.36), og 5.39s tjek faldt
+to minutter inde i det vindue, som den gamle version havde åbnet.
+
+Første forsøg (`refillAt >= burnStart`) holdt ikke: fyringen startede 22.31 dagen
+før, så det gamle tidsstempel lå *efter* starten og slap igennem. Nu gemmes
+fyringen sammen med tidsstemplet (`wood_refill_burn`), og klampen kræver at
+begge passer: mindre end tyve minutter siden **og** samme fyring.
+
+Den tilladte stigning skrives med alderen (`;alder=..min`), så en falsk
+påfyldning kan kendes med det samme.
+
+## 5.40 (bygget 6/12)
+
+**Påfyldningsvinduet kan ikke længere overleve sin egen fyring.**
+
+6/12 kl. 09.05 steg tallet 245 → 400 med `grund=paafyldt` uden en påfyldning:
+5.37 havde sat tidsstemplet ved sit sidste tjek (08.47.36), og 5.39s tjek faldt
+to minutter inde i det tyve-minutters vindue, som den gamle version havde åbnet.
+Vinduet kræver nu også, at påfyldningen er sket **efter**, at fyringen begyndte
+(`refillAt >= burnStart`). Så kan et gammelt tidsstempel aldrig give en stigning.
+
+Rettelsen af 5.38 var nødvendig, men ikke tilstrækkelig: den stoppede nye
+falske tidsstempler, ikke dem der allerede stod i indstillingerne.
+
+Den tilladte stigning skrives nu med alderen (`;alder=..min`), så en falsk
+påfyldning kan kendes med det samme.
+
 ## 5.39 (bygget 6/12)
 
 **Antallet af målte optændinger er vist igen.**

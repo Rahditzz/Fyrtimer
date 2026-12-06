@@ -679,6 +679,7 @@ final class WoodFire {
                     // maa kun ske her: stod det uden for grenen, var vinduet altid
                     // aabent, og saa kunne tallet stige ved hvert eneste tjek.
                     TimerStore.setWoodRefillAt(context, now);
+                    TimerStore.setWoodRefillBurn(context, burnStart);
                     Diag.log(context, "braende;paafyldt;for="
                             + Math.round((now - fillAt) / 60.0) + "min;top="
                             + Math.round(peakNow) + ";i=" + Math.round(burnMinutes));
@@ -993,14 +994,21 @@ final class WoodFire {
                 // kommet mere braende i. Vinduet er tyve minutter, saa det ogsaa
                 // gaelder, hvis det nye tal foerst falder et tjek senere; derefter
                 // er der lukket igen, indtil den naeste paafyldning.
-                boolean justFilled = now - TimerStore.woodRefillAt(context) < 20 * 60L;
+                // 5.40: vinduet hoerer til EN fyring. Et tidsstempel alene kan vaere
+                // arvet - fra en tidligere fyring eller fra en aeldre version, der satte
+                // det ved hvert tjek - og saa maa det ikke give en stigning. Baade
+                // klokkeslaettet (tyve minutter) og fyringen skal passe.
+                long refillAt = TimerStore.woodRefillAt(context);
+                boolean justFilled = now - refillAt < 20 * 60L
+                        && TimerStore.woodRefillBurn(context) == burnStart;
                 if (same && shown > wasShown) {
                     held = true;
                     if (justFilled) {
                         // Den ene stigning, der er tilbage: der ER kommet mere braende
                         // i. Den skrives med baade foer og efter, saa den kan ses.
                         Diag.log(context, "braende;tal_op;fra=" + wasShown
-                                + ";til=" + shown + ";grund=paafyldt");
+                                + ";til=" + shown + ";grund=paafyldt;alder="
+                                        + Math.round((now - refillAt) / 60.0) + "min");
                     } else {
                         Diag.log(context, "braende;holdt;min=" + wasShown + ";ville=" + shown
                                 + ";start=" + burnStart);
