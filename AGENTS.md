@@ -322,6 +322,9 @@ når temperaturen har været **over** grænsen efter ankeret og derefter har lig
 (`braende;anker;slip;efter=`).
 
 - Ankerlinjen har fået `;laast=1`.
+- En fyring, der allerede brænder ved opdateringen, får sit anker låst med det
+  samme, hvis det er over to timer gammelt (`braende;anker;laast;fra=`) — så
+  gælder reglen også for den fyring, der er i gang.
 - Sikringstesten er bestået (hvert femte minut 23.53–03.08 uden hul), så
   `SAFETY_MINUTES` er tilbage på 30 og `SAFETY_TEST` på false.
 - Skal bekræftes ved næste fyring: der må kun komme **én** `braende;anker`-linje

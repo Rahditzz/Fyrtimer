@@ -332,6 +332,17 @@ final class WoodFire {
             // det ikke flytte sig. 0 betyder "ingen fyring i gang" - og det bliver
             // kun 0 igen, naar fyringen er slut (se nedenfor).
             long anchorLock = TimerStore.woodAnchorBurn(context);
+            if (anchorLock <= 0 && current > threshold) {
+                // 5.25: en fyring, der allerede er i gang, har sit anker fra den version,
+                // der koerte - fx naar appen opdateres midt i en fyring. Saa laases det
+                // anker, der staar, i stedet for at regne et nyt ud midt i fyringen.
+                long running = TimerStore.woodEstimateJson(context).optLong("burn_start", 0L);
+                if (running > 0 && now - running > 2 * 3600L) {
+                    TimerStore.setWoodAnchorBurn(context, running);
+                    anchorLock = running;
+                    Diag.log(context, "braende;anker;laast;fra=" + running);
+                }
+            }
             long riseAt = woodRiseOnly
                     ? riseStart(historyTimes, historySmooth, historyValues) : 0L;
             if (riseAt > 0) {
