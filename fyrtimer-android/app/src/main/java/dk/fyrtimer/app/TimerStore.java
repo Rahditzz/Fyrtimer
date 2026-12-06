@@ -1329,34 +1329,6 @@ final class TimerStore {
     }
 
     /**
-     * 5.47: tidspunktet for det nyeste fyldmaerke i vinduet - eller 0.
-     * Et tryk paa «Fyld» er den praecise optaending, naar maerket ligger efter
-     * den forrige udbraending; kurven kan kun se en time tilbage.
-     */
-    static long woodFillSince(Context context, long from, long to) {
-        String raw = prefs(context).getString("wood_fill", "");
-        if (raw == null || raw.isEmpty() || to <= 0) {
-            return 0L;
-        }
-        long best = 0L;
-        for (String part : raw.split(";")) {
-            String[] pair = part.trim().split(":");
-            if (pair.length < 2) {
-                continue;
-            }
-            try {
-                long at = Long.parseLong(pair[0]);
-                if (at >= from && at <= to && at > best) {
-                    best = at;
-                }
-            } catch (NumberFormatException ignored) {
-                // Spring et oedelagt maerke over.
-            }
-        }
-        return best;
-    }
-
-    /**
      * Fyldmaengden for den fyring, der begyndte naermest dette tidspunkt.
      * Blandt de maerker, der ligger inden for halvanden time, vaelges det
      * SENEST satte - ikke det naermeste. Trykker man forkert og retter det,

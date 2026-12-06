@@ -293,6 +293,30 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.48 (bygget 6/12)
+
+**Trykket paa «Fyld» maa ikke vaere ankeret - knapperne skal kunne fjernes.**
+
+5.47 satte ankeret paa fyldmaerket, og det virkede, men det binder fyrlogikken
+til en knap, der skal vaek. Ankeret findes nu i kurven: `kneeStart` finder
+knækket, hvor haeldningen skifter fra doegnets drift til den stigning, baalet
+giver (to-linjes tilpasning med faelles punkt og mindste kvadratfejl). Foer
+knækket maa haeldningen ikke stige mere end 0,02 K/min, efter skal den vaere
+mindst 0,10 K/min - pillefyret alene loeftede 6/12 kedlen 0,03 K/min.
+Temperaturen ved knækket skal ligge under tom-graensen, og stigningen derefter
+mindst 8 K.
+
+Vinduet gaar fra den forrige udbraending og op til 12 timer tilbage, saa et
+anker ogsaa kan saettes, naar fyringen er flere timer gammel. Maalt: 6/12 gav
+16.11 mod optaendingen 16.19,5 (-8,5 min), stabilt fra en til tre timer inde;
+nattefyringen 5/12 gav +8 til -5 min. Grundlaget er kun to fyringer med kendt
+optaending, saa knækket skrives altid i loggen (`braende;anker;stigning=...;
+knæk=...`, og `braende;anker;slip;...;knæk=...` ved et slip).
+
+`TimerStore.woodFillSince` er slettet. Resten af fyldtrykket er kun laering og
+statistik (`woodFillNear`, `braende;laert;fyld=`, `dag;resume;fyld_i_*`), saa
+knapperne kan fjernes uden at røre fyrlogikken.
+
 ## 5.47 (bygget 6/12)
 
 **En gammel ankerlaas skal slippes, ogsaa naar fyret staar over graensen.**
