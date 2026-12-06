@@ -1091,6 +1091,20 @@ final class TimerStore {
     }
 
     /**
+     * 5.50: er engangs-rettelsen af 5.48's anker proevet? Den maa kun ske én
+     * gang, saa et anker, der er sat senere, aldrig bliver flyttet af den.
+     */
+    static boolean anchor550Done(Context context) {
+        return prefs(context).getBoolean("wood_anchor_550", false);
+    }
+
+    static void setAnchor550Done(Context context) {
+        if (!anchor550Done(context)) {
+            saveNow(prefs(context).edit().putBoolean("wood_anchor_550", true));
+        }
+    }
+
+    /**
      * 5.49: én fyldning talt af kurven i stedet for af et tryk. Samme
      * taelling som trykket - dag og aar - men i sine egne noegler, saa de to
      * kan holdes op mod hinanden, indtil den automatiske kan staa alene.

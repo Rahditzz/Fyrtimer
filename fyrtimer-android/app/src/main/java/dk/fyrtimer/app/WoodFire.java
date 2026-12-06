@@ -376,14 +376,19 @@ final class WoodFire {
             // optaendingens egen opvarmning, som varer tyve minutter.
             long outAt = current > threshold
                     ? outStart(historyTimes, historyValues, threshold, 60) : 0L;
-            // 5.48: hvor begyndte optaendingen? Knækket i kurven findes, naar
-            // ankeret mangler eller er ved at blive sluppet som gammelt - det er
-            // netop de to tilfaelde, hvor der ikke er et maerke at stotte sig til.
-            long kneeAt = 0;
-            if (current > threshold && (anchorLock <= 0
-                    || now - anchorLock > 18 * 3600L || outAt > anchorLock)) {
-                long kneeFrom = outAt > 0 ? outAt : now - 12 * 3600L;
-                kneeAt = kneeStart(historyTimes, historyValues, kneeFrom, threshold);
+            // 5.50: hvor begyndte optaendingen? Den findes som det punkt, hvor
+            // den raa 15-minutters stigning overstiger det, pillefyret alene kan
+            // (PELLET_RISE = 0,4 K/min; pillefyret gav 6/12 0,09), og derefter
+            // et halvt liv tilbage til det koldeste punkt og frem til det sidste
+            // punkt, der stadig ligger inden for 1 K af det.
+            // 5.48's knæk-tilpasning er forkastet: den landede 15.48.30 paa
+            // fyringen 6/12, hvor optaendingen var 16.19.30 - 31 min for tidligt.
+            long fastAt = 0;
+            if (current > threshold) {
+                long until = lastUp > 0 ? lastUp : now;
+                long from = Math.max(outAt > 0 ? outAt : now - 12 * 3600L,
+                        until - 6 * 3600L);
+                fastAt = riseFromFast(historyTimes, historyValues, from, until);
             }
             boolean staleAnchor = anchorLock > 0
                     && (now - anchorLock > 18 * 3600L || outAt > anchorLock);
@@ -393,7 +398,7 @@ final class WoodFire {
                 Diag.log(context, "braende;anker;slip;grund="
                         + (outAt > anchorLock ? "udbraendt" : "gammel")
                         + ";fra=" + anchorLock + ";ude=" + outAt
-                        + ";knæk=" + kneeAt
+                        + ";hurtig=" + fastAt
                         + ";temp=" + round(current, 1));
                 anchorLock = 0;
             }
@@ -435,15 +440,26 @@ final class WoodFire {
                     && now - fastAnchorAt <= 120 * 60L) {
                 riseAt = fastAnchorAt;
             }
-            // 5.48: trykket paa «Fyld» maa ikke vaere ankeret - knapperne skal
-            // kunne fjernes. Optaendingen findes i stedet som knækket i kurven
-            // (kneeStart): hvor haeldningen skifter fra doegnets drift til den
-            // stigning, baalet giver. Det holder ogsaa, naar fyringen er timer
-            // gammel, hvor riseStart kun kan se den sidste time og peger paa
-            // vinduets kant. Maalt 6/12: 16.11 mod optaendingen 16.19,5 (-8,5
-            // min); nattefyringen 5/12: +8 til -5 min.
-            String anchorWhy = kneeAt > 0 ? "knæk" : "stigning";
-            long anchorAt = kneeAt > 0 ? kneeAt : riseAt;
+            // 5.48/5.50: trykket paa «Fyld» er ikke ankeret - knapperne skal
+            // kunne fjernes - og kurven finder optaendingen, ogsaa naar fyringen
+            // er timer gammel, hvor riseStart kun ser den sidste time.
+            // Maalt: 6/12 16.23.47 mod optaendingen 16.19.30 (+4,3 min),
+            // nattefyringen 5/12 +8,7 min - lidt sent, aldrig for tidligt.
+            String anchorWhy = fastAt > 0 ? "hurtig" : "stigning";
+            long anchorAt = fastAt > 0 ? fastAt : riseAt;
+            // 5.50: engangs-rettelse af det anker, 5.48 satte 31 min for tidligt
+            // paa fyringen 6/12 (15.48.30 i stedet for 16.19.30). Den maa kun
+            // ske én gang, kun paa en laas der er under seks timer gammel, og
+            // kun naar det nye anker ligger 10-60 min senere - saa en laas, der
+            // er sat af 5.50 selv, aldrig bliver roert.
+            boolean repair = current > threshold && !TimerStore.anchor550Done(context)
+                    && anchorLock > 0 && fastAt > anchorLock
+                    && fastAt - anchorLock >= 10 * 60L
+                    && fastAt - anchorLock <= 60 * 60L
+                    && now - anchorLock <= 6 * 3600L;
+            if (current > threshold && !TimerStore.anchor550Done(context)) {
+                TimerStore.setAnchor550Done(context);
+            }
             long freshAnchor = 0;
             if (anchorAt > 0) {
                 JSONObject earlier = TimerStore.woodEstimateJson(context);
@@ -454,24 +470,29 @@ final class WoodFire {
                 // en fyring flytte starten, og det var netop fejlen 2/12.
                 // 5.47: er laasen lige sluppet som gammel, er fyringen beviseligt
                 // en anden, og saa maa ankeret flyttes med det samme.
-                boolean armed = staleAnchor || earlierStart <= 0
+                boolean armed = repair || staleAnchor || earlierStart <= 0
                         || TimerStore.woodRiseAnchor(context) != earlierStart
                         || lastUp > earlierStart;
                 boolean dippedSince = earlierStart <= 0
                         || dipSince(historyTimes, historyValues, earlierStart, threshold, 10);
-                if (anchorLock <= 0 && armed && dippedSince && anchorAt > earlierStart) {
+                if ((anchorLock <= 0 || repair) && armed && dippedSince
+                        && anchorAt > earlierStart) {
+                    if (repair) {
+                        Diag.log(context, "braende;anker;ret550;fra=" + anchorLock
+                                + ";til=" + anchorAt);
+                    }
                     // 5.32: ankeret saettes, naar temperaturen begynder at stige - pr.
                     // definition senere end optaendingen. Natten til 6/12 blev fyret taendt
                     // 22.30, men ankeret faldt 23.26. Rettelser af starten gemmes, og deres
                     // median flytter de naeste ankere samme sted hen uden et tryk.
-                    int ret = kneeAt > 0 ? 0 : TimerStore.woodStartShift(context);
-                    long chosen = kneeAt > 0 ? kneeAt : riseAt - ret * 60L;
+                    int ret = fastAt > 0 ? 0 : TimerStore.woodStartShift(context);
+                    long chosen = fastAt > 0 ? fastAt : riseAt - ret * 60L;
                     if (chosen > now) {
                         chosen = now;
                     }
-                    // Et knæk kan ligge timer tilbage og maa ikke skubbes frem af
-                    // den laerte rettelse; klampen hoerer kun til den korte kurve.
-                    if (kneeAt <= 0 && chosen < riseAt - WoodStart.MAX_SHIFT * 60L) {
+                    // Det hurtige anker kan ligge timer tilbage og maa ikke skubbes
+                    // frem af den laerte rettelse; klampen hoerer til den korte kurve.
+                    if (fastAt <= 0 && chosen < riseAt - WoodStart.MAX_SHIFT * 60L) {
                         chosen = riseAt - WoodStart.MAX_SHIFT * 60L;
                     }
                     out.put("burn_start", chosen);
@@ -481,7 +502,7 @@ final class WoodFire {
                     freshAnchor = chosen;
                     Diag.log(context, "braende;anker;stigning=" + chosen
                             + ";krydsning=" + lastUp + ";valgt=" + chosen
-                            + ";grund=" + anchorWhy + ";knæk=" + kneeAt
+                            + ";grund=" + anchorWhy + ";hurtig=" + fastAt
                             + ";temp=" + round(current, 1)
                             + ";pille_top=" + TimerStore.pelletTopAt(context)
                             + ";foer=" + earlierStart + ";laast=1"
@@ -1677,83 +1698,78 @@ final class WoodFire {
     }
 
     /**
-     * 5.48: hvor begyndte optaendingen? Kurven ligger foerst paa doegnets
-     * drift og skifter saa til den stigning, baalet giver. Skiftet findes som
-     * knækket i en to-linjes tilpasning med faelles punkt og mindste
-     * kvadratfejl: foer knækket maa haeldningen ikke stige mere end 0,02 K/min,
-     * efter skal den vaere mindst 0,10 K/min. Pillefyret alene loeftede 6/12
-     * kedlen 0,03 K/min, og det maa ikke kaldes en optaending. Temperaturen ved
-     * knækket skal ligge under tom-graensen, og stigningen derefter mindst 8 K.
-     * Returnerer 0, naar der ikke er et knæk - fx lige efter optaending, hvor
-     * der endnu ikke er maalinger nok til at se det.
+     * 5.50: hvor begyndte optaendingen? Den tid, hvor den raa 15-minutters
+     * stigning naar det, pillefyret alene ikke kan (PELLET_RISE), er det
+     * tidspunkt, hvor baalet tog over - pillefyret gav 6/12 0,09 K/min mod
+     * grænsen 0,4. Ankeret er det koldeste punkt et halvt liv foer og derefter
+     * det sidste punkt, der stadig ligger inden for 1 K af det: en kold kedel
+     * staar stille i et stykke tid, foer den begynder at stige, og det er den
+     * stund, ankeret skal ramme. Returnerer 0, naar stigningen ikke er set.
      */
-    private static long kneeStart(List<Long> times, List<Double> values,
-            long from, double level) {
-        List<Long> at = new ArrayList<>();
-        List<Double> xs = new ArrayList<>();
-        List<Double> ys = new ArrayList<>();
-        for (int i = 0; i < times.size(); i++) {
-            if (times.get(i) < from || Double.isNaN(values.get(i))) {
-                continue;
-            }
-            at.add(times.get(i));
-            xs.add((times.get(i) - times.get(0)) / 60.0);
-            ys.add(values.get(i));
-        }
-        int n = xs.size();
-        if (n < 12) {
+    private static long riseFromFast(List<Long> times, List<Double> values,
+            long from, long until) {
+        if (times.size() < 4 || until <= from) {
             return 0L;
         }
-        int best = -1;
-        double bestSse = Double.MAX_VALUE;
-        for (int k = 6; k <= n - 6; k++) {
-            double xk = xs.get(k);
-            double s01 = 0;
-            double s02 = 0;
-            double s11 = 0;
-            double s22 = 0;
-            double r0 = 0;
-            double r1 = 0;
-            double r2 = 0;
-            for (int i = 0; i < n; i++) {
-                double d = xs.get(i) - xk;
-                double y = ys.get(i);
-                r0 += y;
-                if (i < k) {
-                    s01 += d;
-                    s11 += d * d;
-                    r1 += y * d;
-                } else {
-                    s02 += d;
-                    s22 += d * d;
-                    r2 += y * d;
-                }
-            }
-            double den = n - s01 * s01 / s11 - s02 * s02 / s22;
-            if (Math.abs(den) < 0.0001) {
+        long fast = 0L;
+        for (int i = 0; i < times.size(); i++) {
+            long at = times.get(i);
+            if (at < from || at > until) {
                 continue;
             }
-            double a = (r0 - s01 * r1 / s11 - s02 * r2 / s22) / den;
-            double b = (r1 - s01 * a) / s11;
-            double c = (r2 - s02 * a) / s22;
-            if (b > 0.02 || c < 0.10) {
+            int back = indexBefore(times, i, 15);
+            if (back < 0 || times.get(back) < from) {
                 continue;
             }
-            if (ys.get(k) > level || ys.get(n - 1) - ys.get(k) < 8) {
+            long span = at - times.get(back);
+            if (span < 8 * 60L) {
                 continue;
             }
-            double sse = 0;
-            for (int i = 0; i < n; i++) {
-                double d = xs.get(i) - xk;
-                double fit = i < k ? a + b * d : a + c * d;
-                sse += (ys.get(i) - fit) * (ys.get(i) - fit);
+            if (Double.isNaN(values.get(i)) || Double.isNaN(values.get(back))) {
+                continue;
             }
-            if (sse < bestSse) {
-                bestSse = sse;
-                best = k;
+            double rate = (values.get(i) - values.get(back)) / (span / 60.0);
+            if (rate >= PELLET_RISE) {
+                fast = at;
+                break;
             }
         }
-        return best >= 0 ? at.get(best) : 0L;
+        if (fast <= 0) {
+            return 0L;
+        }
+        double low = Double.MAX_VALUE;
+        int lowIndex = -1;
+        for (int i = 0; i < times.size(); i++) {
+            long at = times.get(i);
+            if (at < fast - 30 * 60L || at > fast || at < from) {
+                continue;
+            }
+            if (Double.isNaN(values.get(i))) {
+                continue;
+            }
+            if (values.get(i) < low) {
+                low = values.get(i);
+                lowIndex = i;
+            }
+        }
+        if (lowIndex < 0) {
+            return 0L;
+        }
+        int pick = lowIndex;
+        for (int i = lowIndex; i < times.size(); i++) {
+            if (times.get(i) > fast) {
+                break;
+            }
+            if (Double.isNaN(values.get(i))) {
+                continue;
+            }
+            if (values.get(i) <= low + 1.0) {
+                pick = i;
+            } else {
+                break;
+            }
+        }
+        return times.get(pick);
     }
 
     /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */

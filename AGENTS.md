@@ -301,6 +301,28 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.50 (bygget 6/12)
+
+**Ankeret findes paa den hurtige stigning - og 5.48's anker rettes én gang.**
+
+5.48's knæk-tilpasning landede 15.48.30 paa fyringen 6/12 (optaending
+16.19.30), fordi vinduet kun gik 3,5 timer tilbage (et brud i serien kl. 13.00)
+og pillefyrets drift blev taget med som en del af stigningen. Knækket er
+forkastet.
+
+`riseFromFast` finder i stedet den foerste tid, hvor den raa 15-minutters
+stigning naar PELLET_RISE (0,4 K/min; pillefyret alene gav 0,09), og gaar et
+halvt liv tilbage til det koldeste punkt og frem til det sidste punkt, der
+ligger inden for 1 K af det. Soegningen starter efter den forrige udbraending
+og hoejst seks timer foer krydsningen, saa halen af en gammel fyring ikke kan
+vaelges. Maalt: 6/12 16.23.47 (+4,3 min), nattefyringen 5/12 +8,7 min - lidt
+sent, aldrig for tidligt.
+
+Engangs-rettelsen (`wood_anchor_550`) flytter en laas, der er under seks timer
+gammel, naar det nye anker ligger 10-60 min senere. Den redder fyringen 6/12
+(15.48.30 -> 16.23.47) og kan ikke roere et anker, 5.50 selv har sat. Slippet
+og ankerlinjen skriver nu `hurtig=` i stedet for `knæk=`.
+
 ## 5.49 (bygget 6/12)
 
 **Fyldningerne taeles af kurven - trykket skal ikke huskes.**
