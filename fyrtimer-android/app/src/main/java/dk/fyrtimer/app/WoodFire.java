@@ -650,9 +650,6 @@ final class WoodFire {
                         && now - fillAt >= 20 * 60L
                         && !Double.isNaN(fillRise) && fillRise >= 8;
                 refilledNow = refilled;
-                // 5.33: vinduet regnes fra, naar paafyldningen opdages - ikke fra maerket,
-                // som kan vaere sat et halvt doeg foer.
-                TimerStore.setWoodRefillAt(context, now);
                 if (!settled) {
                     // Den foerste time efter optaendingen er toppen ikke sat
                     // endnu, saa laengden regnes ud fra de aeldre fyringer. Den
@@ -677,6 +674,11 @@ final class WoodFire {
                     // mens appen var lukket. Det gælder hver påfyldning, også
                     // når toppen ikke slår dagens højeste punkt.
                     total = (fillAt - burnStart) / 60.0 + burnMinutes;
+                    // 5.33/5.38: vinduet regnes fra, naar paafyldningen opdages -
+                    // ikke fra maerket, som kan vaere sat et halvt doeg foer. Kaldet
+                    // maa kun ske her: stod det uden for grenen, var vinduet altid
+                    // aabent, og saa kunne tallet stige ved hvert eneste tjek.
+                    TimerStore.setWoodRefillAt(context, now);
                     Diag.log(context, "braende;paafyldt;for="
                             + Math.round((now - fillAt) / 60.0) + "min;top="
                             + Math.round(peakNow) + ";i=" + Math.round(burnMinutes));

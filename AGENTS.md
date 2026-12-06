@@ -293,6 +293,19 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.38 (bygget 6/12)
+
+**Ret 5.33: påfyldningsvinduet stod åbent hele tiden.**
+
+`setWoodRefillAt` blev kaldt på **hvert** tjek i stedet for kun, når der blev fyldt
+på. Så var «lige fyldt på»-vinduet på tyve minutter altid åbent (tjek hvert femte
+minut), og klampen kunne ikke holde noget: 6/12 kl. 08.31 steg tallet 196 → 284
+(`braende;tal_op;grund=paafyldt`) uden at der var fyldt på — der var intet
+temperatursving. Kaldet står nu inde i `refilled`-grenen.
+
+Læren: et tidsstempel, der åbner en undtagelse, skal kun sættes dér, hvor
+undtagelsen gælder — ellers gælder den altid.
+
 ## 5.37 (bygget 6/12)
 
 **De gamle tryk foldes sammen til ét tal.**
