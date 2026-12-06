@@ -53,6 +53,13 @@ final class WoodFire {
      */
     private static final double WOOD_RISE = 0.05;
     /**
+     * 5.43: Saa hurtigt loefter pillefyret alene kedlen. 6/12 kl. 14.00-14.20
+     * loeftede 7 kW kedlen 0,15 K/min. Gaar stigningen hurtigere end dette,
+     * er der ogsaa taendt i braendet, og saa skal starten ligge der - ikke
+     * ved 60, hvor pillefyret slipper, for der er braendet allerede i gang.
+     */
+    private static final double PELLET_RISE = 0.4;
+    /**
      * Foreløbig længde på en optænding. Den bruges kun, til appen har målt den
      * første optænding fra påfyldning til udbrændt.
      */
@@ -291,6 +298,18 @@ final class WoodFire {
                                 + ";temp=" + round(boilerTemp, 1));
                     }
                 }
+                // 5.43: pillefyret alene kan ikke loefte kedlen saa hurtigt.
+                // Sker det alligevel, er braendet taendt, og starten gemmes -
+                // ogsaa selv om pillefyret stadig koerer og tallet ikke vises.
+                if (recentRise > PELLET_RISE) {
+                    long fast = fastRiseAt(historyTimes, historySmooth, PELLET_RISE);
+                    if (fast > 0 && fast > TimerStore.woodPelletStart(context)) {
+                        TimerStore.setWoodPelletStart(context, fast);
+                        Diag.log(context, "braende;pille;hurtig=" + round(recentRise, 2)
+                                + ";start=" + fast + ";temp=" + round(boilerTemp, 1)
+                                + ";kw=" + (Double.isNaN(effectKw) ? "?" : round(effectKw, 1)));
+                    }
+                }
                 TimerStore.setWoodPelletSince(context, 0L);
                 return reason(out, "pellet");
             }
@@ -400,6 +419,7 @@ final class WoodFire {
                         || (lastUp > anchorLock
                         && belowWindow(historyTimes, historyValues, threshold, 30)))) {
                     TimerStore.setWoodAnchorBurn(context, 0L);
+                    TimerStore.setWoodPelletStart(context, 0L);
                     Diag.log(context, "braende;anker;slip;efter=" + anchorLock);
                 }
                 return reason(out, "below");
@@ -463,9 +483,21 @@ final class WoodFire {
             // spring (4/12: 0,88 mod graensen 0,9, og ankeret faldt 53 min for
             // sent). Kun naar der ikke blev fundet et spring, og kun hvis
             // toppen ligger efter en eventuel paafyldning.
+            // 5.43: blev braendet taendt, mens pillefyret koerte, ligger starten
+            // der, hvor det begyndte at gaa hurtigt. Det tidspunkt er maalt, mens
+            // pillefyret koerte, og det gaar forud for pillefyrets effekttop, som
+            // foerst kan findes ved krydsningen.
+            long fastStart = TimerStore.woodPelletStart(context);
+            boolean fastAnchor = false;
+            if (jumpAt <= 0 && fastStart > 0 && fastStart < lastUp
+                    && lastUp - fastStart <= 180 * 60L
+                    && (fillAt <= 0 || fastStart >= fillAt)) {
+                candidate = fastStart;
+                fastAnchor = true;
+            }
             long pelletTop = TimerStore.pelletTopAt(context);
             boolean pelletAnchor = false;
-            if (jumpAt <= 0 && pelletTop > 0 && pelletTop < lastUp
+            if (jumpAt <= 0 && !fastAnchor && pelletTop > 0 && pelletTop < lastUp
                     && lastUp - pelletTop <= 180 * 60L
                     && (fillAt <= 0 || pelletTop >= fillAt)) {
                 candidate = pelletTop;
@@ -486,6 +518,7 @@ final class WoodFire {
                 if (riseAt > candidate) {
                     candidate = riseAt;
                     pelletAnchor = false;
+                    fastAnchor = false;
                     riseAnchor = true;
                 }
             }
@@ -554,7 +587,8 @@ final class WoodFire {
                 if (burnStart != previousStart) {
                     Diag.log(context, "braende;anker;stigning=" + candidate
                             + ";krydsning=" + rawUp + ";valgt=" + burnStart
-                            + ";grund=" + (pelletAnchor ? "pille_top"
+                            + ";grund=" + (fastAnchor ? "pille_hurtig"
+                            : pelletAnchor ? "pille_top"
                             : riseAnchor ? "stigning" : "spring")
                             + ";pille_top=" + pelletTop);
                 }
@@ -694,6 +728,7 @@ final class WoodFire {
                     && (now - burnStart) / 60.0 > total * 1.5 + 60) {
                 burnStart = 0L;
                 TimerStore.setWoodAnchorBurn(context, 0L);
+                TimerStore.setWoodPelletStart(context, 0L);
                 total = Double.NaN;
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
@@ -1372,6 +1407,33 @@ final class WoodFire {
      * sidste time. Returnerer 0, hvis temperaturen ikke er steget mindst 1 K
      * siden - saa er der ikke tale om en optaending, men om stoj.
      */
+    /**
+     * Det sted i historikken, hvor stigningen blev saa hurtig, at pillefyret
+     * ikke kan vaere den alene. Der ledes fem minutter tilbage fra den nyeste
+     * maaling, saa laenge stigningen holder sig over graensen; det giver det
+     * foerste tidspunkt, hvor det gik hurtigt, altsaa optaendingen.
+     */
+    private static long fastRiseAt(List<Long> times, double[] smooth, double limit) {
+        if (times.isEmpty() || smooth == null || smooth.length != times.size()) {
+            return 0L;
+        }
+        int newest = times.size() - 1;
+        int at = -1;
+        for (int i = newest; i >= 1; i--) {
+            int back = indexBefore(times, i, 5);
+            if (back < 0 || times.get(i) - times.get(back) < 4 * 60L) {
+                break;
+            }
+            double rate = (smooth[i] - smooth[back])
+                    / ((times.get(i) - times.get(back)) / 60.0);
+            if (rate < limit) {
+                break;
+            }
+            at = i;
+        }
+        return at >= 0 ? times.get(at) : 0L;
+    }
+
     private static long riseStart(List<Long> times, double[] smooth, List<Double> raw) {
         if (times.isEmpty() || smooth == null || smooth.length != times.size()) {
             return 0L;

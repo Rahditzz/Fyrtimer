@@ -1113,6 +1113,20 @@ final class TimerStore {
         prefs(context).edit().putLong("pellet_top_at", at).apply();
     }
 
+    /**
+     * 5.43: Hvor braendet begyndte at varme, mens pillefyret stadig koerte.
+     * Pillefyret alene loefter kedlen ca. 0,15 K/min, saa en hurtigere stigning
+     * er braendet - og det er den rigtige start, ogsaa naar pillefyret foerst
+     * slipper ved 60. 0 betyder, at der ikke er maalt nogen.
+     */
+    static long woodPelletStart(Context context) {
+        return prefs(context).getLong("wood_pellet_start", 0L);
+    }
+
+    static void setWoodPelletStart(Context context, long at) {
+        prefs(context).edit().putLong("wood_pellet_start", at).apply();
+    }
+
     /** Den stoerste effekt, der er maalt i den koersel, der er i gang. */
     static double pelletTopKw(Context context) {
         return prefs(context).getFloat("pellet_top_kw", 0f);

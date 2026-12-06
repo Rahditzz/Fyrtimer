@@ -293,6 +293,28 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.43 (bygget 6/12)
+
+**Ankeret sættes, hvor det begynder at gå hurtigt — også mens pillefyret kører.**
+
+Pillefyret starter ved 45 (setpunkt − `diff_under` 5) og stopper ved 60
+(setpunkt + `diff_over` 10). Brænde-grænsen er også 60 (`woodEmptyTemp`), så et
+brændefyr, der blev tændt, mens pillefyret kørte, blev først registreret ved
+krydsningen — starten faldt sent, selv om stigningen viste, at begge fyr varmede.
+
+Pillefyret alene løftede kedlen 0,15 K/min (7 kW, 14.00-14.20 6/12). Stiger
+temperaturen hurtigere end 0,4 K/min, mens pillefyrets tilstand eller effekt
+stadig siger pillefyr, er brændet også tændt. Appen gemmer det tidspunkt, hvor
+den hurtige stigning begyndte (`wood_pellet_start`), skriver
+`braende;pille;hurtig=..;start=..;temp=..;kw=..` og bruger tiden som anker, når
+fyringen bliver bekræftet ved 60 — med `grund=pille_hurtig` i
+`braende;anker;stigning`. Tiden ryddes ved slip og ved en fyring, der er forbi.
+
+Reglen ændrer intet, når pillefyret kører alene: der skal mere end 0,4 K/min
+til, før noget gemmes. 0,4 ligger bevidst under `RISE_LIMIT` (0,9), fordi
+brændet kan tage over, mens pillefyret stadig varmer, og stigningen derfor er
+svagere end ved en kold optænding.
+
 ## 5.42 (bygget 6/12)
 
 **En fyring læres én gang — og med den start, der var låst.**
