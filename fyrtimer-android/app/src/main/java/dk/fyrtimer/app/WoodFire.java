@@ -1678,6 +1678,28 @@ final class WoodFire {
                 begin = anchor;
                 start = times.get(begin);
             }
+            // 5.42: fyringen skal laeres med den start, appen selv laaste under
+            // fyringen - ikke med en start, der udledes forfra af historikken ved
+            // hvert tjek. 6/12 blev samme fyring laert kl. 13.20 med start 23.36
+            // og igen kl. 13.40 med start 22.21, skoent det laaste anker var
+            // 22.31; 75 minutter flyttede den laerte varighed fra 823 til 899.
+            long lockedStart = TimerStore.woodRiseAnchor(context);
+            if (lockedStart > 0 && start - lockedStart > 0
+                    && start - lockedStart <= 90 * 60L) {
+                int lockIndex = -1;
+                for (int k = 0; k <= i; k++) {
+                    if (times.get(k) >= lockedStart) {
+                        lockIndex = k;
+                        break;
+                    }
+                }
+                if (lockIndex >= 0 && lockIndex < begin) {
+                    begin = lockIndex;
+                    start = times.get(begin);
+                    Diag.log(context, "braende;laert;start;laast=" + lockedStart
+                            + ";udledt=" + times.get(i));
+                }
+            }
             int minutes = (int) Math.round((times.get(down) - start) / 60.0);
             if (minutes > LONG_BURN_MINUTES) {
                 // En fyring over 12 timer er som regel fyldt op undervejs, og så
@@ -1719,9 +1741,12 @@ final class WoodFire {
                 // den samme: 18/11 blev 854 min afvist som dublet af 754 min,
                 // selv om forskellen var 100 min. Graensen er derfor 5 % + 15
                 // min i stedet for 15 % + 20 min.
-                boolean better = flat == 0 && (near.flat
-                        || Math.abs(near.minutes - burn.minutes)
-                        > Math.max(15, 0.05 * near.minutes));
+                // 5.42: en fyring, der er sluttet ved en rigtig krydsning,
+                // laeres én gang. Foer maatte en ny maaling overskrive den, blot
+                // varigheden var mere end 5 % + 15 min anderledes - og saa
+                // flyttede samme fyring sig 20 minutter senere (823 -> 899) og
+                // gjorde den vaerste fejl i braende;dom til 278 %.
+                boolean better = flat == 0 && near.flat;
                 // En fyring bliver maalt igen ved hvert tjek, saa laenge den
                 // staar i historikken. Foer skrev hvert tjek en linje - 398 af
                 // de 1272 linjer i loggen 4/12 var denne ene. Nu skrives der

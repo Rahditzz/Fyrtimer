@@ -293,6 +293,25 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.42 (bygget 6/12)
+
+**En fyring læres én gang — og med den start, der var låst.**
+
+Fyringen 22.31-13.00 blev lært to gange: kl. 13.20 med start 23.36 (823 min)
+og kl. 13.40 med start 22.21 (899 min). Den sidste overskrev den første, fordi
+en ny måling måtte erstatte den gamle, blot varigheden var mere end 5 % + 15
+min anderledes. `braende;dom` sprang fra `vaerst=61` til `vaerst=278`.
+
+To rettelser. Læringen bruger nu `wood_rise_anchor` — den start, appen selv
+låste under fyringen, og som brugeren kan rette — når den ligger højst 90
+minutter før den udledte start. Og en fyring, der sluttede ved en rigtig
+krydsning, må kun måles igen, hvis den gamle måling endte fladt (`near.flat`).
+Den låste start skrives som `braende;laert;start;laast=..;udledt=..`.
+
+Fyringen 22.31-13.00: vist bud 310 minutter, faktisk ca. 868. Fejlen ligger i
+buddet, ikke i læringen — historikken har en fyring på 966 minutter, så 14
+timer er normalt her.
+
 ## 5.41 (bygget 6/12)
 
 **Låsen må ikke vokse på en næsten vandret kurve.**
