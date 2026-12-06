@@ -834,47 +834,21 @@ final class WoodFire {
                 minutes = Math.max(5, Math.min(MAX_MINUTES, minutes));
                 provisional = true;
             }
-            // Nedtaellingen maa ikke gaa op, mens fyret braender. 2/12 sprang
-            // buddet fra 224 til 490 minutter mellem 04.14 og 06.33, mens
-            // fyret var ved at doe. Et foreloebigt bud og en paafyldning maa
-            // gerne flytte tiden - ellers ikke.
-            // Loftet gaelder kun, mens temperaturen falder: ellers laaser det
-            // et for lavt bud fast, naar fyret faktisk tager til igen. 3/12 blev
-            // 5 minutter staaende, selv om temperaturen steg fra 60 til 68,7.
-            if (!provisional && !refilledNow && sameBurn && burnStart > 0
-                    && previousStart == burnStart && trend * 60.0 < -0.3) {
-                double wasMin = previousEstimate.optDouble("min", Double.NaN);
-                // 5.14: loftet maa ikke laase nedtaellingen fast, naar laasen
-                // selv er vokset. 5/12 stod min stille paa 244, sprang til 480,
-                // og fyringen sluttede med 128 min tilbage, selv om laasen
-                // sagde 1041. Loftet er derfor det hoejeste af det viste tal og
-                // laasens egen nedtaelling (total - burn).
-                double lock = !Double.isNaN(total) && !Double.isNaN(elapsed)
-                        ? total - elapsed : Double.NaN;
-                double ceiling = Double.isNaN(lock) ? wasMin : Math.max(wasMin, Math.max(1, lock));
-                if (!Double.isNaN(wasMin) && wasMin >= 5 && minutes > wasMin + 3) {
-                    if (minutes > ceiling + 15) {
-                        Diag.log(context, "braende;loft;min=" + Math.round(wasMin)
-                                + ";ny=" + Math.round(minutes)
-                                + ";laas=" + (Double.isNaN(lock) ? "-" : Math.round(lock)));
-                    }
-                    minutes = ceiling;
-                }
-            }
-            // Buddet maa ikke springe fra det ene tjek til det naeste. 3/12
-            // svingede det viste tal mellem 232 og 516 minutter paa samme
-            // fyring, fordi forloebskurven blev laest af temperaturen, der
-            // svinger omkring 68-76 grader, naar fyret holder igen. Kurven maa
-            // gerne rette buddet, men kun lidt ad gangen: ellers flytter hvert
-            // enkelt sving i temperaturen hele nedtaellingen.
+            // 5.27/5.30: nedtaellingen maa ikke gaa op, mens fyret braender. Foer blev
+            // et for hoejt bud holdt nede her (et loft og en daempning opad), men det
+            // goer klampen nu laengere nede, hvor tallet skrives - saa de to regler er
+            // slaaet sammen. Tilbage her er den anden halvdel: buddet maa heller ikke
+            // falde i et spring. 3/12 svingede det viste tal mellem 232 og 516 minutter
+            // paa samme fyring, fordi forloebskurven blev laest af temperaturen, der
+            // svinger omkring 68-76 grader, naar fyret holder igen. Kurven maa gerne
+            // rette buddet, men kun lidt ad gangen.
             if (!provisional && !refilledNow && sameBurn && burnStart > 0
                     && previousStart == burnStart) {
                 double wasMin = previousEstimate.optDouble("min", Double.NaN);
                 if (!Double.isNaN(wasMin) && wasMin >= 5) {
                     double limit = Math.max(12, 0.12 * wasMin);
-                    double moved = minutes - wasMin;
-                    if (Math.abs(moved) > limit) {
-                        minutes = wasMin + Math.signum(moved) * limit;
+                    if (minutes < wasMin - limit) {
+                        minutes = wasMin - limit;
                         Diag.log(context, "braende;daempet;min=" + Math.round(wasMin)
                                 + ";ny=" + Math.round(minutes));
                     }
@@ -971,13 +945,18 @@ final class WoodFire {
             }
             // 5.29: bliver tallet holdt nede, er det ikke et roligt bud - den
             // underliggende kurve vil op. Det maa ikke goere konfidensen falsk.
+            // Et tal under et minut blev rundet til 0, og saa var der ingen
+            // bund at holde igen med.
+            if (minutes < 1) {
+                minutes = 1;
+            }
             boolean held = false;
             // 5.27/5.28: tallet maa ikke stige. Braendet maa gerne braende laengere
             // end buddet, men nedtaellingen skal kun gaa ned, saa den kan bruges som et
-            // live svar paa, hvor taet det er paa at slippe op. Foer kunne den stige
-            // seks steder: paafyldning, vaekst i laasen, loft, daempning, share og et
-            // foreloebigt bud - de to sidste uden en linje i loggen. Klampen ligger
-            // her, hvor tallet skrives, saa ingen af dem kan komme udenom.
+            // live svar paa, hvor taet det er paa at slippe op. Klampen ligger her, hvor
+            // tallet skrives, saa hverken laasens vaekst, share-blandingen eller et
+            // foreloebigt bud kan haeve det. Loftet og op-daempningen er slettet i 5.30;
+            // tilbage er paafyldningen, den ene stigning der maa ske.
             if (burnStart > 0) {
                 long shownFor = TimerStore.woodMinBurn(context);
                 int wasShown = TimerStore.woodMinValue(context);
@@ -989,8 +968,9 @@ final class WoodFire {
                     if (refilledNow) {
                         // Den ene stigning, der er tilbage: der ER kommet mere braende
                         // i. Den skrives med baade foer og efter, saa den kan ses.
-                        Diag.log(context, "braende;paafyldt;min_fra=" + wasShown
-                                + ";min_til=" + shown);
+                        Diag.log(context, "braende;tal_op;fra=" + wasShown
+                                + ";til=" + shown + ";grund=paafyldt");
+                        held = true;
                     } else {
                         Diag.log(context, "braende;holdt;min=" + wasShown + ";ville=" + shown
                                 + ";start=" + burnStart);

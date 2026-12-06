@@ -293,6 +293,19 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.30 (bygget 6/12)
+
+**Det døde loft fjernet, og nul-hullet lukket.**
+
+- `braende;loft` og op-halvdelen af `braende;daempet` satte tallet op, og klampen
+  satte det straks tilbage: 31 loft-linjer og 29 dæmpet-linjer i døgnet beskrev
+  et tal, ingen så. De er slettet; dæmpningen tager nu kun fald (som før).
+- Et tal mellem 0 og 1 minut blev rundet til 0, og så var der ingen bund at
+  holde igen med. Nu er minimum 1 minut.
+- Stigningen ved påfyldning skrives som `braende;tal_op;fra=…;til=…;grund=paafyldt`,
+  så den ikke blandes sammen med `braende;paafyldt;for=…;top=…`.
+- Den tæller også som et spring for konfidensen (`held`).
+
 ## 5.29 (bygget 6/12)
 
 **Et holdt tal er ikke et roligt tal.**
@@ -335,8 +348,8 @@ stigning kan ses i loggen bagefter.
 - Undtagelse: når der fyldes på (`braende;paafyldt`), må tallet stige — der er
   kommet mere brænde i, og ellers ville nedtællingen gå i nul, mens fyret stadig
   brændte. En ny fyring (nyt anker) giver også et nyt tal.
-- Et foreløbigt bud skrives ikke som loft, så et tidligt og for lavt bud ikke
-  låser resten af fyringen.
+- Et foreløbigt bud gemmes nu også som klampens bund (5.28). Det låser derfor
+  fyringen, hvis det er for lavt — prisen for at tallet aldrig må stige.
 - Skal bekræftes ved næste fyring: `braende;holdt` må kun optræde, når kurven
   faktisk ville have hævet tallet, og `braende;dom` skal stadig kunne måles.
 
