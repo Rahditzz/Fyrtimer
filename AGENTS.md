@@ -293,6 +293,15 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.29 (bygget 6/12)
+
+**Et holdt tal er ikke et roligt tal.**
+
+Naar klampen holder tallet nede, stod `steady` stadig paa 1, fordi historikken
+ikke flyttede sig - og saa blev konfidensen «sikkert» selvopfyldende. Nu saetter
+klampen et `held`-flag, og `steady` er 0, naar den har bidt i dette tjek.
+`hist` gemmer fortsat det viste tal, saa kurven kan ikke stige.
+
 ## 5.28 (bygget 6/12)
 
 **Klampen gjort tæt.**

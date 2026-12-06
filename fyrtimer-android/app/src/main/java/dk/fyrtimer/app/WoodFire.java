@@ -969,6 +969,9 @@ final class WoodFire {
             if (burningOut && decline >= 45 && current - threshold <= 12 && usedUp) {
                 out.put("empty", 1);
             }
+            // 5.29: bliver tallet holdt nede, er det ikke et roligt bud - den
+            // underliggende kurve vil op. Det maa ikke goere konfidensen falsk.
+            boolean held = false;
             // 5.27/5.28: tallet maa ikke stige. Braendet maa gerne braende laengere
             // end buddet, men nedtaellingen skal kun gaa ned, saa den kan bruges som et
             // live svar paa, hvor taet det er paa at slippe op. Foer kunne den stige
@@ -991,6 +994,7 @@ final class WoodFire {
                     } else {
                         Diag.log(context, "braende;holdt;min=" + wasShown + ";ville=" + shown
                                 + ";start=" + burnStart);
+                        held = true;
                         shown = wasShown;
                         minutes = wasShown;
                     }
@@ -1094,7 +1098,7 @@ final class WoodFire {
             // ikke sikkert. Før slap et langsomt, forkert bud igennem, fordi
             // hvert enkelt spring var mindre end grænsen.
             JSONArray history = pushHistory(previousEstimate, now, minutes);
-            boolean steady = isSteady(history, now, minutes);
+            boolean steady = !held && isSteady(history, now, minutes);
             out.put("hist", history);
             out.put("steady", steady ? 1 : 0);
             if (!steady && "sikkert".equals(conf)) {
