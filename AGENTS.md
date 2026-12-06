@@ -293,6 +293,19 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.28 (bygget 6/12)
+
+**Klampen gjort tæt.**
+
+- `wasShown >= 5` blev `wasShown > 0`: når tallet stod på 1–4 min, var klampen
+  slået fra, og næste tjek kunne vise 300. Det var netop fyret, der vender, når
+  tallet er næsten nul.
+- Den gælder nu også et foreløbigt bud (det gemmes stadig ikke som `bud`).
+- `braende;holdt` skriver `;start=`, så linjen kan knyttes til fyringen.
+- En påfyldning skrives som `braende;paafyldt;min_fra=…;min_til=…`: den ene
+  stigning, der er tilbage, og den er altid logget.
+- Der skrives kun til prefs, når tallet ændrer sig.
+
 ## 5.27 (bygget 6/12)
 
 **Nedtællingen kan ikke længere stige — kun falde.**
@@ -300,10 +313,10 @@ anker og taeller ikke med i samme stikproeve.
 Thomas' regel: tallet skal være live og svare på, hvor tæt brændet er på at
 slippe op. Det må derfor gerne falde midt i en fyring, men det må ikke stige.
 
-Før kunne det stige seks steder: påfyldning (649), vækst i låsen op til +60 min
-pr. tjek (766), `braende;loft` (848), `braende;daempet` (863), `share` (795) og et
-foreløbigt bud (827) — de sidste to uden en linje i loggen. Målt 5/12–6/12 gik
-tallet op 55 gange i døgnet.
+Før kunne det stige seks steder: påfyldning, vækst i låsen op til +60 min pr.
+tjek, `braende;loft`, `braende;daempet`, `braende;share` og et foreløbigt bud —
+de sidste to uden en linje i loggen. Målt 5/12–6/12 gik tallet op 55 gange i
+døgnet.
 
 Nu ligger klampen lige før `out.put("min", …)`: den viste værdi gemmes pr.
 fyring (`wood_min_burn`/`wood_min_value`), og en ny beregning må ikke ligge over
