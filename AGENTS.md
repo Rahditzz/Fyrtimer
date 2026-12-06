@@ -293,6 +293,16 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.39 (bygget 6/12)
+
+**Antallet af målte optændinger er vist igen.**
+
+`#woodCount` blev indsat i 5.13 som en pladsholder med en bindestreg og blev
+aldrig fyldt - `burns`, `complete` og `learned` blev sendt fra Java, men ingen
+læste dem. Nu står der «11 målte optændinger · 11 brændt ud · længden er ikke
+lært endnu». Lært kræver 15 fyringer med udfald (`LEARN_COUNT`), og at den
+lineære model vinder.
+
 ## 5.38 (bygget 6/12)
 
 **Ret 5.33: påfyldningsvinduet stod åbent hele tiden.**

@@ -1208,6 +1208,18 @@ function renderWood(config) {
     line.textContent = "";
     $("woodState").textContent = "Estimatet er slået fra.";
   }
+  /* 5.39: hvor mange optændinger der er målt, og om længden er lært af dem.
+     Feltet har stået som en tom plads («–») siden 5.13, fordi intet skrev
+     i det - tallene kom fra Java, men blev aldrig vist. */
+  const count = est && est.burns ? est.burns : 0;
+  if (config.wood_on && count) {
+    $("woodCount").textContent = count + " målte optændinger · "
+      + (est.complete || 0) + " brændt ud · "
+      + (est.learned ? "længden er lært" : "længden er ikke lært endnu");
+  } else {
+    $("woodCount").textContent = config.wood_on
+      ? "Ingen målte optændinger endnu." : "–";
+  }
   /* Knapperne skal altid kunne bruges, når brændefyret er slået til: man
      fylder, når det passer, også før appen har fundet optændingen. Et tryk
      uden en fyring gemmes på «nu» og finder fyringen bagefter. */
