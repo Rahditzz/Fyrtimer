@@ -1,6 +1,3 @@
-2026-12-05 13:36:46;braende;historik;foer=420;efter=419
-2026-12-05 13:36:46;braende;daempet;min=388;ny=341
-2026-12-05 13:36:46;baggrund;temp=69;kw=0;braende={"threshold":60,"now":69.2,"trend":0.2,"margin":9.2,"amp":2.6,"samples":31,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":2.5,"swing":1.563,"out":-1.6,"wind":4,"burn":233,"burn_avg":567,"measured":false,"low":318,"high":760,"hits":3,"tries":5,"ok":true,"decline":180,"min":341,"clock":1796494666,"burns":10,"complete":10,"learned":0,"peak":76.9,"draws":0,"burn_start":1796460197,"fill_at":1796467155,"bias":0.03,"cooling":3.235707990825176E-4,"fc_low":-2,"fc_high":8.1,"fill_rise":14.5,"fill_jump":12.7,"fill_range":9.8,"rise":35.9,"start":41,"drift":-0.2,"total":683,"by":318,"steady":0,"conf":"foreløbigt","updated":1796474206}
 2026-12-05 13:42:31;braende;historik;foer=419;efter=418
 2026-12-05 13:42:31;laert;ret;gammel=760;ny=721;flad=false;gammel_start=1796386265;ny_start=1796388544;ny_slut=1796431807
 2026-12-05 13:42:31;optænding;udfald=721;bud=801;top=75;start=46;stigning=29;fald1t=-3;aftapninger=0;flad=0
@@ -1679,4 +1676,17 @@
 2026-12-06 13:30:20;pille;min=35.0;taerskel=45.0;setpunkt=50.0;diff=5.0;fald=13.0;grund=ok
 2026-12-06 13:30:20;baggrund;temp=52;kw=0;hopper=8.0;braende={"threshold":60,"now":51.9,"trend":-7,"margin":-8.1,"stigning25":-15.3,"amp":0.3,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":0,"swing":1.181,"ok":false,"reason":"below","burn_start":1796506280,"total":1127,"fill_at":1796508587,"updated":1796560220}
 2026-12-06 13:35:21;baggrund;temp=51;kw=0;hopper=8.0;braende={"threshold":60,"now":50.7,"trend":-7.6,"margin":-9.3,"stigning25":-15.8,"amp":0.2,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":0,"swing":1.181,"ok":false,"reason":"below","burn_start":1796506280,"total":1127,"fill_at":1796508587,"updated":1796560520}
-2026-12-06 13:35:22;log;vist=24t;linjer=1681;udeladt=4571
+2026-12-06 13:35:31;log;github;sendt;linjer=1682;kB=351;sti=logs/fyrtimer-log.txt
+2026-12-06 13:35:31;besked;fyrtimer-braende;Log sendt
+2026-12-06 13:35:31;paamindelse;sendt;id=udfald-1796559594;linjer=1682
+2026-12-06 13:40:22;braende;historik;foer=365;efter=364
+2026-12-06 13:40:22;laert;ret;gammel=823;ny=899;flad=false;gammel_start=1796510214;ny_start=1796505668;ny_slut=1796559616
+2026-12-06 13:40:22;optænding;udfald=899;bud=238;top=76;start=38;stigning=38;fald1t=-5;aftapninger=0;flad=0
+2026-12-06 13:40:22;braende;laert;grund=levende;bud=238;min=899;start=1796505668;fyld=fyldt;anker=76;fejl=278
+2026-12-06 13:40:22;braende;laert;ny=0;ret=1;komplet=12;gemt=12
+2026-12-06 13:40:22;braende;gemt;antal=12;liste=1796505668=899;1796458806=698;1796386265=763;1796284804=357;1796229309=847;1796308698=966;1796147465=490;1796070663=840;1796073965=677;1796017324=822;1795940827=581;1795887907=315
+2026-12-06 13:40:22;braende;dom;antal=5;median=11;vaerst=278;graense=15
+2026-12-06 13:40:22;pille;min=22.0;taerskel=45.0;setpunkt=50.0;diff=5.0;fald=14.0;grund=ok
+2026-12-06 13:40:22;baggrund;temp=50;kw=0;hopper=8.0;braende={"threshold":60,"now":49.8,"trend":-8.4,"margin":-10.2,"stigning25":-15.4,"amp":0.1,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":8,"hopper24":0,"swing":1.181,"ok":false,"reason":"below","burn_start":1796506280,"total":1127,"fill_at":1796508587,"updated":1796560822}
+2026-12-06 13:40:23;paamindelse;laest;id=udfald-1796559608;naar=udfald;efter=1796455366;minutter=15;derefter=0
+2026-12-06 13:40:23;log;vist=24t;linjer=1691;udeladt=4574
