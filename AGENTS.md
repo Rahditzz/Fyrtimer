@@ -7,6 +7,14 @@ To udgaver af samme app:
 
 ## Husk
 
+- **Brug det antal agenter, der giver det bedste og mest præcise
+  resultat.** Er opgaven ikke bare én lille rettelse, så sæt agenter på de
+  dele, der kan undersøges hver for sig: én måler noget op mod loggen, én
+  kortlægger koden, én efterprøver et tal eller en antagelse. Giv hver agent
+  en klart afgrænset opgave — gerne read-only, og aldrig to agenter i samme
+  fil — og saml deres svar, før der rettes. Små eller tæt sammenknyttede
+  rettelser laves selv. Antallet bestemmes af opgaven, ikke af vane: hellere
+  tre agenter der måler hver sin ting end én der gætter.
 - **Loggen må ikke ryddes endnu.** `Ryd` under *Log* sletter både
   `fyrtimer-log.txt` og `fyrtimer-log.1.txt`, altså hele historikken. Sig
   først til, når 4.96 er set i en rigtig fyring: `fyr;diff_over=` og et
@@ -323,11 +331,17 @@ Temperaturen ved knækket skal ligge under tom-graensen, og stigningen derefter
 mindst 8 K.
 
 Vinduet gaar fra den forrige udbraending og op til 12 timer tilbage, saa et
-anker ogsaa kan saettes, naar fyringen er flere timer gammel. Maalt: 6/12 gav
+anker ogsaa kan saettes, naar fyringen er flere timer gammel. Prototypen paa loggen gav 6/12
 16.11 mod optaendingen 16.19,5 (-8,5 min), stabilt fra en til tre timer inde;
 nattefyringen 5/12 gav +8 til -5 min. Grundlaget er kun to fyringer med kendt
 optaending, saa knækket skrives altid i loggen (`braende;anker;stigning=...;
 knæk=...`, og `braende;anker;slip;...;knæk=...` ved et slip).
+
+**I drift 6/12 kl. 17.35 landede knækket 15.48.30 mod optaendingen 16.19.30 —
+31 minutter for tidligt.** Slippet virkede (`grund=udbraendt;fra=1796506280`),
+men `outStart` fandt kun 3,5 timer tilbage (kl. 13.00), saa tilpasningen tog
+pillefyrets langsomme drift med som en del af stigningen. Knækket er altsaa
+ikke praecist nok alene, og fyringen kan ikke bruges som fyring 1 af 5.
 
 `TimerStore.woodFillSince` er slettet. Resten af fyldtrykket er kun laering og
 statistik (`woodFillNear`, `braende;laert;fyld=`, `dag;resume;fyld_i_*`), saa
