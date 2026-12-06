@@ -293,6 +293,41 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.25 (bygget 6/12)
+
+**Ankeret sættes nu ÉN gang pr. fyring — og det er i starten.**
+
+Natten til 6/12 blev samme fyring «startet» ni gange: `braende;start` kl.
+23.43, 00.02, 00.07, 00.12, 00.17, 00.22, 00.27, 00.32 og 00.37 — ankeret gik
+fra 22.38 til 23.26, mens temperaturen lå på 66–74 °C og faldt. Thomas havde
+tændt 22.30 og intet fyret siden.
+
+Hvorfor 5.20 ikke kunne holde det fast:
+
+- `dippedSince` talte **det kolde stykke før optændingen** som dykket. Ankeret
+  blev sat 23.11 ved 56,6 °C, og fra det øjeblik og op til krydsningen 23.26 lå
+  temperaturen under 60 °C i 48 minutter — så `dipSince(...) >= 10` var sandt.
+  Summen bliver aldrig mindre, så betingelsen blev ved med at være sand.
+- `armed` blev også ved med at være sand: `lastUp > earlierStart` (krydsningen
+  23.26 ligger efter ankeret 22.38) ændrer sig ikke.
+- Til sidst gled `riseStart`s koldeste punkt i den sidste time fremad, fordi det
+  gamle minimum forlod vinduet. Så kom der et nyt, senere anker hvert femte
+  minut, og 00.37 greb `spring`-reglen ind og landede på 23.26.
+
+Reglen nu: `TimerStore.woodAnchorBurn` gemmer det anker, der er låst for den
+fyring, der er i gang. Begge ankerveje (`grund=stigning` og `spring`) kræver, at
+låsen er 0, og de låser i samme øjeblik, de sætter ankeret. Låsen slippes kun,
+når temperaturen har været **over** grænsen efter ankeret og derefter har ligget
+**under** den i 30 minutter (`belowWindow`) — eller efter 18 timer
+(`braende;anker;slip;efter=`).
+
+- Ankerlinjen har fået `;laast=1`.
+- Sikringstesten er bestået (hvert femte minut 23.53–03.08 uden hul), så
+  `SAFETY_MINUTES` er tilbage på 30 og `SAFETY_TEST` på false.
+- Skal bekræftes ved næste fyring: der må kun komme **én** `braende;anker`-linje
+  pr. fyring, og `braende;start` må ikke gentages, mens temperaturen er over
+  grænsen.
+
 ## 5.24 (bygget 5/12)
 
 **Forbruget vises nu pr. dag og pr. uge**, ikke kun pr. år. Tallene fandtes

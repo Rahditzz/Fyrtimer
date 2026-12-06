@@ -328,6 +328,10 @@ final class WoodFire {
             // graensen - og det var praecis hele pointen (5/12: temperaturen
             // vendte 22.25, men ankeret faldt foerst ved krydsningen 23.1x).
             // Gaar pillefyret ikke, og stiger temperaturen, saettes ankeret nu.
+            // 5.25: er der allerede sat et anker for den fyring, der er i gang, maa
+            // det ikke flytte sig. 0 betyder "ingen fyring i gang" - og det bliver
+            // kun 0 igen, naar fyringen er slut (se nedenfor).
+            long anchorLock = TimerStore.woodAnchorBurn(context);
             long riseAt = woodRiseOnly
                     ? riseStart(historyTimes, historySmooth, historyValues) : 0L;
             if (riseAt > 0) {
@@ -342,17 +346,32 @@ final class WoodFire {
                         || lastUp > earlierStart;
                 boolean dippedSince = earlierStart <= 0
                         || dipSince(historyTimes, historyValues, earlierStart, threshold, 10);
-                if (armed && dippedSince && riseAt > earlierStart) {
+                if (anchorLock <= 0 && armed && dippedSince && riseAt > earlierStart) {
                     out.put("burn_start", riseAt);
                     TimerStore.setWoodRiseAnchor(context, riseAt);
+                    TimerStore.setWoodAnchorBurn(context, riseAt);
+                    anchorLock = riseAt;
                     Diag.log(context, "braende;anker;stigning=" + riseAt
                             + ";krydsning=" + lastUp + ";valgt=" + riseAt
                             + ";grund=stigning;temp=" + round(current, 1)
                             + ";pille_top=" + TimerStore.pelletTopAt(context)
-                            + ";foer=" + earlierStart);
+                            + ";foer=" + earlierStart + ";laast=1");
                 }
             }
             if (current <= threshold) {
+                // 5.25: fyringen er slut, naar temperaturen har vaeret over graensen efter
+                // ankeret og derefter har ligget under den i en halv time. Saa maa den
+                // naeste optaending saette et nyt anker. Laasen maa ikke slippes i det
+                // oejeblik, den blev sat foer optaendingen - der ligger temperaturen jo
+                // netop under graensen endnu, og det var netop den fejl, der lod ankeret
+                // vandre ni gange natten til 6/12. Atten timer har ingen braendefyring
+                // varet, saa den slipper ogsaa en laas, der blev efterladt.
+                if (anchorLock > 0 && (now - anchorLock > 18 * 3600L
+                        || (lastUp > anchorLock
+                        && belowWindow(historyTimes, historyValues, threshold, 30)))) {
+                    TimerStore.setWoodAnchorBurn(context, 0L);
+                    Diag.log(context, "braende;anker;slip;efter=" + anchorLock);
+                }
                 return reason(out, "below");
             }
 
@@ -465,7 +484,13 @@ final class WoodFire {
             long burnStart;
             if (previousStart <= 0) {
                 burnStart = candidate;
-            } else if (!dipped) {
+                // 5.25: den foerste start paa en fyring laases med det samme, saa den
+                // ikke kan flyttes bagefter.
+                if (burnStart > 0) {
+                    TimerStore.setWoodAnchorBurn(context, burnStart);
+                    anchorLock = burnStart;
+                }
+            } else if (!dipped || anchorLock > 0) {
                 burnStart = previousStart;
             } else {
                 // Ny fyring efter et fald. Den raa krydsning er nok, naar
@@ -485,6 +510,10 @@ final class WoodFire {
                         && rawUp - candidate <= 120 * 60L
                         ? candidate : Math.max(candidate, rawUp);
                 burnStart = next > previousStart ? next : previousStart;
+                if (burnStart > 0) {
+                    TimerStore.setWoodAnchorBurn(context, burnStart);
+                    anchorLock = burnStart;
+                }
                 // Ankeret er det, hele maalingen hviler paa. Derfor skrives alle
                 // tre tidspunkter: hvor stigningen begyndte, hvor graensen blev
                 // krydset, og hvad der blev valgt.
@@ -1304,6 +1333,25 @@ final class WoodFire {
             }
         }
         return under >= minutes;
+    }
+
+    /**
+     * 5.25: sand naar temperaturen har ligget under tom-graensen i hele
+     * vinduet - altsaa naar fyringen er slut. Bruges til at slippe ankerlaasen,
+     * saa den naeste optaending maa saette et nyt anker.
+     */
+    private static boolean belowWindow(List<Long> times, List<Double> values,
+            double level, long minutes) {
+        if (times.isEmpty()) {
+            return false;
+        }
+        long since = times.get(times.size() - 1) - minutes * 60L;
+        for (int j = times.size() - 1; j >= 0 && times.get(j) >= since; j--) {
+            if (values.get(j) > level) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */
@@ -2381,12 +2429,14 @@ final class WoodFire {
      *
      * 5.22 TEST: 5 minutter, og den normale kaede holdes paa 60 minutter
      * (SAFETY_TEST), saa det er sikringen, der vaelter kaeden. Den har aldrig
-     * ringet - den bliver planlagt otte gange i doegnet, men det normale tjek
-     * kommer altid foerst, saa den er aldrig afproevet. Efter testen saettes
-     * baade tallet og flaget tilbage (30 og false).
+     * ringet - den bliver planlagt otte gange i doegnet, men det normale tjek kommer altid foerst, saa den er aldrig afproevet.
+     *
+     * 5.25: testen er bestaaet - sikringen koerte hvert femte minut fra 23.53
+     * natten til 6/12 til 03.08 uden et eneste hul. Baade tallet og flaget er
+     * derfor sat tilbage til det normale: 30 minutter og ingen test.
      */
-    private static final int SAFETY_MINUTES = 5;
-    private static final boolean SAFETY_TEST = true;
+    private static final int SAFETY_MINUTES = 30;
+    private static final boolean SAFETY_TEST = false;
     private static int lastPlanned = -1;
 
     /** Tjek med det samme, når funktionen lige er slået til. */

@@ -594,6 +594,20 @@ final class TimerStore {
         prefs(context).edit().putLong("wood_rise_anchor", at).apply();
     }
 
+    /**
+     * 5.25: det anker, der er laast for den fyring, der er i gang. Ankeret
+     * saettes ÉN gang pr. fyring, og det er i starten - 0 betyder, at der
+     * ikke er noget anker at holde fast, og at den naeste optaending maa
+     * saette et nyt.
+     */
+    static long woodAnchorBurn(Context context) {
+        return prefs(context).getLong("wood_anchor_burn", 0L);
+    }
+
+    static void setWoodAnchorBurn(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_anchor_burn", at));
+    }
+
     static boolean woodOn(Context context) {
         return prefs(context).getBoolean("wood_on", false);
     }
