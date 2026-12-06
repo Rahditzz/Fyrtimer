@@ -938,18 +938,20 @@ final class WoodFire {
             // "Tomt" skal foelge det ur, der vises. Foer blev det afgjort ud fra
             // total, mens nedtaellingen var rettet af skaevhed og fald - to ure,
             // der 4/12 var 45 minutter fra hinanden.
-            boolean usedUp = (!Double.isNaN(minutes) && minutes <= 15)
-                    || (!Double.isNaN(byDuration) && byDuration <= 10);
+            // 5.31: kun det ur, der vises. Klampen kan holde tallet hoejt, mens
+            // laasen loeber ud - og saa ville «braendet er brugt» staa ved siden af
+            // «brugt om 400 min».
+            boolean usedUp = !Double.isNaN(minutes) && minutes <= 15;
             if (burningOut && decline >= 45 && current - threshold <= 12 && usedUp) {
                 out.put("empty", 1);
             }
-            // 5.29: bliver tallet holdt nede, er det ikke et roligt bud - den
-            // underliggende kurve vil op. Det maa ikke goere konfidensen falsk.
             // Et tal under et minut blev rundet til 0, og saa var der ingen
             // bund at holde igen med.
             if (minutes < 1) {
                 minutes = 1;
             }
+            // 5.29: bliver tallet holdt nede, er det ikke et roligt bud - den
+            // underliggende kurve vil op. Det maa ikke goere konfidensen falsk.
             boolean held = false;
             // 5.27/5.28: tallet maa ikke stige. Braendet maa gerne braende laengere
             // end buddet, men nedtaellingen skal kun gaa ned, saa den kan bruges som et
@@ -965,16 +967,15 @@ final class WoodFire {
                 // naeste tjek vise 300 igen.
                 boolean same = shownFor == burnStart && wasShown > 0;
                 if (same && shown > wasShown) {
+                    held = true;
                     if (refilledNow) {
                         // Den ene stigning, der er tilbage: der ER kommet mere braende
                         // i. Den skrives med baade foer og efter, saa den kan ses.
                         Diag.log(context, "braende;tal_op;fra=" + wasShown
                                 + ";til=" + shown + ";grund=paafyldt");
-                        held = true;
                     } else {
                         Diag.log(context, "braende;holdt;min=" + wasShown + ";ville=" + shown
                                 + ";start=" + burnStart);
-                        held = true;
                         shown = wasShown;
                         minutes = wasShown;
                     }

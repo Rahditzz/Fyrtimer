@@ -293,6 +293,16 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.31 (bygget 6/12)
+
+**«Brændet er brugt» må ikke stå ved siden af et højt tal.**
+
+- `usedUp` læste både det viste tal og `byDuration` (`total − elapsed`). Den
+  anden kan løbe ud, mens klampen holder tallet højt, og så stod der «brændet er
+  brugt» ved siden af «brugt om 400 min». Nu følger den kun det viste tal.
+- 5.29-kommentaren om `held` var havnet over et-minuts-gulvet; den står nu ved
+  flaget igen, og `held = true;` sættes ét sted i stedet for i begge grene.
+
 ## 5.30 (bygget 6/12)
 
 **Det døde loft fjernet, og nul-hullet lukket.**
@@ -324,8 +334,9 @@ klampen et `held`-flag, og `steady` er 0, naar den har bidt i dette tjek.
   tallet er næsten nul.
 - Den gælder nu også et foreløbigt bud (det gemmes stadig ikke som `bud`).
 - `braende;holdt` skriver `;start=`, så linjen kan knyttes til fyringen.
-- En påfyldning skrives som `braende;paafyldt;min_fra=…;min_til=…`: den ene
-  stigning, der er tilbage, og den er altid logget.
+- En påfyldning skrives som `braende;tal_op;fra=…;til=…;grund=paafyldt` (hed
+  `braende;paafyldt;min_fra=…` i 5.28–5.29): den ene stigning, der er tilbage,
+  og den er altid logget.
 - Der skrives kun til prefs, når tallet ændrer sig.
 
 ## 5.27 (bygget 6/12)
