@@ -293,6 +293,27 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.47 (bygget 6/12)
+
+**En gammel ankerlaas skal slippes, ogsaa naar fyret staar over graensen.**
+
+Fyringen 6/12 (fyldt og taendt 16.19, set i drift fra 16.49) kunne ikke
+maales: ankeret stod paa 5/12 kl. 22.31, atten timer for tidligt. 5.45 havde
+gemt den forkerte laas kl. 16.43, og 5.46 stoppede kun med at saette nye
+forkerte laase - den gamle blev aldrig sluppet, for slippet laa i grenen under
+tom-graensen, og der kom temperaturen ikke ned igen i den fyring.
+
+Nu slippes laasen ogsaa over graensen, naar den er over atten timer gammel,
+eller naar temperaturen har ligget en time under graensen efter den (en
+udbraending - optaendingens egen opvarmning varer tyve minutter). Slippet
+skrives som `braende;anker;slip;grund=udbraendt;fra=;ude=;temp=`.
+
+Ankeret sættes derefter paa fyldmaerket (`braende;anker;stigning=...;
+grund=fyld`): et tryk paa «Fyld» efter den forrige udbraending er den eneste
+praecise optaending, appen har. Uden et maerke bruges kurven som foer. Kurven
+kan kun se en time tilbage, saa den peger paa vinduets kant, naar fyringen er
+aeldre - 6/12 ville den have sat ankeret op mod en time for sent.
+
 ## 5.46 (bygget 6/12)
 
 **Ankeret skal overleve, og det skal måles på de rå tal.**

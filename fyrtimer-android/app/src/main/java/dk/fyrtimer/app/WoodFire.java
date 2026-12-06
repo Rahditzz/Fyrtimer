@@ -364,6 +364,29 @@ final class WoodFire {
             // det ikke flytte sig. 0 betyder "ingen fyring i gang" - og det bliver
             // kun 0 igen, naar fyringen er slut (se nedenfor).
             long anchorLock = TimerStore.woodAnchorBurn(context);
+            // 5.47: en laas, der er sat af en tidligere fyring, skal slippes,
+            // ogsaa mens temperaturen staar over tom-graensen. 5.46 holdt op med
+            // at saette en forkert laas, men den laas, 5.45 havde gemt (5/12 kl.
+            // 22.31), blev aldrig sluppet: slippet laa kun i grenen under graensen,
+            // og der kom temperaturen aldrig ned igen i den fyring, der blev
+            // taendt 6/12 kl. 16.19. Ankeret stod derfor atten timer forkert hele
+            // fyringen igennem, og fyringen kunne ikke maales.
+            // En braendefyring varer ikke atten timer, og har temperaturen ligget
+            // en time under graensen efter laasen, er det en udbraending - ikke
+            // optaendingens egen opvarmning, som varer tyve minutter.
+            long outAt = current > threshold
+                    ? outStart(historyTimes, historyValues, threshold, 60) : 0L;
+            boolean staleAnchor = anchorLock > 0
+                    && (now - anchorLock > 18 * 3600L || outAt > anchorLock);
+            if (staleAnchor) {
+                TimerStore.setWoodAnchorBurn(context, 0L);
+                TimerStore.setWoodPelletStart(context, 0L);
+                Diag.log(context, "braende;anker;slip;grund="
+                        + (outAt > anchorLock ? "udbraendt" : "gammel")
+                        + ";fra=" + anchorLock + ";ude=" + outAt
+                        + ";temp=" + round(current, 1));
+                anchorLock = 0;
+            }
             if (anchorLock <= 0 && current > threshold) {
                 // 5.25: en fyring, der allerede er i gang, har sit anker fra den version,
                 // der koerte - fx naar appen opdateres midt i en fyring. Saa laases det
@@ -402,30 +425,49 @@ final class WoodFire {
                     && now - fastAnchorAt <= 120 * 60L) {
                 riseAt = fastAnchorAt;
             }
+            // 5.47: er der trykket «Fyld», er det tidspunkt den eneste praecise
+            // optaending, appen har. 6/12 kl. 16.19.33 blev der trykket Fyld
+            // Fyldt, mens temperaturen laa paa 47,9 og begyndte at stige. Et
+            // fyldmaerke efter den forrige udbraending bruges derfor foran den
+            // kurve, der kun kan se en time tilbage - den peger paa vinduets
+            // kant, naar fyringen er aeldre end en time, og ankeret bliver for
+            // sent. Maerket er praecist og flyttes ikke af den laerte rettelse.
+            long fillAnchor = 0;
+            if (anchorLock <= 0 && current > threshold && outAt > 0) {
+                long at = TimerStore.woodFillSince(context, outAt, now - 60L);
+                if (at > 0 && now - at <= 12 * 3600L) {
+                    fillAnchor = at;
+                }
+            }
+            long anchorAt = fillAnchor > 0 ? fillAnchor : riseAt;
             long freshAnchor = 0;
-            if (riseAt > 0) {
+            if (anchorAt > 0) {
                 JSONObject earlier = TimerStore.woodEstimateJson(context);
                 long earlierStart = earlier.optLong("burn_start", 0L);
                 // Ankeret maa kun flyttes, naar den fyring, der staar i estimatet,
                 // er forbi: enten er den ikke sat af denne regel, eller ogsaa er
                 // den krydset og slukket siden. Ellers ville en paafyldning midt i
                 // en fyring flytte starten, og det var netop fejlen 2/12.
-                boolean armed = earlierStart <= 0
+                // 5.47: er laasen lige sluppet som gammel, er fyringen beviseligt
+                // en anden, og saa maa ankeret flyttes med det samme.
+                boolean armed = staleAnchor || earlierStart <= 0
                         || TimerStore.woodRiseAnchor(context) != earlierStart
                         || lastUp > earlierStart;
                 boolean dippedSince = earlierStart <= 0
                         || dipSince(historyTimes, historyValues, earlierStart, threshold, 10);
-                if (anchorLock <= 0 && armed && dippedSince && riseAt > earlierStart) {
+                if (anchorLock <= 0 && armed && dippedSince && anchorAt > earlierStart) {
                     // 5.32: ankeret saettes, naar temperaturen begynder at stige - pr.
                     // definition senere end optaendingen. Natten til 6/12 blev fyret taendt
                     // 22.30, men ankeret faldt 23.26. Rettelser af starten gemmes, og deres
                     // median flytter de naeste ankere samme sted hen uden et tryk.
-                    int ret = TimerStore.woodStartShift(context);
-                    long chosen = riseAt - ret * 60L;
+                    int ret = fillAnchor > 0 ? 0 : TimerStore.woodStartShift(context);
+                    long chosen = fillAnchor > 0 ? fillAnchor : riseAt - ret * 60L;
                     if (chosen > now) {
                         chosen = now;
                     }
-                    if (chosen < riseAt - WoodStart.MAX_SHIFT * 60L) {
+                    // Et fyldmaerke er praecist og maa ligge laengere tilbage end
+                    // den laerte rettelse; klampen hoerer kun til kurven.
+                    if (fillAnchor <= 0 && chosen < riseAt - WoodStart.MAX_SHIFT * 60L) {
                         chosen = riseAt - WoodStart.MAX_SHIFT * 60L;
                     }
                     out.put("burn_start", chosen);
@@ -435,7 +477,8 @@ final class WoodFire {
                     freshAnchor = chosen;
                     Diag.log(context, "braende;anker;stigning=" + chosen
                             + ";krydsning=" + lastUp + ";valgt=" + chosen
-                            + ";grund=stigning;temp=" + round(current, 1)
+                            + ";grund=" + (fillAnchor > 0 ? "fyld" : "stigning")
+                            + ";temp=" + round(current, 1)
                             + ";pille_top=" + TimerStore.pelletTopAt(context)
                             + ";foer=" + earlierStart + ";laast=1"
                             + (ret != 0 ? ";ret=" + ret : ""));
@@ -1594,6 +1637,37 @@ final class WoodFire {
             }
         }
         return true;
+    }
+
+    /**
+     * 5.47: starten af det nyeste sammenhaengende straek under niveauet, naar
+     * det har varet mindst `minutes`. Bruges til at se, om ankerlaasen hoerer
+     * til en fyring, der siden er braendt ud: har temperaturen ligget under
+     * tom-graensen i en time efter laasen, er det en udbraending og ikke
+     * optaendingens opvarmning, som kun varer tyve minutter.
+     */
+    private static long outStart(List<Long> times, List<Double> values,
+            double level, long minutes) {
+        if (times.size() < 2) {
+            return 0L;
+        }
+        int end = -1;
+        for (int i = times.size() - 1; i >= 0; i--) {
+            if (!Double.isNaN(values.get(i)) && values.get(i) <= level) {
+                end = i;
+                break;
+            }
+        }
+        if (end < 0) {
+            return 0L;
+        }
+        int start = end;
+        while (start > 0 && !Double.isNaN(values.get(start - 1))
+                && values.get(start - 1) <= level) {
+            start--;
+        }
+        return times.get(end) - times.get(start) >= minutes * 60L
+                ? times.get(start) : 0L;
     }
 
     /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */
