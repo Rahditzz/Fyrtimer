@@ -273,6 +273,14 @@
     </div>
     <div class="hint hidden" id="woodLine"></div>
     <div class="hint hidden" id="woodAge"></div>
+    <div class="hint hidden" id="woodStart" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <span>Start <b id="woodStartAt">–</b></span>
+      <button class="btn ghost" data-shift="-15" style="padding:6px 10px;font-size:13px">−15</button>
+      <button class="btn ghost" data-shift="-5" style="padding:6px 10px;font-size:13px">−5</button>
+      <button class="btn ghost" data-shift="5" style="padding:6px 10px;font-size:13px">+5</button>
+      <button class="btn ghost" data-shift="15" style="padding:6px 10px;font-size:13px">+15</button>
+    </div>
+    <div class="hint hidden" id="woodStartHelp">Ret starten, hvis appen satte ankeret for sent. Hver rettelse lærer appen, hvor starten plejer at ligge.</div>
     <div class="hint" id="woodCount">–</div>
     <div class="hint hidden" id="woodFill" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span>Fyldte du?</span>
@@ -1168,6 +1176,11 @@ function renderWood(config) {
   const burning = !!(config.wood_on && est && est.burn_start)
     && why0 !== "below" && why0 !== "pellet";
   setWoodBurnStart(burning ? est.burn_start : 0);
+  /* 5.32: starten kan rettes, mens fyringen braender. Hver rettelse gemmes,
+     og medianen flytter de naeste ankere, saa rettelsen ikke skal gentages. */
+  $("woodStart").classList.toggle("hidden", !burning);
+  $("woodStartHelp").classList.toggle("hidden", !burning);
+  if (burning) $("woodStartAt").textContent = fmtHourMinute(est.burn_start);
   const line = $("woodLine");
   if (config.wood_on && est && est.ok) {
     line.textContent = "Brændet er brugt om " + minutesLeft(est.min)
@@ -2813,6 +2826,21 @@ $("woodForget").addEventListener("click", async () => {
   woodPrefilled = false;
   render(result);
 });
+
+/** Et tryk flytter starten med 5 eller 15 minutter og gemmer det som en
+    lærdom, saa de naeste ankere bliver sat samme sted. */
+for (const button of document.querySelectorAll("[data-shift]")) {
+  button.addEventListener("click", async () => {
+    const result = await call("shiftWoodStart", Number(button.dataset.shift));
+    if (result && result.error) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    woodPrefilled = false;
+    render(result);
+  });
+}
 
 /* Et fyld-tryk, der ikke kunne gemmes (appen uden forbindelse), bliver ikke
    kastet væk: det lægges i kø og prøves igen. Mærket gemmes med tryktiden, så

@@ -1443,6 +1443,53 @@ final class TimerStore {
                 .apply();
     }
 
+    /** Mere end tre timer kan en rettelse ikke flytte ankeret. */
+    private static final int WOOD_START_MAX = 180;
+
+    /**
+     * 5.32: en rettelse af starten gemmes som en laerdom - hvor mange minutter
+     * appen var for sen. Der gemmes de ti nyeste.
+     */
+    static void addWoodStartFix(Context context, int minutes) {
+        String raw = prefs(context).getString("wood_start_fixes", "");
+        StringBuilder next = new StringBuilder();
+        String[] parts = raw.isEmpty() ? new String[0] : raw.split(",");
+        for (int k = Math.max(0, parts.length - 9); k < parts.length; k++) {
+            if (!parts[k].trim().isEmpty()) {
+                next.append(parts[k].trim()).append(',');
+            }
+        }
+        next.append(minutes);
+        saveNow(prefs(context).edit().putString("wood_start_fixes", next.toString()));
+    }
+
+    /**
+     * Medianen af rettelserne: saa meget for sent saettes ankeret typisk.
+     * Positiv betyder, at starten skal flyttes tilbage.
+     */
+    static int woodStartShift(Context context) {
+        String raw = prefs(context).getString("wood_start_fixes", "");
+        if (raw.isEmpty()) {
+            return 0;
+        }
+        String[] parts = raw.split(",");
+        int[] values = new int[parts.length];
+        int n = 0;
+        for (String part : parts) {
+            try {
+                values[n++] = Integer.parseInt(part.trim());
+            } catch (NumberFormatException ignored) {
+                // Tomme felter springes over.
+            }
+        }
+        if (n == 0) {
+            return 0;
+        }
+        java.util.Arrays.sort(values, 0, n);
+        int median = n % 2 == 1 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2;
+        return Math.max(-WOOD_START_MAX, Math.min(WOOD_START_MAX, median));
+    }
+
     static void addEvent(Context context, String message) {
         JSONArray previous = events(context);
         try {

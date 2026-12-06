@@ -364,15 +364,28 @@ final class WoodFire {
                 boolean dippedSince = earlierStart <= 0
                         || dipSince(historyTimes, historyValues, earlierStart, threshold, 10);
                 if (anchorLock <= 0 && armed && dippedSince && riseAt > earlierStart) {
-                    out.put("burn_start", riseAt);
-                    TimerStore.setWoodRiseAnchor(context, riseAt);
-                    TimerStore.setWoodAnchorBurn(context, riseAt);
-                    anchorLock = riseAt;
-                    Diag.log(context, "braende;anker;stigning=" + riseAt
-                            + ";krydsning=" + lastUp + ";valgt=" + riseAt
+                    // 5.32: ankeret saettes, naar temperaturen begynder at stige - pr.
+                    // definition senere end optaendingen. Natten til 6/12 blev fyret taendt
+                    // 22.30, men ankeret faldt 23.26. Rettelser af starten gemmes, og deres
+                    // median flytter de naeste ankere samme sted hen uden et tryk.
+                    int ret = TimerStore.woodStartShift(context);
+                    long chosen = riseAt - ret * 60L;
+                    if (chosen > now) {
+                        chosen = now;
+                    }
+                    if (chosen < riseAt - WoodStart.MAX_SHIFT * 60L) {
+                        chosen = riseAt - WoodStart.MAX_SHIFT * 60L;
+                    }
+                    out.put("burn_start", chosen);
+                    TimerStore.setWoodRiseAnchor(context, chosen);
+                    TimerStore.setWoodAnchorBurn(context, chosen);
+                    anchorLock = chosen;
+                    Diag.log(context, "braende;anker;stigning=" + chosen
+                            + ";krydsning=" + lastUp + ";valgt=" + chosen
                             + ";grund=stigning;temp=" + round(current, 1)
                             + ";pille_top=" + TimerStore.pelletTopAt(context)
-                            + ";foer=" + earlierStart + ";laast=1");
+                            + ";foer=" + earlierStart + ";laast=1"
+                            + (ret != 0 ? ";ret=" + ret : ""));
                 }
             }
             if (current <= threshold) {
@@ -771,8 +784,13 @@ final class WoodFire {
                     && total > 0) {
                 double suggested = elapsed + measured;
                 if (suggested > total + 5) {
+                    double before = total;
                     total = Math.min(suggested, total + 60);
                     byDuration = Math.max(1, total - elapsed);
+                    // 5.32: vaeksten var den ene aendring af tallet, der ikke
+                    // stod i loggen. Nu goer den.
+                    Diag.log(context, "braende;total;fra=" + Math.round(before)
+                            + ";til=" + Math.round(total) + ";maal=" + Math.round(suggested));
                 }
             }
             // Er temperaturen allerede pa vej ned, er fremskrivningen sikrest.

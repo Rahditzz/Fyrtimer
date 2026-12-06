@@ -370,6 +370,16 @@ public class MainActivity extends Activity {
         }
 
         /**
+         * Flytter starten paa den fyring, der er i gang, med et antal minutter.
+         * Negativ er tidligere. Rettelsen gemmes, saa de naeste ankere bliver
+         * sat samme sted.
+         */
+        @JavascriptInterface
+        public void shiftWoodStart(int id, int minutes) {
+            background(id, () -> applyWoodStartShift(minutes));
+        }
+
+        /**
          * Hvor meget der blev fyldt paa i den fyring, der er i gang. Et maerke
          * paa den ene fyring - ikke en indstilling - og uden et tryk sker der
          * ingenting.
@@ -1638,6 +1648,17 @@ public class MainActivity extends Activity {
                 + ";start=" + burn.at + ";gemt=" + WoodModel.load(this).size());
         TimerStore.addEvent(this, "Slettede en målt optænding på "
                 + Math.round(burn.minutes) + " min");
+        return status();
+    }
+
+    /** Rettelse af starten paa den fyring, der er i gang. Se WoodStart.
+     */
+    private JSONObject applyWoodStartShift(int minutes) {
+        if (!WoodStart.shift(this, minutes)) {
+            return failure("Der er ingen fyring at rette starten paa");
+        }
+        TimerStore.addEvent(this, "Flyttede starten " + Math.abs(minutes) + " min "
+                + (minutes < 0 ? "tidligere" : "senere"));
         return status();
     }
 

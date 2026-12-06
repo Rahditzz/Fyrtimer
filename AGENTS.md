@@ -293,6 +293,26 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.32 (bygget 6/12)
+
+**«Ret start» — og appen lærer af rettelsen.**
+
+Ankeret sættes, når temperaturen begynder at stige, og det er pr. definition
+senere end optændingen: natten til 6/12 blev fyret tændt 22.30, men ankeret faldt
+23.26 — 56 minutter for sent.
+
+- I kortet står nu «Start 23.26» med −15/−5/+5/+15, mens fyringen brænder. Et tryk
+  flytter `burn_start`, ankerlåsen og estimatet med det samme (`WoodStart.shift`).
+- Hver rettelse gemmes i `wood_start_fixes` som «hvor mange minutter appen var for
+  sen». De ti nyeste bruges; deres median flytter de næste ankere, så starten
+  havner, hvor Thomas vil have den, uden at han skal rette hver gang
+  (`braende;anker;stigning=…;ret=56`).
+- Rettelsen er pr. fyring; lærdommen er fælles. Flytter man den samme vej hver
+  gang, bliver ankeret sat der af sig selv — og retter man den tilbage, trækker
+  medianen den samme vej igen.
+- `braende;total;fra=…;til=…;maal=…` logges nu, når låsen vokser (det var den ene
+  ændring af tallet, der ikke stod i loggen).
+
 ## 5.31 (bygget 6/12)
 
 **«Brændet er brugt» må ikke stå ved siden af et højt tal.**
