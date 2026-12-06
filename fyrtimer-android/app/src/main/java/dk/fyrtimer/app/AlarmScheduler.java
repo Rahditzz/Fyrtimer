@@ -112,14 +112,6 @@ final class AlarmScheduler {
         scheduleIntent(context, atMillis, pending(context, intent, SAFETY_REQUEST_CODE), true);
     }
 
-    static void cancelSafety(Context context) {
-        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (manager != null) {
-            Intent intent = new Intent(context, WoodCheckReceiver.class);
-            manager.cancel(pending(context, intent, SAFETY_REQUEST_CODE));
-        }
-    }
-
     static void cancelWood(Context context) {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager != null) {

@@ -293,6 +293,23 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.36 (bygget 6/12)
+
+**Lærdommen måles pr. fyring, og død kode er fjernet.**
+
+- 6/12 blev starten rettet med ni tryk frem og tilbage. Facit var 55 minutter,
+  men medianen af trykkene sagde 15. Nu gemmes **første anker minus den start, man
+  endte med** (`wood_start_fixes` = `anker:minutter`), og de ti nyeste fyringer
+  bruges. Gamle linjer uden anker ignoreres, så den forkerte 15 forsvinder af sig
+  selv.
+- Flere tryk i samme fyring overskriver samme linje (`wood_fix_last` holder styr
+  på, hvad vi selv skrev).
+- Loggen skriver `;min=<dette tryk>;net=<facit>;laert=<median>`.
+- Fjernet som død kode: `AlarmScheduler.cancelSafety`, `peakIndex(double[])`,
+  `wood_burns`/`wood_complete` i status, to gamle swing-nøgler og den dobbelte
+  javadoc over `anchorIndex`. `.card-title` og `aria-label="Fyld Fyldt"` bliver:
+  det første bruges i `querySelector`, det andet er en rigtig tilgængelighedsetiket.
+
 ## 5.35 (bygget 6/12)
 
 **Ret 5.34: scriptet kunne ikke parses, saa appen hentede ingen data.**

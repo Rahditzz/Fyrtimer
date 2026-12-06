@@ -1432,8 +1432,6 @@ final class TimerStore {
                 .remove("wood_cooling")
                 // Uden dette ville historikken først blive hentet igen om seks timer.
                 .remove("wood_seeded")
-                .remove("wood_swing_pellet")
-                .remove("wood_swing_wood")
                 .remove("wood_swing_pellet2")
                 .remove("wood_swing_wood2")
                 .remove("wood_notified_temp")
@@ -1447,10 +1445,6 @@ final class TimerStore {
     private static final int WOOD_START_MAX = 180;
 
     /**
-     * 5.32: en rettelse af starten gemmes som en laerdom - hvor mange minutter
-     * appen var for sen. Der gemmes de ti nyeste.
-     */
-    /**
      * 5.33: hvornaar en paafyldning blev opdaget. I tyve minutter derefter maa
      * nedtaellingen stige - der er kommet mere braende i - og derefter kun falde,
      * indtil den naeste paafyldning.
@@ -1463,22 +1457,58 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("wood_refill_at", at));
     }
 
-    static void addWoodStartFix(Context context, int minutes) {
+    /**
+     * 5.36: en rettelse gemmes pr. FYRING, ikke pr. tryk. Rettede man frem og
+     * tilbage, blev medianen af trykkene meningsloes: 6/12 gav ni tryk et facit
+     * paa 55 minutter, men medianen sagde 15. Nu gemmes «foerste anker minus den
+     * start, man endte med», og de ti nyeste fyringer bruges.
+     *
+     * Format: "anker:minutter,anker:minutter".
+     */
+    static void addWoodStartFix(Context context, long origin, int minutes) {
+        String key = origin + ":";
+        StringBuilder all = new StringBuilder();
         String raw = prefs(context).getString("wood_start_fixes", "");
-        StringBuilder next = new StringBuilder();
-        String[] parts = raw.isEmpty() ? new String[0] : raw.split(",");
-        for (int k = Math.max(0, parts.length - 9); k < parts.length; k++) {
-            if (!parts[k].trim().isEmpty()) {
-                next.append(parts[k].trim()).append(',');
+        if (!raw.isEmpty()) {
+            for (String part : raw.split(",")) {
+                String trimmed = part.trim();
+                // Samme fyring overskrives, og gamle linjer uden anker springes over.
+                if (trimmed.isEmpty() || trimmed.startsWith(key) || !trimmed.contains(":")) {
+                    continue;
+                }
+                all.append(trimmed).append(',');
             }
         }
-        next.append(minutes);
+        all.append(origin).append(':').append(minutes);
+        String[] parts = all.toString().split(",");
+        StringBuilder next = new StringBuilder();
+        for (int i = Math.max(0, parts.length - 10); i < parts.length; i++) {
+            next.append(parts[i]).append(',');
+        }
         saveNow(prefs(context).edit().putString("wood_start_fixes", next.toString()));
     }
 
+    /** Hvor starten sidst blev sat af en rettelse. */
+    static long woodFixLast(Context context) {
+        return prefs(context).getLong("wood_fix_last", 0L);
+    }
+
+    static void setWoodFixLast(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_fix_last", at));
+    }
+
+    /** Foerste anker i den fyring, der bliver rettet. */
+    static long woodFixOrigin(Context context) {
+        return prefs(context).getLong("wood_fix_origin", 0L);
+    }
+
+    static void setWoodFixOrigin(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_fix_origin", at));
+    }
+
     /**
-     * Medianen af rettelserne: saa meget for sent saettes ankeret typisk.
-     * Positiv betyder, at starten skal flyttes tilbage.
+     * Medianen af rettelserne pr. fyring: saa meget for sent saettes ankeret
+     * typisk. Positiv betyder, at starten skal flyttes tilbage.
      */
     static int woodStartShift(Context context) {
         String raw = prefs(context).getString("wood_start_fixes", "");
@@ -1489,10 +1519,14 @@ final class TimerStore {
         int[] values = new int[parts.length];
         int n = 0;
         for (String part : parts) {
+            int colon = part.indexOf(':');
+            if (colon <= 0) {
+                continue;
+            }
             try {
-                values[n++] = Integer.parseInt(part.trim());
+                values[n++] = Integer.parseInt(part.substring(colon + 1).trim());
             } catch (NumberFormatException ignored) {
-                // Tomme felter springes over.
+                // Spring over.
             }
         }
         if (n == 0) {

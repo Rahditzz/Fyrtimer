@@ -1227,7 +1227,6 @@ final class WoodFire {
      * Der ledes efter en stigning på mindst RISE_LIMIT grader pr. minut over
      * fem minutter, og ankeret lægges, hvor stigningen begyndte.
      */
-    /** Ankeret for en optaending: indekset hvor ilden blev taendt, eller -1. */
     private static int anchorIndex(List<Long> times, List<Double> values, int up, int threshold) {
         if (up < 1 || values.size() < 4) {
             return -1;
@@ -2165,17 +2164,6 @@ final class WoodFire {
             sum += Math.abs(values.get(i) - (meanY + slope * x));
         }
         return sum / count;
-    }
-
-    /** Indeks for den nyeste top i en kurve. */
-    private static int peakIndex(double[] values) {
-        int peak = 0;
-        for (int i = 1; i < values.length; i++) {
-            if (values[i] >= values[peak]) {
-                peak = i;
-            }
-        }
-        return peak;
     }
 
     /**

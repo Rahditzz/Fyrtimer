@@ -58,6 +58,13 @@ final class WoodStart {
         if (moved == 0) {
             return false;
         }
+        // 5.36: laerdommen maales fra fyringens FOERSTE anker, ikke fra det
+        // forrige tryk - ellers bliver frem-og-tilbage-tryk laert som smaating.
+        long last = TimerStore.woodFixLast(context);
+        long origin = start == last ? TimerStore.woodFixOrigin(context) : start;
+        if (origin <= 0) {
+            origin = start;
+        }
         try {
             estimate.put("burn_start", target);
             // Resten af estimatet flytter med, saa kortet viser den nye tid med
@@ -81,9 +88,13 @@ final class WoodStart {
         }
         // Et nyt udgangspunkt for reglen om, at tallet ikke maa stige.
         TimerStore.setWoodMin(context, target, 0);
-        TimerStore.addWoodStartFix(context, moved);
+        TimerStore.addWoodStartFix(context, origin,
+                (int) Math.round((origin - target) / 60.0));
+        TimerStore.setWoodFixLast(context, target);
+        TimerStore.setWoodFixOrigin(context, origin);
         Diag.log(context, "braende;start;ret;fra=" + start + ";til=" + target
-                + ";min=" + moved + ";laert=" + TimerStore.woodStartShift(context));
+                + ";min=" + moved + ";net=" + Math.round((origin - target) / 60.0)
+                + ";laert=" + TimerStore.woodStartShift(context));
         return true;
     }
 }

@@ -825,9 +825,6 @@ public class MainActivity extends Activity {
                         TimerStore.dayText(nowSec - back * 86400L));
             }
             config.put("wood_fills_week", weekFills);
-            java.util.List<WoodModel.Burn> measured = WoodModel.load(this);
-            config.put("wood_burns", measured.size());
-            config.put("wood_complete", WoodModel.completeCount(measured));
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             // Om loggen kan sendes til GitHub, og hvornaar den sidst blev det.
             config.put("log_token_set", !TimerStore.githubToken(this).isEmpty());
