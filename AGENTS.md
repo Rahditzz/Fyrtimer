@@ -293,6 +293,31 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.27 (bygget 6/12)
+
+**Nedtællingen kan ikke længere stige — kun falde.**
+
+Thomas' regel: tallet skal være live og svare på, hvor tæt brændet er på at
+slippe op. Det må derfor gerne falde midt i en fyring, men det må ikke stige.
+
+Før kunne det stige seks steder: påfyldning (649), vækst i låsen op til +60 min
+pr. tjek (766), `braende;loft` (848), `braende;daempet` (863), `share` (795) og et
+foreløbigt bud (827) — de sidste to uden en linje i loggen. Målt 5/12–6/12 gik
+tallet op 55 gange i døgnet.
+
+Nu ligger klampen lige før `out.put("min", …)`: den viste værdi gemmes pr.
+fyring (`wood_min_burn`/`wood_min_value`), og en ny beregning må ikke ligge over
+den. Klampen skriver `braende;holdt;min=…;ville=…`, så enhver undertrykt
+stigning kan ses i loggen bagefter.
+
+- Undtagelse: når der fyldes på (`braende;paafyldt`), må tallet stige — der er
+  kommet mere brænde i, og ellers ville nedtællingen gå i nul, mens fyret stadig
+  brændte. En ny fyring (nyt anker) giver også et nyt tal.
+- Et foreløbigt bud skrives ikke som loft, så et tidligt og for lavt bud ikke
+  låser resten af fyringen.
+- Skal bekræftes ved næste fyring: `braende;holdt` må kun optræde, når kurven
+  faktisk ville have hævet tallet, og `braende;dom` skal stadig kunne måles.
+
 ## 5.26 (bygget 6/12)
 
 **To fejl i 5.25's egen ankerlås, fundet ved gennemlæsning samme dag.**

@@ -969,6 +969,25 @@ final class WoodFire {
             if (burningOut && decline >= 45 && current - threshold <= 12 && usedUp) {
                 out.put("empty", 1);
             }
+            // 5.27: tallet maa ikke stige. Braendet maa gerne braende laengere end
+            // buddet, men nedtaellingen skal kun gaa ned, saa den kan bruges som et
+            // live svar paa, hvor taet det er paa at slippe op. Foer kunne den stige
+            // fem steder: paafyldning, vaekst i laasen, loft, daempning og et
+            // foreloebigt bud - de to sidste uden en linje i loggen. Klampen ligger
+            // her, hvor tallet skrives, saa ingen af dem kan komme udenom.
+            if (burnStart > 0 && !provisional) {
+                long shownFor = TimerStore.woodMinBurn(context);
+                int wasShown = TimerStore.woodMinValue(context);
+                int shown = (int) Math.round(minutes);
+                // En paafyldning er den ene undtagelse: der ER kommet mere braende i,
+                // og uden den ville tallet gaa i nul, mens fyret stadig braender.
+                if (!refilledNow && shownFor == burnStart && wasShown >= 5 && shown > wasShown) {
+                    Diag.log(context, "braende;holdt;min=" + wasShown + ";ville=" + shown);
+                    shown = wasShown;
+                    minutes = wasShown;
+                }
+                TimerStore.setWoodMin(context, burnStart, shown);
+            }
             out.put("min", Math.round(minutes));
             out.put("clock", now + Math.round(minutes) * 60L);
             // Det første bud på fyringen gemmes, så det kan holdes op mod

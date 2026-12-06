@@ -608,6 +608,25 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("wood_anchor_burn", at));
     }
 
+    /**
+     * 5.27: det tal, der sidst blev vist som "braendet er brugt om", og den
+     * fyring det hoerte til. Det bruges til at holde nedtaellingen monoton:
+     * den maa falde, men ikke stige, saa laenge den samme fyring varer.
+     */
+    static long woodMinBurn(Context context) {
+        return prefs(context).getLong("wood_min_burn", 0L);
+    }
+
+    static int woodMinValue(Context context) {
+        return prefs(context).getInt("wood_min_value", 0);
+    }
+
+    static void setWoodMin(Context context, long burn, int minutes) {
+        saveNow(prefs(context).edit()
+                .putLong("wood_min_burn", burn)
+                .putInt("wood_min_value", Math.max(0, minutes)));
+    }
+
     static boolean woodOn(Context context) {
         return prefs(context).getBoolean("wood_on", false);
     }
