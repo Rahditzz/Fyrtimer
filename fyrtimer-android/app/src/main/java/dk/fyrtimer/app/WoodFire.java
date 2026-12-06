@@ -781,22 +781,32 @@ final class WoodFire {
             // "measured" betyder nu, at fremskrivningen gav et tal — ikke bare at
             // der var en hældning at regne på.
             out.put("measured", !Double.isNaN(measured));
-            // Laasen maa vokse, naar fyret braender laengere, end laasen sagde.
-            // Foer stod den stille paa 612 minutter, mens fyringen varede 867,
-            // og saa stod nedtaellingen paa 1 minut i timer - og fyringen blev
-            // laert 13 % for kort. Den maa kun vokse med det, fremskrivningen
-            // viser, og hoejst en time ad gangen.
-            if (!Double.isNaN(measured) && !Double.isNaN(elapsed) && !Double.isNaN(total)
-                    && total > 0) {
-                double suggested = elapsed + measured;
-                if (suggested > total + 5) {
+            // 5.41: laasen maa ikke vokse paa en fremskrivning af en naesten vandret
+            // kurve. Ved 71 grader og halvanden grad i timen siger
+            // (temperatur - 60) / fald omkring syv timer, og ved en fladere kurve
+            // sytten. Laasen voksede derfor 60 minutter ved hvert tjek, og tallet stod
+            // stille i timer, fordi klampen skulle holde igen hver gang (6/12: tallet
+            // stod stille paa 310 fra 09.16, mens fremskrivningen vilde 430).
+            // Nu kraeves et rigtigt fald, og fremskrivningen kappes ved det laengste,
+            // appen har maalt - den maa ikke straekke fyringen ud over alt maalt.
+            double longest = WoodModel.longest(burns);
+            boolean dropping = trend * 60.0 <= -1.0;
+            if (dropping && !Double.isNaN(measured) && !Double.isNaN(elapsed)
+                    && !Double.isNaN(total) && total > 0) {
+                double projected = elapsed + measured;
+                if (!Double.isNaN(longest) && projected > longest * 1.1) {
+                    Diag.log(context, "braende;loft;fra=" + Math.round(projected)
+                            + ";til=" + Math.round(longest * 1.1));
+                    projected = longest * 1.1;
+                }
+                if (projected > total + 5) {
                     double before = total;
-                    total = Math.min(suggested, total + 60);
+                    total = Math.min(projected, total + 60);
                     byDuration = Math.max(1, total - elapsed);
                     // 5.32: vaeksten var den ene aendring af tallet, der ikke
                     // stod i loggen. Nu goer den.
                     Diag.log(context, "braende;total;fra=" + Math.round(before)
-                            + ";til=" + Math.round(total) + ";maal=" + Math.round(suggested));
+                            + ";til=" + Math.round(total) + ";maal=" + Math.round(projected));
                 }
             }
             // Er temperaturen allerede pa vej ned, er fremskrivningen sikrest.

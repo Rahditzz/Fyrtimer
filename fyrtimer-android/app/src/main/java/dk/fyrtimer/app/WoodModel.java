@@ -246,6 +246,21 @@ final class WoodModel {
         return complete(burns).size();
     }
 
+    /**
+     * Den laengste fyring, appen har maalt, eller NaN hvis der ikke er maalt
+     * nogen. Bruges som loft over, hvor langt en fremskrivning maa straekke
+     * fyringen: en naesten vandret kurve giver ellers sytten timer.
+     */
+    static double longest(List<Burn> burns) {
+        double best = Double.NaN;
+        for (Burn burn : complete(burns)) {
+            if (Double.isNaN(best) || burn.minutes > best) {
+                best = burn.minutes;
+            }
+        }
+        return best;
+    }
+
     /** Sandsynlig varighed for en optænding med disse egenskaber. */
     static double predict(List<Burn> burns, double peak, double rise, double start,
             double outdoor, double wind, double drift, int draws) {

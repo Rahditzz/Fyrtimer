@@ -293,6 +293,23 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.41 (bygget 6/12)
+
+**Låsen må ikke vokse på en næsten vandret kurve.**
+
+`measured` er `(temperatur − 60) / fald`. Ved 71 grader og halvanden grad i
+timen giver det syv timer; ved en fladere kurve sytten. Låsen voksede derfor
+60 minutter ved hvert tjek (09.00-09.32: 656 → 716 → 776 → 836 → 896), og
+klampen måtte holde igen hver gang — så nedtællingen frøs på 310, mens
+fremskrivningen ville 430.
+
+To grænser: fremskrivningen kappes ved 1,1 × den længste målte fyring
+(`WoodModel.longest`), og låsen vokser kun, hvis kurven reelt falder (mindst
+1 grad i timen). Kappen skrives som `braende;loft;fra=..;til=..`.
+
+Det er en rettelse af kilden, ikke endnu et værn: klampen skulle ikke behøve at
+holde 60 minutter hvert femte minut.
+
 ## 5.40 (bygget 6/12)
 
 **Påfyldningsvinduet hører nu til én bestemt fyring.**
@@ -307,22 +324,6 @@ fyringen sammen med tidsstemplet (`wood_refill_burn`), og klampen kræver at
 begge passer: mindre end tyve minutter siden **og** samme fyring.
 
 Den tilladte stigning skrives med alderen (`;alder=..min`), så en falsk
-påfyldning kan kendes med det samme.
-
-## 5.40 (bygget 6/12)
-
-**Påfyldningsvinduet kan ikke længere overleve sin egen fyring.**
-
-6/12 kl. 09.05 steg tallet 245 → 400 med `grund=paafyldt` uden en påfyldning:
-5.37 havde sat tidsstemplet ved sit sidste tjek (08.47.36), og 5.39s tjek faldt
-to minutter inde i det tyve-minutters vindue, som den gamle version havde åbnet.
-Vinduet kræver nu også, at påfyldningen er sket **efter**, at fyringen begyndte
-(`refillAt >= burnStart`). Så kan et gammelt tidsstempel aldrig give en stigning.
-
-Rettelsen af 5.38 var nødvendig, men ikke tilstrækkelig: den stoppede nye
-falske tidsstempler, ikke dem der allerede stod i indstillingerne.
-
-Den tilladte stigning skrives nu med alderen (`;alder=..min`), så en falsk
 påfyldning kan kendes med det samme.
 
 ## 5.39 (bygget 6/12)
