@@ -360,9 +360,18 @@ final class WoodFire {
                         // 5.26: keepState bevarer burn_start efter en afsluttet
                         // fyring, saa alene alderen kunne laase den GAMLE fyrings
                         // start ved en ny optaending. Har temperaturen vaeret
-                        // under graensen inden for den sidste halve time, er det
+                        // under graensen i mindst 10 minutter efter den, er det
                         // ikke en fyring, der er i gang, men en ny.
-                        && !belowWindow(historyTimes, historyValues, threshold, 30)) {
+                        // 5.45: 5.26 spurgte, om HELE den sidste halve time havde
+                        // ligget under graensen. Det goer den aldrig ved krydsningen,
+                        // hvor den netop er kommet over - saa den gamle fyrings start
+                        // blev laast hver gang. 6/12 kl. 16.43 blev ankeret laast til
+                        // 5/12 kl. 22.31, atten timer for tidligt, paa en fyring der
+                        // blev taendt 16.22. Nu spoerges der, om temperaturen har
+                        // ligget under graensen i mindst 10 minutter efter starten
+                        // (dipSince). Er fyringen virkelig i gang, er svaret nej, og
+                        // kun saa maa ankeret laases.
+                        && !dipSince(historyTimes, historyValues, running, threshold, 10)) {
                     TimerStore.setWoodAnchorBurn(context, running);
                     anchorLock = running;
                     Diag.log(context, "braende;anker;laast;fra=" + running);

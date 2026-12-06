@@ -293,6 +293,21 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.45 (bygget 6/12)
+
+**Ankerlåsen må ikke låse den forrige fyrings start.**
+
+5.26 spurgte, om hele den sidste halve time havde ligget under tom-grænsen
+(`belowWindow`). Ved krydsningen har temperaturen netop været over, så svaret
+var altid nej, og den gamle fyrings start blev låst som anker: 6/12 kl. 16.43
+blev ankeret 5/12 kl. 22.31 — 18 timer 13 minutter for tidligt — på en fyring,
+der blev tændt 16.22. Fyringen kunne derfor ikke måles.
+
+Nu bruges `dipSince`: har temperaturen ligget under grænsen i mindst 10
+minutter efter starten, er det ikke en fyring, der er i gang, og ankeret
+sættes som normalt. En fyring, der virkelig kører (fx appen opdateret midt i
+den), har ikke været under grænsen og bliver stadig låst.
+
 ## 5.44 (bygget 6/12)
 
 **5.43 må ikke røre ankeret, når det kun er brændet, der varmer.**
