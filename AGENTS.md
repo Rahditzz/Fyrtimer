@@ -293,6 +293,23 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.26 (bygget 6/12)
+
+**To fejl i 5.25's egen ankerlås, fundet ved gennemlæsning samme dag.**
+
+- Overtagelses-blokken (en fyring, der allerede brænder ved opdateringen) så
+  kun på `burn_start` i det gemte estimat og på alderen. `keepState` bevarer
+  `burn_start` efter en afsluttet fyring, så en ny optænding kunne låse den
+  **gamle** fyrings start. Nu kræves også, at temperaturen ikke har været under
+  grænsen i de sidste 30 minutter (`belowWindow`) — så er fyringen i gang, og
+  starten er dens egen.
+- Når `estimate` smider en fyring, der har kørt alt for længe (`burnStart = 0`),
+  blev låsen stående. Nu slippes den samme sted, så «ét anker pr. fyring» også
+  holder ad den vej.
+- Ankerreglen er ellers uændret: ét anker pr. fyring, og det sættes i starten.
+- Referencen for fyringen natten til 6/12: tændt **22.30** (Thomas), appens
+  anker stod 23.26 — 56 minutter for sent.
+
 ## 5.25 (bygget 6/12)
 
 **Ankeret sættes nu ÉN gang pr. fyring — og det er i starten.**

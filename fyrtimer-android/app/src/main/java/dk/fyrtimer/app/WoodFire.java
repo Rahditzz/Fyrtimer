@@ -337,7 +337,13 @@ final class WoodFire {
                 // der koerte - fx naar appen opdateres midt i en fyring. Saa laases det
                 // anker, der staar, i stedet for at regne et nyt ud midt i fyringen.
                 long running = TimerStore.woodEstimateJson(context).optLong("burn_start", 0L);
-                if (running > 0 && now - running > 2 * 3600L) {
+                if (running > 0 && now - running > 2 * 3600L
+                        // 5.26: keepState bevarer burn_start efter en afsluttet
+                        // fyring, saa alene alderen kunne laase den GAMLE fyrings
+                        // start ved en ny optaending. Har temperaturen vaeret
+                        // under graensen inden for den sidste halve time, er det
+                        // ikke en fyring, der er i gang, men en ny.
+                        && !belowWindow(historyTimes, historyValues, threshold, 30)) {
                     TimerStore.setWoodAnchorBurn(context, running);
                     anchorLock = running;
                     Diag.log(context, "braende;anker;laast;fra=" + running);
@@ -668,6 +674,7 @@ final class WoodFire {
             if (burnStart > 0 && learned && !Double.isNaN(total)
                     && (now - burnStart) / 60.0 > total * 1.5 + 60) {
                 burnStart = 0L;
+                TimerStore.setWoodAnchorBurn(context, 0L);
                 total = Double.NaN;
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
