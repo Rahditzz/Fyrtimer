@@ -1450,6 +1450,19 @@ final class TimerStore {
      * 5.32: en rettelse af starten gemmes som en laerdom - hvor mange minutter
      * appen var for sen. Der gemmes de ti nyeste.
      */
+    /**
+     * 5.33: hvornaar en paafyldning blev opdaget. I tyve minutter derefter maa
+     * nedtaellingen stige - der er kommet mere braende i - og derefter kun falde,
+     * indtil den naeste paafyldning.
+     */
+    static long woodRefillAt(Context context) {
+        return prefs(context).getLong("wood_refill_at", 0L);
+    }
+
+    static void setWoodRefillAt(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_refill_at", at));
+    }
+
     static void addWoodStartFix(Context context, int minutes) {
         String raw = prefs(context).getString("wood_start_fixes", "");
         StringBuilder next = new StringBuilder();

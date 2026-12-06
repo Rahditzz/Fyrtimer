@@ -293,6 +293,20 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.33 (bygget 6/12)
+
+**Påfyldning er godkendt som den ene stigning.**
+
+Thomas: «Efter en påfyldning må tallet gerne stige. Derefter må det kun falde
+igen, indtil næste påfyldning sker.»
+
+- Stigningen var kun tilladt på det ene tjek, hvor påfyldningen blev opdaget. Faldt
+  det nye tal først et tjek senere, blev den kvalt. Nu åbner påfyldningen et vindue
+  på tyve minutter (`wood_refill_at`), hvor tallet må stige; derefter er der lukket
+  igen, indtil den næste påfyldning.
+- Vinduet regnes fra, når påfyldningen opdages — ikke fra mærket, som kan være sat
+  et halvt døgn før.
+
 ## 5.32 (bygget 6/12)
 
 **«Ret start» — og appen lærer af rettelsen.**

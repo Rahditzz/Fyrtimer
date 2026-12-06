@@ -650,6 +650,9 @@ final class WoodFire {
                         && now - fillAt >= 20 * 60L
                         && !Double.isNaN(fillRise) && fillRise >= 8;
                 refilledNow = refilled;
+                // 5.33: vinduet regnes fra, naar paafyldningen opdages - ikke fra maerket,
+                // som kan vaere sat et halvt doeg foer.
+                TimerStore.setWoodRefillAt(context, now);
                 if (!settled) {
                     // Den foerste time efter optaendingen er toppen ikke sat
                     // endnu, saa laengden regnes ud fra de aeldre fyringer. Den
@@ -984,9 +987,14 @@ final class WoodFire {
                 // Ogsaa 1-4 min skal holdes: ellers kunne fyret vende lige ved nul og
                 // naeste tjek vise 300 igen.
                 boolean same = shownFor == burnStart && wasShown > 0;
+                // 5.33: lige efter en paafyldning maa tallet stige - der ER
+                // kommet mere braende i. Vinduet er tyve minutter, saa det ogsaa
+                // gaelder, hvis det nye tal foerst falder et tjek senere; derefter
+                // er der lukket igen, indtil den naeste paafyldning.
+                boolean justFilled = now - TimerStore.woodRefillAt(context) < 20 * 60L;
                 if (same && shown > wasShown) {
                     held = true;
-                    if (refilledNow) {
+                    if (justFilled) {
                         // Den ene stigning, der er tilbage: der ER kommet mere braende
                         // i. Den skrives med baade foer og efter, saa den kan ses.
                         Diag.log(context, "braende;tal_op;fra=" + wasShown
