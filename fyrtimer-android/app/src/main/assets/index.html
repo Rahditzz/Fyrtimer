@@ -2853,11 +2853,6 @@ $("woodStartSave").addEventListener("click", async () => {
   woodPrefilled = false;
   render(result);
 });
-    setError(null);
-    woodPrefilled = false;
-    render(result);
-  });
-}
 
 /* Et fyld-tryk, der ikke kunne gemmes (appen uden forbindelse), bliver ikke
    kastet væk: det lægges i kø og prøves igen. Mærket gemmes med tryktiden, så

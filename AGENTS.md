@@ -293,6 +293,19 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.35 (bygget 6/12)
+
+**Ret 5.34: scriptet kunne ikke parses, saa appen hentede ingen data.**
+
+5.34 fjernede knapperne, men lod fem linjer stå fra den gamle lytter
+(`setError(null); … });` og en løs `}`). Hele scriptblokken fejlede ved
+indlæsning — og så virkede hverken datahentning eller husk-af-kort.
+
+**Regel herfra:** efter enhver ændring i `index.html` skal scriptblokken
+parses, før APK'en bygges: udtræk indholdet mellem `<script>` og `</script>` til
+en .js-fil og kør `bun build` på den. Et `Unexpected }` eller `Expected ")"`
+betyder, at siden ikke kører — uanset hvor pænt APK'en blev bygget.
+
 ## 5.34 (bygget 6/12)
 
 **Start rettes ved at skrive klokkeslættet.**
