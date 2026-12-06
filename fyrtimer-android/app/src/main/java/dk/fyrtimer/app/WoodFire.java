@@ -301,11 +301,24 @@ final class WoodFire {
                 // 5.43: pillefyret alene kan ikke loefte kedlen saa hurtigt.
                 // Sker det alligevel, er braendet taendt, og starten gemmes -
                 // ogsaa selv om pillefyret stadig koerer og tallet ikke vises.
-                if (recentRise > PELLET_RISE) {
-                    long fast = fastRiseAt(historyTimes, historySmooth, PELLET_RISE);
+                // 5.46: recentRise er haeldningen paa den udjaevnde kurve, og den
+                // hanger 12-15 min efter. 6/12 naaede den 0,35 K/min, mens den
+                // raa stigning var 0,54-1,36 - altsaa aldrig over 0,4, og grenen
+                // blev aldrig brugt. Derfor maales der nu ogsaa paa de raa tal.
+                double rawRiseNow = rawRise(historyTimes, historyValues, 15);
+                if (recentRise > PELLET_RISE || rawRiseNow > PELLET_RISE) {
+                    double[] rawValues = new double[historyValues.size()];
+                    for (int i = 0; i < rawValues.length; i++) {
+                        rawValues[i] = historyValues.get(i);
+                    }
+                    long fast = fastRiseAt(historyTimes, rawValues, PELLET_RISE);
+                    if (fast <= 0) {
+                        fast = fastRiseAt(historyTimes, historySmooth, PELLET_RISE);
+                    }
                     if (fast > 0 && fast > TimerStore.woodPelletStart(context)) {
                         TimerStore.setWoodPelletStart(context, fast);
-                        Diag.log(context, "braende;pille;hurtig=" + round(recentRise, 2)
+                        Diag.log(context, "braende;pille;hurtig="
+                                + round(Math.max(recentRise, rawRiseNow), 2)
                                 + ";start=" + fast + ";temp=" + round(boilerTemp, 1)
                                 + ";kw=" + (Double.isNaN(effectKw) ? "?" : round(effectKw, 1)));
                     }
@@ -379,6 +392,17 @@ final class WoodFire {
             }
             long riseAt = woodRiseOnly
                     ? riseStart(historyTimes, historySmooth, historyValues) : 0L;
+            // 5.46: 5.43 har maalt, hvor stigningen blev hurtigere end pillefyret
+            // alene - ogsaa mens pillefyret stadig koerte. Det tidspunkt ligger
+            // senere end det koldeste punkt i den sidste time, som riseStart
+            // finder. 6/12 blev den kolde top i pillefyrets langsomme opvarmning
+            // valgt (ca. 16.00) i stedet for de 16.30, hvor baalet tog over.
+            long fastAnchorAt = TimerStore.woodPelletStart(context);
+            if (fastAnchorAt > 0 && fastAnchorAt > riseAt
+                    && now - fastAnchorAt <= 120 * 60L) {
+                riseAt = fastAnchorAt;
+            }
+            long freshAnchor = 0;
             if (riseAt > 0) {
                 JSONObject earlier = TimerStore.woodEstimateJson(context);
                 long earlierStart = earlier.optLong("burn_start", 0L);
@@ -408,6 +432,7 @@ final class WoodFire {
                     TimerStore.setWoodRiseAnchor(context, chosen);
                     TimerStore.setWoodAnchorBurn(context, chosen);
                     anchorLock = chosen;
+                    freshAnchor = chosen;
                     Diag.log(context, "braende;anker;stigning=" + chosen
                             + ";krydsning=" + lastUp + ";valgt=" + chosen
                             + ";grund=stigning;temp=" + round(current, 1)
@@ -505,8 +530,14 @@ final class WoodFire {
                     // kedlen vaeret under tom-graensen minus 10 efter den, er
                     // det et brandefyr, der er taendt paa en kold kedel - og
                     // saa skal ankeret saettes, som det altid er blevet.
-                    && !droppedBelow(historyTimes, historyValues, fastStart,
-                            threshold - 10)) {
+                    // 5.46: niveauet var fast (tom-graensen minus 10). En kold
+                    // kedel, hvor pillefyret varmer fra 45 grader, ligger altid
+                    // derunder, saa en aegte maalt start blev afvist. Nu maales
+                    // der relativt: er kedlen faldet 5 K under temperaturen ved
+                    // starten, var det en anden og koldere fyring.
+                    && (Double.isNaN(tempAt(historyTimes, historyValues, fastStart))
+                    || !droppedBelow(historyTimes, historyValues, fastStart,
+                            tempAt(historyTimes, historyValues, fastStart) - 5))) {
                 candidate = fastStart;
                 fastAnchor = true;
             }
@@ -560,7 +591,13 @@ final class WoodFire {
             // time og pegede paa den gamle krydsning. Vaernet daekkede kun at
             // flytte starten frem, ikke tilbage.
             long burnStart;
-            if (previousStart <= 0) {
+            if (freshAnchor > 0) {
+                // 5.46: ankeret blev sat for denne fyring et par linjer ovenfor.
+                // Foer blev det overskrevet af den forrige fyrings start, fordi
+                // laasen nu var sat - og saa stod estimatet paa den gamle start
+                // hele fyringen igennem (6/12: 5/12 kl. 22.31).
+                burnStart = freshAnchor;
+            } else if (previousStart <= 0) {
                 burnStart = candidate;
                 // 5.25: den foerste start paa en fyring laases med det samme, saa den
                 // ikke kan flyttes bagefter.
@@ -1463,6 +1500,41 @@ final class WoodFire {
         return false;
     }
 
+    /**
+     * 5.46: den raa stigning i K/min over de sidste `minutes` minutter.
+     * Den udjaevnde kurve hanger 12-15 min efter og halverer haeldningen,
+     * saa en raa stigning er det eneste, der kan afgoere, om pillefyret
+     * alene kan have loftet kedlen saa hurtigt.
+     */
+    private static double rawRise(List<Long> times, List<Double> values, int minutes) {
+        if (times.size() < 2) {
+            return 0.0;
+        }
+        int newest = times.size() - 1;
+        int back = indexBefore(times, newest, minutes);
+        if (back < 0) {
+            return 0.0;
+        }
+        long span = times.get(newest) - times.get(back);
+        if (span < minutes * 30L) {
+            return 0.0;
+        }
+        if (Double.isNaN(values.get(newest)) || Double.isNaN(values.get(back))) {
+            return 0.0;
+        }
+        return (values.get(newest) - values.get(back)) / (span / 60.0);
+    }
+
+    /** Temperaturen ved det punkt, der ligger taettest paa tidspunktet. */
+    private static double tempAt(List<Long> times, List<Double> values, long at) {
+        for (int i = times.size() - 1; i >= 0; i--) {
+            if (times.get(i) <= at && !Double.isNaN(values.get(i))) {
+                return values.get(i);
+            }
+        }
+        return Double.NaN;
+    }
+
     private static long riseStart(List<Long> times, double[] smooth, List<Double> raw) {
         if (times.isEmpty() || smooth == null || smooth.length != times.size()) {
             return 0L;
@@ -1921,7 +1993,19 @@ final class WoodFire {
             // kan ses i loggen uden at nogen regner det ud bagefter. Listen er
             // nyeste foerst, saa de fem nyeste fyringer med et bud taeller.
             List<Double> errors = new ArrayList<>();
-            for (WoodModel.Burn one : stored) {
+            // 5.46: de fem skulle vaere de fem nyeste fyringer, men listen er
+            // sorteret efter, hvornaar posten blev gemt, og en rettelse flytter
+            // en gammel fyring op forrest. 6/12 bestod dommen af fem poster fra
+            // 5/12, hvoraf to var samme fyring. Nu sorteres der paa fyringens
+            // eget tidspunkt.
+            List<WoodModel.Burn> judged = new ArrayList<>(stored);
+            java.util.Collections.sort(judged, new java.util.Comparator<WoodModel.Burn>() {
+                @Override
+                public int compare(WoodModel.Burn a, WoodModel.Burn b) {
+                    return Long.compare(b.at, a.at);
+                }
+            });
+            for (WoodModel.Burn one : judged) {
                 if (one.predicted >= 20 && one.minutes >= 20) {
                     errors.add(Math.abs(one.minutes - one.predicted) / one.predicted * 100.0);
                     if (errors.size() >= 5) {

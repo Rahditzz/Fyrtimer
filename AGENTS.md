@@ -293,6 +293,27 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.46 (bygget 6/12)
+
+**Ankeret skal overleve, og det skal måles på de rå tal.**
+
+Fyringen 6/12 (tændt 16.22, pillefyr 10 kW til 16.43) havde fire fejl:
+
+1. Ankeret blev sat, men overskrevet: `riseStart` satte og låste et anker,
+   og `burn_start`-blokken satte bagefter den forrige fyrings start ind igen,
+   fordi låsen nu var sat. `freshAnchor` bærer nu ankeret forbi blokken.
+2. `riseStart` tog det koldeste punkt i en time — midt i pillefyrets langsomme
+   opvarmning (~16.00) i stedet for 16.30, hvor bålet tog over. Den målte
+   hurtige start (5.43) har forrang.
+3. `PELLET_RISE` blev målt på den udjævnde kurve, som hænger 12-15 min efter:
+   den nåede 0,35 K/min, mens den rå stigning var 0,54-1,36. Grenen blev
+   aldrig brugt (`braende;pille;hurtig` fandtes ikke). Nu måles der også rå.
+4. 5.44's værn brugte et fast niveau (tom-grænsen minus 10). En kold kedel på
+   45 grader ligger altid derunder, så en ægte målt start blev afvist. Nu
+   afvises der først ved et fald på 5 K under temperaturen ved starten.
+
+Dommen (`braende;dom`) tog de fem nyest gemte poster, og en rettelse flyttede
+en gammel fyring forrest. Nu sorteres der på fyringens eget tidspunkt.
 ## 5.45 (bygget 6/12)
 
 **Ankerlåsen må ikke låse den forrige fyrings start.**
