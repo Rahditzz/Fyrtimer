@@ -1510,8 +1510,31 @@ final class TimerStore {
      * Medianen af rettelserne pr. fyring: saa meget for sent saettes ankeret
      * typisk. Positiv betyder, at starten skal flyttes tilbage.
      */
-    static int woodStartShift(Context context) {
+    /**
+     * 5.37: foer 5.36 blev hver rettelse gemt som et enkelttryk. Summen af dem er
+     * facit for fyringen - frem og tilbage ophaever hinanden - saa de laegges
+     * sammen til eet tal. Ellers gik 6/12's 55 minutter tabt i det gamle format.
+     */
+    private static String woodStartFixes(Context context) {
         String raw = prefs(context).getString("wood_start_fixes", "");
+        if (raw.isEmpty() || raw.contains(":")) {
+            return raw;
+        }
+        int sum = 0;
+        for (String part : raw.split(",")) {
+            try {
+                sum += Integer.parseInt(part.trim());
+            } catch (NumberFormatException ignored) {
+                // Spring over.
+            }
+        }
+        String value = "0:" + sum;
+        saveNow(prefs(context).edit().putString("wood_start_fixes", value));
+        return value;
+    }
+
+    static int woodStartShift(Context context) {
+        String raw = woodStartFixes(context);
         if (raw.isEmpty()) {
             return 0;
         }

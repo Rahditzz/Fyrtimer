@@ -293,6 +293,15 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.37 (bygget 6/12)
+
+**De gamle tryk foldes sammen til ét tal.**
+
+5.36 ændrede formatet til `anker:minutter`. Rettelserne fra før stod som
+enkelttryk (`-15,-15,15,…`), og summen af dem **er** facit for fyringen — frem og
+tilbage ophæver hinanden. Ved første læsning lægges de derfor sammen til `0:55`,
+så 6/12's 55 minutter bliver lært med det samme i stedet for at gå tabt.
+
 ## 5.36 (bygget 6/12)
 
 **Lærdommen måles pr. fyring, og død kode er fjernet.**
