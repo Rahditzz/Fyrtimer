@@ -301,6 +301,41 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.51 (bygget 6/12)
+
+- **En paafyldning nulstiller vaegten mellem varighedsuret og forloebskurven.**
+  6/12 19.45 blev der fyldt paa (`braende;paafyldt;for=104min`), men `share` stod
+  paa 1,0, saa tallet var 100 % kurvens `proj`. Kurven svingede 305 -> 105
+  minutter paa under en time, fordi temperaturen dykkede 4 K, og loftet blev
+  derfor kun 210 minutter. Derefter holdt klampen det nede tre gange:
+  `braende;holdt;min=128;ville=160/205/235`. Nu saettes `share` til 0 i den
+  koersel, hvor paafyldningen opdages (`braende;vaegt;share=0;grund=paafyldt`),
+  saa tallet loeftes til varighedsuret - det ur, der beskriver, hvor meget
+  braende der er tilbage. Maalt 5/12: et loft til `by`=309 ramte inden for +7 %,
+  mens et loft til `proj`=210 ramte 30 % forkert.
+- **Loftet maa ogsaa ske i selve opdagelses-koerslen.** `justFilled`-vinduet
+  (20 min, 5.33) var for snaevert: 6/12 faldt opdagelsen sammen med den koersel,
+  hvor loftet skulle ske. Derfor er `refilledNow` nu undtaget direkte, og
+  vinduet bliver som reserve, hvis koerslen returnerer `unstable`/`learning`.
+- **Et falsk paafyldningsfund loefter nu hoejere.** Foer gik et loft til
+  `proj`, nu til varighedsuret (6/12: 443 mod 205). Gaten er uaendret (8 K,
+  90 min inde, 20 min forsinkelse), men et falsk fund (fx 2/12 19.09 med
+  10,2 K) holder tallet for hoejt i ca. 40 min. Det er den rigtige side at
+  fejle paa - et for hoejt tal retter sig selv ned, et for lavt fryser - men
+  graensen skal maales, foer den aendres.
+- **`share` nulstilles ogsaa naar `measured` er NaN.** Lige efter en fyldning
+  stiger temperaturen, saa `falling` er falsk og `measured` er NaN. Uden
+  `share`=0 i den gren arvede naeste tjek 1,0, og kurven tog tallet tilbage;
+  det blev fundet i gennemgangen foer commit.
+- **Daempningen (12 % pr. tjek) er ikke aendret.** Simulering paa den ene fyring
+  med komplet serie (5/12, 188 tjek) gav MAE 53 med daempning mod 54 uden: den
+  flytter intet maalt. «Fald hoest 1x urtiden» var 26-77 minutter vaerre
+  (MAE 79) og blev derfor ikke bygget.
+- **8 K-graensen for paafyldning er uroert.** Der er ingen maaling af, hvor
+  lille et rigtigt spring kan vaere paa et varmt fyr; 6/12 gav fyldningen kl.
+  19.15 ingen stigning over svinget (amp 0,9-1,2) og blev derfor ikke set som
+  paafyldning. Det skal maales, foer graensen aendres.
+
 ## 5.50 (bygget 6/12)
 
 **Ankeret findes paa den hurtige stigning - og 5.48's anker rettes én gang.**

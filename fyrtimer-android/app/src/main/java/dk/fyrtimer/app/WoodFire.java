@@ -979,10 +979,20 @@ final class WoodFire {
                 // lille top.
                 double target = Math.max(0, Math.min(1, (decline - 15) / 45.0));
                 double share = target;
-                double before = previousEstimate.optDouble("share", Double.NaN);
-                if (!Double.isNaN(before)
-                        && previousEstimate.optLong("burn_start", -1L) == burnStart) {
-                    share = before + Math.max(-0.2, Math.min(0.2, target - before));
+                if (refilledNow) {
+                    // 5.51: en paafyldning starter en ny ladning. Den laerte
+                    // forloebskurve beskriver den gamle ladning, saa den maa
+                    // ikke eje tallet bagefter. 6/12 19.45 blev loftet laast
+                    // til 210 minutter, fordi share stod paa 1,0 og kurven
+                    // svingede 305 -> 105 minutter paa under en time.
+                    share = 0;
+                    Diag.log(context, "braende;vaegt;share=0;grund=paafyldt");
+                } else {
+                    double before = previousEstimate.optDouble("share", Double.NaN);
+                    if (!Double.isNaN(before)
+                            && previousEstimate.optLong("burn_start", -1L) == burnStart) {
+                        share = before + Math.max(-0.2, Math.min(0.2, target - before));
+                    }
                 }
                 // Gemmes med, saa vægten kan fortsætte fra den ved næste tjek.
                 out.put("share", round(share, 2));
@@ -992,6 +1002,13 @@ final class WoodFire {
                 minutes = measured;
             } else if (!Double.isNaN(byDuration)) {
                 minutes = byDuration;
+                // 5.51: lige efter en fyldning stiger temperaturen, saa er
+                // maalt NaN og denne gren bruges. Uden de to linjer arvede
+                // naeste tjek share=1,0, og kurven tog tallet tilbage.
+                if (refilledNow) {
+                    out.put("share", 0);
+                    out.put("burn_start", burnStart);
+                }
             } else {
                 // Der tælles ned fra, hvor længe en optænding plejer at vare.
                 // Indtil den første er målt, bruges det foreløbige tal.
@@ -1166,8 +1183,12 @@ final class WoodFire {
                 // det ved hvert tjek - og saa maa det ikke give en stigning. Baade
                 // klokkeslaettet (tyve minutter) og fyringen skal passe.
                 long refillAt = TimerStore.woodRefillAt(context);
-                boolean justFilled = now - refillAt < 20 * 60L
-                        && TimerStore.woodRefillBurn(context) == burnStart;
+                // 5.51: den koersel, hvor paafyldningen opdages, er undtaget
+                // uanset vinduet. 6/12 19.45 faldt opdagelsen sammen med den
+                // koersel, hvor loftet skulle ske, og tallet blev derfor holdt
+                // nede (205 -> 210 i stedet for 205 -> 424).
+                boolean justFilled = refilledNow || (now - refillAt < 20 * 60L
+                        && TimerStore.woodRefillBurn(context) == burnStart);
                 if (same && shown > wasShown) {
                     held = true;
                     if (justFilled) {
