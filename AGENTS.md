@@ -293,6 +293,19 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.34 (bygget 6/12)
+
+**Start rettes ved at skrive klokkeslættet.**
+
+- Knapperne (−15/−5/+5/+15) er væk. I stedet står der et tidsfelt og «Gem»:
+  man skriver fx 22.30 og trykker Gem.
+- Java lægger klokkeslættet på den dag, fyringen startede. Ligger det mere end
+  tolv timer væk, hører det til dagen før eller efter, så en fyring over midnat
+  også kan rettes (`atOnDay`).
+- Feltet skrives ikke over, mens der tastes.
+- Lærdommen er den samme: hver rettelse gemmes, og medianen flytter de næste
+  ankere.
+
 ## 5.33 (bygget 6/12)
 
 **Påfyldning er godkendt som den ene stigning.**

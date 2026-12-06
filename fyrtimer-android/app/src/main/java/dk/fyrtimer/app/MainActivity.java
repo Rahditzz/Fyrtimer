@@ -43,6 +43,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -375,8 +376,8 @@ public class MainActivity extends Activity {
          * sat samme sted.
          */
         @JavascriptInterface
-        public void shiftWoodStart(int id, int minutes) {
-            background(id, () -> applyWoodStartShift(minutes));
+        public void setWoodStart(int id, String time) {
+            background(id, () -> applyWoodStart(time));
         }
 
         /**
@@ -1651,15 +1652,60 @@ public class MainActivity extends Activity {
         return status();
     }
 
-    /** Rettelse af starten paa den fyring, der er i gang. Se WoodStart.
+    /**
+     * Retter starten paa den fyring, der er i gang, til det klokkeslaet, der
+     * er skrevet i kortet. Se WoodStart.
      */
-    private JSONObject applyWoodStartShift(int minutes) {
-        if (!WoodStart.shift(this, minutes)) {
-            return failure("Der er ingen fyring at rette starten paa");
+    private JSONObject applyWoodStart(String time) {
+        String text = time == null ? "" : time.trim().replace('.', ':');
+        // «2230» uden skilletegn maa ogsaa kunne skrives.
+        if (text.indexOf(':') < 0 && text.length() >= 3) {
+            text = text.substring(0, text.length() - 2) + ":" + text.substring(text.length() - 2);
         }
-        TimerStore.addEvent(this, "Flyttede starten " + Math.abs(minutes) + " min "
-                + (minutes < 0 ? "tidligere" : "senere"));
+        String[] parts = text.split(":");
+        int hour;
+        int minute;
+        try {
+            hour = Integer.parseInt(parts[0].trim());
+            minute = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 0;
+        } catch (RuntimeException exc) {
+            return failure("Skriv et klokkeslæt som 22.30");
+        }
+        if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            return failure("Skriv et klokkeslæt som 22.30");
+        }
+        long start = TimerStore.woodEstimateJson(this).optLong("burn_start", 0L);
+        if (start <= 0) {
+            return failure("Der er ingen fyring at rette starten på");
+        }
+        if (!WoodStart.set(this, atOnDay(start, hour, minute))) {
+            return failure("Starten kunne ikke rettes");
+        }
+        TimerStore.addEvent(this, String.format(Locale.US,
+                "Rettede starten til kl. %02d.%02d", hour, minute));
         return status();
+    }
+
+    /**
+     * Klokkeslaettet paa den dag, fyringen startede. Ligger det mere end tolv
+     * timer vaek, hoerer det til dagen foer eller efter - en fyring kan gaa over
+     * midnat.
+     */
+    private static long atOnDay(long start, int hour, int minute) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(start * 1000L);
+        cal.set(Calendar.HOUR_OF_DAY, hour);
+        cal.set(Calendar.MINUTE, minute);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        long target = cal.getTimeInMillis() / 1000L;
+        long diff = target - start;
+        if (diff > 12 * 3600L) {
+            target -= 24 * 3600L;
+        } else if (diff < -12 * 3600L) {
+            target += 24 * 3600L;
+        }
+        return target;
     }
 
     private JSONObject saveWoodSettings(boolean enabled, String lat, String lon, boolean notify,

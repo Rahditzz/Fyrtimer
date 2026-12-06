@@ -31,13 +31,21 @@ final class WoodStart {
         if (minutes == 0) {
             return false;
         }
+        long start = TimerStore.woodEstimateJson(context).optLong("burn_start", 0L);
+        return start > 0 && set(context, start + minutes * 60L);
+    }
+
+    /**
+     * Saetter starten paa den fyring, der er i gang, til et bestemt
+     * tidspunkt (sekunder). Det er den vej, kortet bruger.
+     */
+    static boolean set(Context context, long target) {
         JSONObject estimate = TimerStore.woodEstimateJson(context);
         long start = estimate.optLong("burn_start", 0L);
         if (start <= 0) {
             return false;
         }
         long now = System.currentTimeMillis() / 1000L;
-        long target = start + minutes * 60L;
         // Starten kan ikke ligge i fremtiden eller mere end atten timer tilbage.
         if (target > now) {
             target = now;
