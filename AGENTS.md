@@ -293,6 +293,20 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.44 (bygget 6/12)
+
+**5.43 må ikke røre ankeret, når det kun er brændet, der varmer.**
+
+Reglen om den hurtige stigning kunne bruge et gammelt tidspunkt. Kom pillefyrets
+egen opvarmning af en kold kedel over 0,4 K/min, blev det gemt som en start, og
+et brændefyr, der blev tændt senere samme eftermiddag, kunne få det tidspunkt som
+anker i stedet for sin egen optænding.
+
+Nu bruges tiden kun, hvis kedlen ikke har været under tom-grænsen minus 10 efter
+den (`droppedBelow`). Et brændefyr, der tændes på en kold kedel, har altid været
+der, og så bliver ankeret sat, som det plejer. Vinduet er samtidig strammet fra
+180 til 120 minutter.
+
 ## 5.43 (bygget 6/12)
 
 **Ankeret sættes, hvor det begynder at gå hurtigt — også mens pillefyret kører.**

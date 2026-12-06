@@ -490,8 +490,14 @@ final class WoodFire {
             long fastStart = TimerStore.woodPelletStart(context);
             boolean fastAnchor = false;
             if (jumpAt <= 0 && fastStart > 0 && fastStart < lastUp
-                    && lastUp - fastStart <= 180 * 60L
-                    && (fillAt <= 0 || fastStart >= fillAt)) {
+                    && lastUp - fastStart <= 120 * 60L
+                    && (fillAt <= 0 || fastStart >= fillAt)
+                    // 5.44: tiden maa kun bruges, naar pillefyret var med. Har
+                    // kedlen vaeret under tom-graensen minus 10 efter den, er
+                    // det et brandefyr, der er taendt paa en kold kedel - og
+                    // saa skal ankeret saettes, som det altid er blevet.
+                    && !droppedBelow(historyTimes, historyValues, fastStart,
+                            threshold - 10)) {
                 candidate = fastStart;
                 fastAnchor = true;
             }
@@ -1432,6 +1438,20 @@ final class WoodFire {
             at = i;
         }
         return at >= 0 ? times.get(at) : 0L;
+    }
+
+    /** Har temperaturen vaeret under niveauet efter tidspunktet? */
+    private static boolean droppedBelow(List<Long> times, List<Double> values,
+            long from, double level) {
+        for (int i = times.size() - 1; i >= 0; i--) {
+            if (times.get(i) <= from) {
+                break;
+            }
+            if (!Double.isNaN(values.get(i)) && values.get(i) < level) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static long riseStart(List<Long> times, double[] smooth, List<Double> raw) {
