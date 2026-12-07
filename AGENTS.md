@@ -301,6 +301,26 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.52 (bygget 7/12)
+
+**Hver paamindelsesregel har sin egen kvittering.**
+
+- **Fejlen:** 7/12 blev loggen sendt automatisk to gange paa fem minutter:
+  `00:02:20 paamindelse;sendt;id=temperatur-60-2026-12-07` og derefter
+  `00:07:40 paamindelse;sendt;id=udfald-1796559608` - samme udfalds-id som
+  6/12 kl. 13.40. `autoSend` valgte noegle ud fra et boolean-flag (`warn`), saa
+  temperaturreglen skrev sit id i `log_reminder_shown`, som er udfaldsreglens
+  «allerede sendt»-markoer. Naeste tjek saa et andet id og sendte igen.
+- **Rettelsen:** `autoSend` tager nu en markoer (`MARK_SHOWN`/`MARK_TEMP`/
+  `MARK_WARN`), og hver regel skriver kun sin egen noegle:
+  `log_reminder_shown` (udfald), `log_reminder_temp` (temperatur),
+  `log_reminder_warn` (tavshed). Udfaldsreglen bruger samme noegle som foer.
+- **Loggen viser nu hvilken:** `paamindelse;sendt;id=…;linjer=…;mark=udfald`
+  (eller `temperatur`/`stille`), saa naeste gang kan forskellen ses uden at
+  grave i koden.
+- **Uaendret:** maalingen, ankeret, daempningen, klampen, 8 K-graensen og
+  `braende;dom`. Ingen aendring i `WoodFire` eller `WoodModel`.
+
 ## 5.51 (bygget 6/12)
 
 - **En paafyldning nulstiller vaegten mellem varighedsuret og forloebskurven.**

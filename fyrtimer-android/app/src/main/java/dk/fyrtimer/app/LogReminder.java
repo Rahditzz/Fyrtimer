@@ -39,6 +39,17 @@ final class LogReminder {
     /** Kortere huller end dette er et almindeligt hvil, ikke tavshed. */
     private static final long MIN_QUIET = 30;
 
+    /**
+     * Hvilken kvittering en automatisk afsendelse skal skrive (5.52). Foer
+     * valgte et boolean-flag mellem to noegler, og temperaturreglen skrev
+     * derfor sit id i udfaldsreglens noegle. Saa blev et brugt udfalds-id
+     * sendt igen: 7/12 kl. 00.02 og 00.07 med samme id, to logfiler paa fem
+     * minutter.
+     */
+    private static final int MARK_SHOWN = 0;
+    private static final int MARK_TEMP = 1;
+    private static final int MARK_WARN = 2;
+
     private LogReminder() {
     }
 
@@ -127,7 +138,7 @@ final class LogReminder {
         // "send": true betyder, at appen selv sender loggen - saa der ikke
         // skal trykkes om natten. Fejler den, vises beskeden som foer.
         if (file.optBoolean("send", false)
-                && autoSend(context, id, false, "Log sendt",
+                && autoSend(context, id, MARK_SHOWN, "Log sendt",
                 "Loggen blev sendt automatisk efter fyringen.")) {
             return;
         }
@@ -175,7 +186,7 @@ final class LogReminder {
             return;
         }
         if (block.optBoolean("send", false)
-                && autoSend(context, id, false,
+                && autoSend(context, id, MARK_TEMP,
                 "Temperaturen er " + Math.round(temp) + " grader",
                 "Over graensen " + Math.round(over) + " - loggen er sendt.")) {
             TimerStore.setReminderTempShown(context, id);
@@ -216,7 +227,7 @@ final class LogReminder {
             return;
         }
         if (quiet.optBoolean("send", false)
-                && autoSend(context, id, true, "Ingen maalinger",
+                && autoSend(context, id, MARK_WARN, "Ingen maalinger",
                 "Der har ikke vaeret maalt i " + (minutes / 60)
                         + " timer - loggen er sendt.")) {
             return;
@@ -238,7 +249,7 @@ final class LogReminder {
      * var temperaturreglen, der slog til, og saa lignede det en logfil-besked i
      * stedet for en advarsel om kedlen (5/12 kl. 23.27, temp=62).
      */
-    private static boolean autoSend(Context context, String id, boolean warn,
+    private static boolean autoSend(Context context, String id, int mark,
             String title, String note) {
         String token = TimerStore.githubToken(context);
         if (token.isEmpty()) {
@@ -248,19 +259,30 @@ final class LogReminder {
         try {
             JSONObject out = GitHubLog.send(context, token, BuildConfig.APP_VERSION);
             TimerStore.setLogSent(context, out.optLong("at"), out.optInt("lines"));
-            if (warn) {
+            if (mark == MARK_WARN) {
                 TimerStore.setReminderWarnShown(context, id);
+            } else if (mark == MARK_TEMP) {
+                TimerStore.setReminderTempShown(context, id);
             } else {
                 TimerStore.setReminderShown(context, id);
             }
             Notify.showLogReminder(context, title, note);
             Diag.log(context, "paamindelse;sendt;id=" + id
-                    + ";linjer=" + out.optInt("lines"));
+                    + ";linjer=" + out.optInt("lines")
+                    + ";mark=" + markText(mark));
             return true;
         } catch (Exception exc) {
             Diag.log(context, "paamindelse;sendt;nej;fejl=" + exc);
             return false;
         }
+    }
+
+    /** Navnet paa den noegle, afsendelsen kvitterede i - kun til loggen. */
+    private static String markText(int mark) {
+        if (mark == MARK_WARN) {
+            return "stille";
+        }
+        return mark == MARK_TEMP ? "temperatur" : "udfald";
     }
 
     /**
