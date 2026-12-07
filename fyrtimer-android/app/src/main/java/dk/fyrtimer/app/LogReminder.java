@@ -158,8 +158,9 @@ final class LogReminder {
      *
      *     "temperatur": {"over": 60, "send": true, "tekst": "..."}
      *
-     * Der mindes én gang pr. dag pr. graense, saa en fyring, der ligger og
-     * svinger omkring graensen, ikke giver besked ved hvert tjek. Temperaturen
+     * 5.58: der mindes én gang pr. fyring, saa baade en morgenfyring og en
+     * aftenfyring faar sin besked. En fyring, der ligger og svinger omkring
+     * graensen, giver stadig kun én. Temperaturen
      * skal vaere maalt inden for den sidste halve time - ellers kunne et gammelt
      * tal udloese beskeden.
      */
@@ -181,8 +182,21 @@ final class LogReminder {
         if (temp < over) {
             return;
         }
-        String id = "temperatur-" + Math.round(over) + "-" + TimerStore.dayText(updated);
+        // 5.58: én gang pr. fyring i stedet for én gang pr. dag. 7/12 var
+        // dagens kvote brugt kl. 00.02, hvor kedlen stadig stod paa 73 grader
+        // fra aftenens fyring - og saa kom der ingen automatisk log, da den nye
+        // fyring senere krydsede de 60.
+        String id = "temperatur-" + Math.round(over) + "-" + tempKey(estimate, updated);
         if (id.equals(TimerStore.reminderTempShown(context))) {
+            return;
+        }
+        // 5.58: er der sendt en temperaturlog inden for den sidste time, er det
+        // samme fyring, der krydsede graensen - saa maa den nye noegle (fra dag
+        // til fyr) ikke give en log mere. Ellers gav aftenens fyring to: en fra
+        // dagsnoeglen, mens estimatet endnu stod paa pillefyr, og en fra
+        // fyrnoeglen, da fyringen blev kendt.
+        if (now - TimerStore.reminderTempSentAt(context) < 60 * 60L) {
+            TimerStore.setReminderTempShown(context, id);
             return;
         }
         if (block.optBoolean("send", false)
@@ -190,6 +204,7 @@ final class LogReminder {
                 "Temperaturen er " + Math.round(temp) + " grader",
                 "Over graensen " + Math.round(over) + " - loggen er sendt.")) {
             TimerStore.setReminderTempShown(context, id);
+            TimerStore.setReminderTempSentAt(context, now);
             Diag.log(context, "paamindelse;temperatur;id=" + id
                     + ";temp=" + Math.round(temp) + ";over=" + Math.round(over));
             return;
@@ -199,6 +214,21 @@ final class LogReminder {
         TimerStore.setReminderTempShown(context, id);
         Diag.log(context, "paamindelse;temperatur;vist;id=" + id
                 + ";temp=" + Math.round(temp) + ";over=" + Math.round(over));
+    }
+
+    /**
+     * 5.58: noeglen for temperaturbeskeden. Er fyringen levende, noegles der
+     * paa fyringens start, saa hver fyring faar sin egen besked - ogsaa naar
+     * der fyres baade morgen og aften. Er der ingen levende fyring, noegles
+     * der paa dagen, saa et gammelt tal ikke kan give besked i det uendelige.
+     */
+    private static String tempKey(JSONObject estimate, long updated) {
+        long burn = estimate.optLong("burn_start", 0L);
+        if (estimate.optBoolean("ok", false) && burn > 0
+                && updated - burn <= 3 * 3600L) {
+            return "fyr" + burn;
+        }
+        return "dag" + TimerStore.dayText(updated);
     }
 
     /**

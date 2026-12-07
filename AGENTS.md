@@ -317,6 +317,24 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.58 (bygget 7/12)
+
+**Temperaturbeskeden kommer én gang pr. fyring - ikke én gang pr. dag.**
+
+7/12 kl. 00.02 udloeste «over 60»-reglen, mens kedlen stadig stod paa 73
+grader fra aftenens fyring. Dermed var dagens kvote brugt, og da den nye
+fyring om eftermiddagen krydsede 60, kom der hverken besked eller automatisk
+log. Reglen noegles nu paa fyringens start, naar fyringen er levende
+(én besked pr. fyring), og ellers paa dagen som før.
+
+- Kredser temperaturen om grænsen i samme fyring, gives der stadig kun
+  én besked.
+- Er fyringen ikke fundet endnu, bruges dagsnoeglen. Er der sendt en
+  temperaturlog inden for den sidste time, sendes der ikke igen - ellers ville
+  aftenens fyring give to: én fra dagsnoeglen, mens estimatet endnu stod på
+  pillefyr, og én fra fyrnoeglen, da fyringen blev kendt.
+- Rører ikke estimatet, ankeret, klampen eller slip-tiden.
+
 ## 5.57 (bygget 7/12)
 
 **Fyldmaerket: ret fortrydelsen og taellingen - og skriv ikke den forkerte

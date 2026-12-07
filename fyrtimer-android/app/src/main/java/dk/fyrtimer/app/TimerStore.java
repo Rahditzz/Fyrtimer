@@ -1327,6 +1327,15 @@ final class TimerStore {
         saveNow(prefs(context).edit().putString("log_reminder_temp", id == null ? "" : id));
     }
 
+    /** 5.58: hvornaar der sidst blev sendt en temperaturlog. */
+    static long reminderTempSentAt(Context context) {
+        return prefs(context).getLong("log_reminder_temp_at", 0L);
+    }
+
+    static void setReminderTempSentAt(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("log_reminder_temp_at", at));
+    }
+
     /** Datoen for den seneste dagsresume, saa den kun skrives én gang i doegnet. */
     static String daySummaryDate(Context context) {
         String value = prefs(context).getString("day_summary_date", "");
