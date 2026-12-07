@@ -87,6 +87,24 @@ public final class BackupTest {
         check("tom fil rydder de gamle noegler", !p.contains("wood_burns"));
         check("tom fil roerer ikke hemmelighederne", !p.contains("password"));
 
+        // -- kodeordspakning af hemmelighederne
+        JSONObject secrets = new JSONObject();
+        secrets.put("user", "thomas");
+        secrets.put("password", "p&ssword med æøå");
+        secrets.put("token", "ghp_xyz");
+        String sealed = Sealed.seal("mit kodeord", secrets.toString());
+        check("pakket med kodeord", sealed != null && sealed.startsWith("pbe1:"));
+        String opened = sealed == null ? "" : Sealed.open("mit kodeord", sealed);
+        check("samme indhold efter aabning", opened.equals(secrets.toString()));
+        boolean forkert = false;
+        try { Sealed.open("forkert kodeord", sealed); } catch (Exception exc) { forkert = true; }
+        check("forkert kodeord afvises", forkert);
+        boolean tomt = false;
+        try { Sealed.open("", sealed); } catch (Exception exc) { tomt = true; }
+        check("tomt kodeord afvises", tomt);
+        check("uden kodeord pakkes intet", Sealed.seal("", secrets.toString()) == null
+                && Sealed.seal(null, secrets.toString()) == null);
+
         System.out.println(fejl == 0 ? "OK: alle proever bestaaet" : "FEJL: " + fejl + " proever fejlede");
         if (fejl > 0) {
             System.exit(1);
