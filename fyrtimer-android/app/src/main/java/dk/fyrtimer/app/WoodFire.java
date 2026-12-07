@@ -92,6 +92,13 @@ final class WoodFire {
     private static final int LONG_BURN_MINUTES = 18 * 60;
     /** Laengste optaending, der gemmes - telefonen har alligevel kun et doegn. */
     private static final int MAX_LEARN_MINUTES = 24 * 60;
+    /**
+     * 5.59: hvor langt inde i fyringen et roligt bud tidligst maa gemmes.
+     * Det foerste bud er et gennemsnit af de tidligere fyringer og er derfor
+     * næsten ens for en kort og en lang fyring (simulering 7/12: 233-251 min
+     * til alle otte kurver). Efter tre timer findes faldet, der kan skelne.
+     */
+    private static final int BUD_RO_MINUTES = 180;
 
     private WoodFire() {
     }
@@ -1269,6 +1276,28 @@ final class WoodFire {
                             + ";inde=" + Math.round(elapsed) + "min");
                 }
             }
+            // 5.59: det rolige bud. Det foerste bud gemmes stadig som det
+            // foerste gæt, men det er strukturelt et gennemsnit og kan ikke
+            // ramme baade en fyring paa 350 og en paa 1010 minutter. Naar
+            // fyringen har en form, skrives et nyt bud ved siden af, saa det
+            // kan maales for sig. Er tallet holdt af klampen, skrives der
+            // ikke - saa er det ikke kurvens eget tal.
+            if (burnStart > 0 && !provisional && !held
+                    && elapsed >= BUD_RO_MINUTES) {
+                int ro = (int) Math.round(minutes);
+                // Gemmes som den samlede laengde fra ankeret, ikke som tid
+                // tilbage: ellers kan det ikke holdes op mod fyringens
+                // varighed (simulering 7/12: 127 % fejl i stedet for 30 %).
+                int roTotal = ro + (int) Math.round(elapsed);
+                if (TimerStore.setWoodBudRo(context, burnStart, roTotal)) {
+                    Diag.log(context, "braende;bud;igen;start=" + burnStart
+                            + ";min=" + ro
+                            + ";total=" + (Double.isNaN(total)
+                                    ? "?" : String.valueOf(Math.round(total)))
+                            + ";inde=" + Math.round(elapsed) + "min"
+                            + ";forventet=" + roTotal);
+                }
+            }
             // Tallene bag buddet skrives med, så et skævt estimat kan forklares
             // bagefter i stedet for at gætte.
             out.put("burns", burns.size());
@@ -2255,6 +2284,8 @@ final class WoodFire {
                     + ";min=" + Math.round(burn.minutes)
                     + ";start=" + burn.at
                     + ";fyld=" + TimerStore.woodFillNear(context, burn.at)
+                    + ";ro=" + (Double.isNaN(burn.ro) ? "?"
+                            : String.valueOf(Math.round(burn.ro)))
                     + ";anker=" + Math.round((times.get(i) - start) / 60.0)
                     + ";fejl=" + (burn.predicted >= 20
                             ? String.valueOf(Math.round((burn.minutes - burn.predicted)
@@ -2304,9 +2335,15 @@ final class WoodFire {
             // betyder, at fyringen varede længere end buddet. Medianen alene
             // kunne ikke vise, at alle fem var undervurderinger.
             StringBuilder each = new StringBuilder();
+            // 5.59: fejlen paa det rolige bud samles ved siden af, saa dommen
+            // viser begge tal - det foerste (gennemsnittet) og det rolige.
+            List<Double> roErrors = new ArrayList<>();
             for (WoodModel.Burn one : judged) {
                 if (one.predicted >= 20 && one.minutes >= 20) {
                     errors.add(Math.abs(one.minutes - one.predicted) / one.predicted * 100.0);
+                    if (one.ro >= 20) {
+                        roErrors.add(Math.abs(one.minutes - one.ro) / one.ro * 100.0);
+                    }
                     if (each.length() > 0) {
                         each.append(';');
                     }
@@ -2323,11 +2360,25 @@ final class WoodFire {
                 double median = last % 2 == 0
                         ? errors.get(last / 2)
                         : (errors.get(last / 2) + errors.get(last / 2 + 1)) / 2.0;
+                // 5.59: det rolige bud maales for sig. Uden det kunne dommen
+                // ikke vise, at det foerste bud er et gennemsnit.
+                String roText = "";
+                if (!roErrors.isEmpty()) {
+                    java.util.Collections.sort(roErrors);
+                    int roLast = roErrors.size() - 1;
+                    double roMedian = roLast % 2 == 0
+                            ? roErrors.get(roLast / 2)
+                            : (roErrors.get(roLast / 2) + roErrors.get(roLast / 2 + 1)) / 2.0;
+                    roText = ";ro_antal=" + roErrors.size()
+                            + ";ro_median=" + Math.round(roMedian)
+                            + ";ro_vaerst=" + Math.round(roErrors.get(roLast));
+                }
                 Diag.log(context, "braende;dom;antal=" + errors.size()
                         + ";median=" + Math.round(median)
                         + ";vaerst=" + Math.round(errors.get(last))
                         + ";graense=15"
-                        + ";fejl=" + each);
+                        + ";fejl=" + each
+                        + roText);
             }
         }
         return added;
@@ -2400,6 +2451,8 @@ final class WoodFire {
             burn.predicted = shown;
             burn.shownBud = true;
         }
+        // 5.59: det rolige bud hoerer til samme fyring, saa begge kan maales.
+        burn.ro = TimerStore.woodBudRoNear(context, start);
         return burn;
     }
 

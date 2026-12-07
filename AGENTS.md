@@ -317,6 +317,28 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.59 (bygget 7/12)
+
+**Buddet skrives igen, naar fyringen har en form - og dommen viser begge fejl.**
+
+Simuleringen (`tools/sim/`) viste, at det **foerste** bud er strukturelt
+konstant: gennemsnitsmodellen gav 697 min og den lineære model 233-251 min
+til alle otte kurver, mens fyringerne bag dem varede 350-1010 min. Aarsagen er,
+at top, stigning og fald er næsten ens 30-40 min inde; det, der skelner en
+kort fra en lang fyring, kommer senere. Det rolige bud sent i fyringen ramte
+-1 ... +8 % paa seks af otte kurver.
+
+- Det foerste bud gemmes uændret (`braende;bud`).
+- Et **roligt** bud gemmes ved siden af (`braende;bud;igen`), naar fyringen er
+  mindst 180 min inde, estimatet er ok og ikke foreloebigt, og tallet ikke er
+  holdt af klampen. Det skrives **én gang pr. fyring**: skrives det igen hvert
+  tiende minut, ender det med at vaere sluttallet (simulering: 5 min efter en
+  fyring paa 1060), og saa kan det ikke maales.
+- Fyringen gemmes med baade `bud` og `ro`, og `braende;laert` skriver `;ro=`.
+- `braende;dom` beholder `median`/`vaerst` for det foerste bud og får
+  `;ro_antal=;ro_median=;ro_vaerst=` for det rolige.
+- Estimatberegningen, ankeret, klampen og slip-tiden er urørt.
+
 ## 5.58 (bygget 7/12)
 
 **Temperaturbeskeden kommer én gang pr. fyring - ikke én gang pr. dag.**

@@ -49,6 +49,12 @@ final class WoodModel {
         double start = Double.NaN;
         /** Slutningen blev fundet, fordi kurven fladede ud - ikke ved et fald. */
         boolean flat;
+        /**
+         * 5.59: det rolige bud, fyringen gav, da den havde en form (mindst
+         * 180 min inde). Det foerste bud er et gennemsnit og kan ikke skelne
+         * en kort fra en lang fyring; det rolige kan. NaN = findes ikke.
+         */
+        double ro = Double.NaN;
         /** Temperaturen ved 10, 20 ... 90 % af optændingen, 0-1 af faldet. */
         final double[] progress = new double[9];
     }
@@ -119,6 +125,9 @@ final class WoodModel {
                     if (fields.length >= 13) {
                         burn.flat = Integer.parseInt(fields[12]) != 0;
                     }
+                    if (fields.length >= 14) {
+                        burn.ro = Double.parseDouble(fields[13]);
+                    }
                 } else if (text.contains(":")) {
                     String[] old = text.split(":");
                     burn.minutes = Double.parseDouble(old[0]);
@@ -164,10 +173,10 @@ final class WoodModel {
             curve.append(String.format(Locale.US, "%.2f", burn.progress[i]));
         }
         return String.format(Locale.US,
-                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d",
+                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f",
                 burn.minutes, burn.peak, burn.rise, burn.outdoor, burn.wind,
                 burn.drift, burn.draws, burn.predicted, burn.at, burn.fill, curve,
-                burn.start, burn.flat ? 1 : 0);
+                burn.start, burn.flat ? 1 : 0, burn.ro);
     }
 
     /**

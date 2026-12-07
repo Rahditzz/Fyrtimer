@@ -963,6 +963,84 @@ final class TimerStore {
         return best;
     }
 
+    /**
+     * 5.59: det rolige bud - det bud, fyringen gav, da den havde en form
+     * (mindst 180 min inde). Det gemmes ved siden af det foerste, saa begge
+     * kan maales bagefter. Der skrives én gang pr. fyring - ellers ender
+     * tallet med at vaere sluttallet, og saa siger det ingenting.
+     */
+    static boolean setWoodBudRo(Context context, long start, long minutes) {
+        if (start <= 0 || minutes < 5) {
+            return false;
+        }
+        String raw = prefs(context).getString("wood_buds_ro", "");
+        long before = 0L;
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(";")) {
+                String item = part.trim();
+                if (!item.startsWith(start + ":")) {
+                    continue;
+                }
+                int colon = item.indexOf(':');
+                try {
+                    before = Long.parseLong(item.substring(colon + 1).trim());
+                } catch (NumberFormatException ignored) {
+                    before = 0L;
+                }
+            }
+        }
+        // Én skrivning pr. fyring. Blev tallet skrevet igen hvert tiende
+        // minut, endte det med at vaere sluttallet (simulering 7/12: ro=5 min
+        // efter en fyring paa 1060), og saa kan det ikke maales.
+        if (before > 0) {
+            return false;
+        }
+        StringBuilder text = new StringBuilder(start + ":" + minutes);
+        int kept = 1;
+        if (raw != null && !raw.isEmpty()) {
+            for (String part : raw.split(";")) {
+                String item = part.trim();
+                if (item.isEmpty() || item.startsWith(start + ":") || kept >= 12) {
+                    continue;
+                }
+                text.append(';').append(item);
+                kept++;
+            }
+        }
+        saveNow(prefs(context).edit().putString("wood_buds_ro", text.toString()));
+        return true;
+    }
+
+    /** Det rolige bud for den fyring, der begyndte nærmest dette tidspunkt - eller NaN. */
+    static double woodBudRoNear(Context context, long start) {
+        String raw = prefs(context).getString("wood_buds_ro", "");
+        if (raw == null || raw.isEmpty() || start <= 0) {
+            return Double.NaN;
+        }
+        long best = 0;
+        long bestDiff = Long.MAX_VALUE;
+        for (String part : raw.split(";")) {
+            String[] pair = part.trim().split(":");
+            if (pair.length != 2) {
+                continue;
+            }
+            try {
+                long at = Long.parseLong(pair[0]);
+                long diff = Math.abs(at - start);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = Long.parseLong(pair[1]);
+                }
+            } catch (NumberFormatException ignored) {
+                // Spring et oedelagt par over.
+            }
+        }
+        if (best <= 0 || bestDiff > 90 * 60L) {
+            return Double.NaN;
+        }
+        return best;
+    }
+
     /** Løbende korrektion af buddene: 0,05 betyder 5 % længere end modellen siger. */
     static double woodBias(Context context) {
         return prefs(context).getFloat("wood_bias", 0f);
@@ -1645,6 +1723,8 @@ final class TimerStore {
                 .remove("wood_weather")
                 .remove("wood_notified")
                 .remove("wood_burns")
+                // 5.59: det rolige bud hoerer til historikken.
+                .remove("wood_buds_ro")
                 .remove("wood_ignored")
                 .remove("wood_dhw")
                 .remove("wood_dhw_last")
