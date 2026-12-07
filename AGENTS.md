@@ -21,6 +21,16 @@ To udgaver af samme app:
   efter det, der blev overset. Read-only, og aldrig to agenter i samme fil.
   Finder de noget, rettes det, og gennemgangen køres igen, hvis rettelsen er
   væsentlig. Det gælder også små rettelser.
+- **Flere vinkler, så vælg det bedste.** En problemstilling undersøges
+  altid fra mindst to sider, før der vælges løsning: stil agenterne det
+  samme spørgsmål med hver sit udgangspunkt — fx én der vil rette årsagen
+  i koden, én der vil lægge et værn eller en måling ved siden af, og én
+  der læser loggen for at se, hvad der faktisk skete — og stil forslagene
+  op mod hinanden. Vælg det bedste forslag, eller en kombination af to, når
+  de dækker hver sin halvdel af problemet. Skriv kort i svaret, hvad der
+  blev valgt, og hvorfor de andre blev valgt fra — også når kun ét forslag
+  kunne bruges. Er agenter ikke til at starte, sig det åbent og lav de
+  samme vinkler selv.
 - **Loggen må ikke ryddes endnu.** `Ryd` under *Log* sletter både
   `fyrtimer-log.txt` og `fyrtimer-log.1.txt`, altså hele historikken. Sig
   først til, når 4.96 er set i en rigtig fyring: `fyr;diff_over=` og et
