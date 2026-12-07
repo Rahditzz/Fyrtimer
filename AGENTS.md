@@ -317,6 +317,25 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.54 (bygget 7/12)
+
+**Klampen må slippe, når kurven bliver ved at være højere.**
+
+6/12 blev det viste tal låst på 86 min fra ca. 04.18 og indtil fyret faldt
+under brænde-grænsen, mens kurven ville vise 135–255. Nedtællingen var ikke
+bare upålidelig — den var forkert i timer, fordi klampen (5.27) aldrig må lade
+tallet stige.
+
+- Tallet må nu stige, når kurvens tal i mindst 20 minutter i træk har ligget
+  mindst 30 min over det viste. Så skrives
+  `braende;slip;fra=…;til=…;grund=kurve;holdt=…min;start=…`, og det nye tal
+  overtager klampen.
+- Under 20 minutter eller under 30 min: uændret adfærd, `braende;holdt` som
+  før.
+- En påfyldning (5.33/5.51) rydder slip-tiden, så påfyldning stadig er den
+  hurtige vej op.
+- Rører ikke estimatet: bud, læring og anker er de samme. Kun det viste tal.
+
 ## 5.53 (bygget 7/12)
 
 **Forbruget måles to gange — af kurven og af knapperne.**

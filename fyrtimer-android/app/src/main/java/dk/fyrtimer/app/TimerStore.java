@@ -627,6 +627,26 @@ final class TimerStore {
                 .putInt("wood_min_value", Math.max(0, minutes)));
     }
 
+    /**
+     * 5.54: siden hvornaar kurven har ligget mere end slip-marginen over det
+     * viste tal i denne fyring. Klampen maa ikke staa fast, hvis det hoeje tal
+     * holder ved - saa skal nedtaellingen rettes op i stedet for at lyve i
+     * timer. Nul betyder, at der ikke taelles endnu.
+     */
+    static long woodSlipBurn(Context context) {
+        return prefs(context).getLong("wood_slip_burn", 0L);
+    }
+
+    static long woodSlipSince(Context context) {
+        return prefs(context).getLong("wood_slip_since", 0L);
+    }
+
+    static void setWoodSlip(Context context, long burn, long since) {
+        saveNow(prefs(context).edit()
+                .putLong("wood_slip_burn", burn)
+                .putLong("wood_slip_since", since));
+    }
+
     static boolean woodOn(Context context) {
         return prefs(context).getBoolean("wood_on", false);
     }

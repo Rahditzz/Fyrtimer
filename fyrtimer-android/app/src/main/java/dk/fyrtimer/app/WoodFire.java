@@ -70,6 +70,16 @@ final class WoodFire {
     /** Et bud er kun sikkert, hvis det har ligget stille i dette vindue. */
     private static final int STEADY_WINDOW_MINUTES = 30;
     private static final int STEADY_TOLERANCE_MINUTES = 15;
+    /**
+     * 5.54: hvor meget hoejere kurvens tal skal vaere, og hvor laenge det
+     * skal holde, foer den viste nedtaelling maa stige. Klampen holdt tallet
+     * fast gennem en hel fyring 6/12 (86 min vist, kurven ville 135-255 i
+     * timer), saa nedtaellingen blev ubrugelig. Margin og holdetid er valgt,
+     * saa et enkelt udsving ikke flytter tallet, men et vedvarende hoejere
+     * tal goer.
+     */
+    private static final int SLIP_MARGIN_MINUTES = 30;
+    private static final long SLIP_HOLD_SECONDS = 20 * 60L;
     /** Saa taet paa tom-graensen skal fyret vaere, foer der advares. */
     private static final double NOTIFY_MARGIN = 12;
     /** Over denne laengde er en fyring som regel fyldt op undervejs. */
@@ -1197,11 +1207,41 @@ final class WoodFire {
                         Diag.log(context, "braende;tal_op;fra=" + wasShown
                                 + ";til=" + shown + ";grund=paafyldt;alder="
                                         + Math.round((now - refillAt) / 60.0) + "min");
+                        // 5.54: paafyldningen er den hurtige vej op, saa
+                        // slip-tiden skal ikke laegge oveni.
+                        TimerStore.setWoodSlip(context, burnStart, 0L);
                     } else {
-                        Diag.log(context, "braende;holdt;min=" + wasShown + ";ville=" + shown
-                                + ";start=" + burnStart);
-                        shown = wasShown;
-                        minutes = wasShown;
+                        // 5.54: klampen blev laast af et kort dyk og blev saa
+                        // staaende, mens kurven i timer havde et hoejere tal
+                        // (6/12: 86 min vist, 135-255 onsket). Et tal, der bliver
+                        // ved at vaere hoejt, er ikke stoej - det skal slippe.
+                        boolean highEnough = shown >= wasShown + SLIP_MARGIN_MINUTES;
+                        long slipBurn = TimerStore.woodSlipBurn(context);
+                        long slipSince = slipBurn == burnStart
+                                ? TimerStore.woodSlipSince(context) : 0L;
+                        if (!highEnough) {
+                            slipSince = 0L;
+                        } else if (slipSince <= 0) {
+                            slipSince = now;
+                        }
+                        boolean slip = highEnough && slipSince > 0
+                                && now - slipSince >= SLIP_HOLD_SECONDS;
+                        if (slip) {
+                            // Slippet skrives med begge tal og hvor laenge det
+                            // hoeje tal har holdt, saa det kan ses, om det var
+                            // et vedvarende tal eller et dyk, der blev rettet.
+                            Diag.log(context, "braende;slip;fra=" + wasShown
+                                    + ";til=" + shown + ";grund=kurve;holdt="
+                                    + Math.round((now - slipSince) / 60.0)
+                                    + "min;start=" + burnStart);
+                            slipSince = 0L;
+                        } else {
+                            Diag.log(context, "braende;holdt;min=" + wasShown
+                                    + ";ville=" + shown + ";start=" + burnStart);
+                            shown = wasShown;
+                            minutes = wasShown;
+                        }
+                        TimerStore.setWoodSlip(context, burnStart, slipSince);
                     }
                 }
                 // Der skrives kun, naar tallet aendrer sig.
