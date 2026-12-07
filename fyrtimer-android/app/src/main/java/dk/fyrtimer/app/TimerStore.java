@@ -1497,6 +1497,22 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("wood_seeded", at));
     }
 
+    /** 5.56: starten på den sidste for lange optænding, der blev sprunget over. */
+    static long woodSkipLong(Context context) {
+        return prefs(context).getLong("wood_skip_long", 0L);
+    }
+
+    /** 5.56: hvornår den linje sidst blev skrevet. */
+    static long woodSkipLongAt(Context context) {
+        return prefs(context).getLong("wood_skip_long_at", 0L);
+    }
+
+    static void setWoodSkipLong(Context context, long start, long at) {
+        saveNow(prefs(context).edit()
+                .putLong("wood_skip_long", start)
+                .putLong("wood_skip_long_at", at));
+    }
+
     /**
      * Temperaturen hvor brændefyret regnes for tomt. Den sætter du selv i
      * appen; 60 grader er udgangspunktet.
@@ -1529,6 +1545,9 @@ final class TimerStore {
                 .remove("wood_dhw_last")
                 .remove("wood_bias")
                 .remove("wood_cooling")
+                // 5.56: den over-sprunget-linje hoerer til historikken.
+                .remove("wood_skip_long")
+                .remove("wood_skip_long_at")
                 // Uden dette ville historikken først blive hentet igen om seks timer.
                 .remove("wood_seeded")
                 .remove("wood_swing_pellet2")

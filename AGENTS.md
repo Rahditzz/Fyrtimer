@@ -317,6 +317,21 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.56 (bygget 7/12)
+
+**En over-sprunget fyring skrives én gang, ikke ved hvert graf-hent.**
+
+7/12 stod `optaending;springes;grund=lang;min=1484` fire gange (00.22, 06.26,
+09.31, 12.34) med samme tal: kandidaten er over `MAX_LEARN_MINUTES` (24 t) og
+blev afvist, hver gang grafen blev hentet. Nu skrives den én gang pr. kandidat,
+og med `;start=`, så det kan ses, hvilket spænd der springes over. Samme
+kandidat skrives højst hver tolvte time, så to kandidater ikke skiftes til at
+fylde loggen.
+
+- Grænsen røres ikke. Et spænd på over et døgn er som regel to fyringer, der
+  er løbet sammen, og så må det ikke læres som én.
+- Rører ikke estimatet, ankeret, klampen eller slip-tiden. Kun logningen.
+
 ## 5.55 (bygget 7/12)
 
 **Buddet skrives i loggen, når det gemmes - kun logning.**

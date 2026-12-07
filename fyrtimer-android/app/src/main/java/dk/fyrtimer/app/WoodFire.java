@@ -2156,7 +2156,23 @@ final class WoodFire {
             }
             if (minutes < 30 || minutes > MAX_LEARN_MINUTES) {
                 if (minutes > MAX_LEARN_MINUTES) {
-                    Diag.log(context, "optaending;springes;grund=lang;min=" + minutes);
+                    // 5.56: samme for lange kandidat blev skrevet, hver gang
+                    // grafen blev hentet - 7/12 fire gange i doegnet med samme
+                    // min=1484. Nu skrives den én gang pr. kandidat, og med
+                    // sin start, saa det kan ses, hvilket spaend der springes
+                    // over. Graensen roeres ikke: et spaend paa over et doegn
+                    // er som regel to fyringer, der er loebet sammen.
+                    // Ligger der to for lange kandidater i grafen, skiftede
+                    // noeglen mellem dem og skrev hver gang. Derfor ogsaa en
+                    // tid: samme kandidat maa hoejst skrives hver tolvte time.
+                    long nowSec = System.currentTimeMillis() / 1000L;
+                    long skipAt = TimerStore.woodSkipLongAt(context);
+                    if (TimerStore.woodSkipLong(context) != start
+                            || nowSec - skipAt >= 12 * 3600L) {
+                        TimerStore.setWoodSkipLong(context, start, nowSec);
+                        Diag.log(context, "optaending;springes;grund=lang;min="
+                                + minutes + ";start=" + start);
+                    }
                 }
                 continue;
             }
