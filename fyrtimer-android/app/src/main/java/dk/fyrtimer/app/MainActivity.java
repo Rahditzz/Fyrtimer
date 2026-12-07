@@ -1631,6 +1631,15 @@ public class MainActivity extends Activity {
         }
         int burns = countBurns(prefs);
         String local = pendingAllBackup.optString("local", "");
+        // 5.65: hvilken fil der blev lagt ind. Det kan ikke ses bagefter, fordi
+        // loggen erstattes af filens egen log, og filens "created" er det
+        // eneste, der binder gendannelsen til den backup, den kom fra.
+        // Et tidsstempel fra en fremmed fil maa ikke kunne dele linjen: Diag
+        // undslipper ikke ';', saa vaerdien renses og afkortes her.
+        String created = pendingAllBackup.optString("created", "").replace(';', ' ').trim();
+        if (created.length() > 40) {
+            created = created.substring(0, 40);
+        }
         pendingAllBackup = null;
         if (secrets != null) {
             // Kodeordet passede. Oplysningerne lægges ind og krypteres med den
@@ -1656,7 +1665,8 @@ public class MainActivity extends Activity {
         WoodFire.reschedule(this);
         Diag.log(this, "flytning;gendan_fuldfort;version=" + BuildConfig.APP_VERSION
                 + ";vaerdier=" + count + ";fyringer=" + burns
-                + ";hemmeligheder=" + (secrets != null ? "ja" : "nej"));
+                + ";hemmeligheder=" + (secrets != null ? "ja" : "nej")
+                + ";fil_tid=" + created);
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("prefs", count);

@@ -317,6 +317,21 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.65
+
+- **`gendan_fuldfort` husker, hvilken fil der blev lagt ind.** Efter en
+  gennemført gendannelse er loggen filens egen log, så
+  `flytning;backup_skrevet` og `flytning;gendan_startet` er væk; tilbage stod
+  kun antallet, login-linjen og `gendan_fuldfort`. Den linje har nu også
+  `fil_tid=` med filens `created`, altså det tidspunkt backuppen blev gemt, så
+  en flytning kan spores til den fil, den kom fra. Mangler feltet i en gammel
+  fil, står der `fil_tid=`.
+- Feltet hedder `fil_tid=` og ikke `fil=`, fordi `fil=` i forvejen betyder
+  filnavn og filnummer i `log;roteret` og `log;start`.
+- `created` kommer fra filen og er det eneste felt på linjen, der ikke er
+  skrevet af appen selv. `Diag` undslipper ikke `;`, så værdien renses for `;`,
+  trimmes og afkortes til 40 tegn, før den skrives.
+
 ## 5.64
 
 - **«0 fyringer» i backuppen var en tællefejl, ikke manglende data.**
@@ -346,7 +361,8 @@ anker og taeller ikke med i samme stikproeve.
   `hemmeligheder=ja/nej`; `hemmeligheder=` betyder «findes i filen» på
   startlinjen og «blev lagt ind» på fuldført-linjen. Startlinjen har
   `fra_version=` — filens version, altså den gamle telefon — mens
-  fuldført-linjen har `version=`, den kørende app. Kunne et login eller en
+  fuldført-linjen har `version=`, den kørende app (5.65 giver den også
+  `fil_tid=`, se ovenfor). Kunne et login eller en
   GitHub-nøgle ikke gemmes, får det sin egen linje (`login_skal_tastes_igen`,
   `token_kunne_ikke_gemmes`).
 - `gendan_startet` skrives kun, når filen er godkendt; en afvist fil giver ingen
