@@ -317,6 +317,28 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.62
+
+- **Login-oplysningerne kommer nu med i backuppen — pakket med et kodeord.**
+  Telefonens Keystore-nøgle (alias `fyrtimer-secret`) kan ikke flyttes, så
+  `password` og `github_token` kan ikke følge med i den form. `Sealed` udleder
+  i stedet en nøgle fra et kodeord, brugeren selv vælger: PBKDF2-HMAC-SHA1 med
+  200 000 iterationer og 16 byte tilfældigt salt, og AES-256-GCM med 12 byte
+  IV. Formatet er `pbe1:` + base64(salt | iv | chiffertekst), så alt ligger i
+  én streng. GCM afviser selv et forkert kodeord eller en ændret fil.
+- Kodeordet står i feltet «Kodeord til backup-filen» under Flyt til ny
+  telefon. Er det tomt, kommer login-oplysningerne ikke med — resten af
+  backuppen virker som før. Kodeordet gemmes ikke og forlader ikke telefonen.
+- Ved gendannelse åbnes pakken **før** noget ryddes, så et forkert kodeord
+  ikke efterlader telefonen tom. Passer kodeordet, skrives brugernavn,
+  adgangskode og GitHub-nøgle ind og krypteres straks med den **nye** telefons
+  nøgle via `TimerStore.setCredentials`/`setGitHubToken`.
+- Er der ingen pakke i filen, gælder den gamle regel: `user` ryddes, hvis
+  adgangskoden ikke kan dekrypteres, så login-kortet vises.
+- Simulatoren har fået `Sealed` i `CORE` og en `android.util.Base64`-stub, og
+  `BackupTest` prøver rundtur, forkert kodeord, tomt kodeord og at der ikke
+  pakkes noget uden kodeord.
+
 ## 5.61
 
 - **Fuld backup og gendannelse i appen.** Fyrindstillinger-knapperne i

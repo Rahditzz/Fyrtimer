@@ -311,10 +311,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void backupAll(int id, String local) {
+        public void backupAll(int id, String local, String passphrase) {
             // WebView'ets egne lister (kalibrering, blæserlog) ligger i
             // localStorage og ikke i indstillingerne, så de kommer med her.
             pendingLocalJson = local;
+            pendingPassphrase = passphrase;
             // Filvælgeren skal aabnes fra UI-traaden.
             runOnUiThread(() -> startBackupAll(id));
         }
@@ -325,8 +326,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void applyBackupAll(int id) {
-            backgroundOn(settingsWorker, id, MainActivity.this::applyAllBackup);
+        public void applyBackupAll(int id, String passphrase) {
+            backgroundOn(settingsWorker, id, () -> applyAllBackup(passphrase));
         }
 
         @JavascriptInterface
@@ -1247,6 +1248,8 @@ public class MainActivity extends Activity {
     private JSONObject pendingAllBackup;
     /** WebView'ets egne lister, som skal med i og tilbage fra filen. */
     private String pendingLocalJson;
+    /** Kodeordet der pakker login-oplysningerne ind i filen. */
+    private String pendingPassphrase;
 
     /** Aabner telefonens filvaelger, saa backup-filen kan laegges hvor man vil. */
     private void startBackup(int id) {
@@ -1302,6 +1305,8 @@ public class MainActivity extends Activity {
             startActivityForResult(intent, REQ_BACKUP_ALL);
         } catch (Exception exc) {
             backupAllRequestId = -1;
+            pendingPassphrase = null;
+            pendingLocalJson = null;
             emit(id, failure("Telefonen har ingen filvælger"));
         }
     }
@@ -1386,6 +1391,9 @@ public class MainActivity extends Activity {
                 return;
             }
             if (uri == null) {
+                // Afbrudt: kodeordet skal ikke blive liggende i hukommelsen.
+                pendingPassphrase = null;
+                pendingLocalJson = null;
                 emit(id, failure("Backup blev ikke gemt"));
             } else {
                 backgroundOn(settingsWorker, id, () -> saveAllBackup(uri));
@@ -1402,6 +1410,31 @@ public class MainActivity extends Activity {
                 backgroundOn(settingsWorker, id, () -> readAllBackup(uri));
             }
         }
+    }
+
+    /**
+     * 5.62: pakker brugernavn, adgangskode og GitHub-nøgle ind med kodeordet.
+     * Returnerer null, hvis der ikke er noget at pakke, eller kodeordet mangler.
+     */
+    private String sealSecrets(String passphrase) {
+        String user = TimerStore.user(this);
+        String password = TimerStore.password(this);
+        String token = TimerStore.githubToken(this);
+        if (user.isEmpty() && password.isEmpty() && token.isEmpty()) {
+            return null;
+        }
+        if (passphrase == null || passphrase.trim().isEmpty()) {
+            return null;
+        }
+        JSONObject secrets = new JSONObject();
+        try {
+            secrets.put("user", user);
+            secrets.put("password", password);
+            secrets.put("token", token);
+        } catch (JSONException ignored) {
+            return null;
+        }
+        return Sealed.seal(passphrase, secrets.toString());
     }
 
     /** Skriver hele appens tilstand: læring, indstillinger, historik og log. */
@@ -1427,6 +1460,13 @@ public class MainActivity extends Activity {
         backup.put("samples", samples);
         backup.put("log", log);
         backup.put("local", pendingLocalJson == null ? "" : pendingLocalJson);
+        // 5.62: login-oplysningerne kan ikke flyttes med telefonens nøgle, så
+        // de pakkes med et kodeord, brugeren selv vælger. Uden kodeord kommer
+        // de ikke med - resten af backuppen virker som før.
+        String sealed = sealSecrets(pendingPassphrase);
+        if (sealed != null) {
+            backup.put("secrets", sealed);
+        }
         OutputStream stream = getContentResolver().openOutputStream(uri);
         if (stream == null) {
             return failure("Kunne ikke skrive filen");
@@ -1437,12 +1477,21 @@ public class MainActivity extends Activity {
             stream.close();
         }
         pendingLocalJson = null;
+        pendingPassphrase = null;
         TimerStore.addEvent(this, "Fuld backup gemt: " + burns + " fyringer");
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("prefs", prefs.length());
         out.put("burns", burns);
+        out.put("secrets", sealed != null);
+        out.put("secrets_uden_kodeord", sealed == null && hasSecrets());
         return out;
+    }
+
+    /** Om der overhovedet er login-oplysninger at pakke. */
+    private boolean hasSecrets() {
+        return !TimerStore.user(this).isEmpty() || !TimerStore.password(this).isEmpty()
+                || !TimerStore.githubToken(this).isEmpty();
     }
 
     /** Antal fyringer i en eksporteret `wood_burns`, til visning og kontrol. */
@@ -1528,6 +1577,7 @@ public class MainActivity extends Activity {
         out.put("burns", countBurns(prefs));
         out.put("samples", backup.optString("samples", "").length());
         out.put("log", backup.optString("log", "").length());
+        out.put("secrets", !backup.optString("secrets", "").isEmpty());
         return out;
     }
 
@@ -1537,9 +1587,23 @@ public class MainActivity extends Activity {
      * derefter historikken og loggen; og til sidst sættes alarmerne igen, for
      * de ligger ikke i indstillingerne og følger derfor ikke med filen.
      */
-    private JSONObject applyAllBackup() throws Exception {
+    private JSONObject applyAllBackup(String passphrase) throws Exception {
         if (pendingAllBackup == null) {
             return failure("Der er ikke læst en backup ind endnu");
+        }
+        // Pakken aabnes FØR noget som helst ryddes: et forkert kodeord må ikke
+        // efterlade telefonen tom.
+        String sealed = pendingAllBackup.optString("secrets", "");
+        JSONObject secrets = null;
+        if (!sealed.isEmpty()) {
+            if (passphrase == null || passphrase.trim().isEmpty()) {
+                return failure("Filen indeholder login-oplysninger. Skriv kodeordet først.");
+            }
+            try {
+                secrets = new JSONObject(Sealed.open(passphrase, sealed));
+            } catch (Exception exc) {
+                return failure("Forkert kodeord til backup-filen");
+            }
         }
         JSONObject prefs = pendingAllBackup.optJSONObject("prefs");
         int count = TimerStore.importPrefs(this, prefs);
@@ -1554,10 +1618,21 @@ public class MainActivity extends Activity {
         int burns = countBurns(prefs);
         String local = pendingAllBackup.optString("local", "");
         pendingAllBackup = null;
-        // Adgangskoden er krypteret med den gamle telefons nøgle og kan ikke
-        // læses her. Uden dette ville appen tro, den var sat op, og Stoker ville
-        // afvise et login med tom adgangskode - en besked, der ikke forklarer
-        // noget. Nu vises login-kortet i stedet.
+        if (secrets != null) {
+            // Kodeordet passede. Oplysningerne lægges ind og krypteres med den
+            // NYE telefons nøgle med det samme, så de virker fra nu af.
+            TimerStore.setCredentials(this, secrets.optString("user", ""),
+                    secrets.optString("password", ""));
+            String token = secrets.optString("token", "");
+            if (!token.isEmpty() && !TimerStore.setGitHubToken(this, token)) {
+                Diag.log(this, "flytning;token_kunne_ikke_gemmes");
+            }
+            Diag.log(this, "flytning;login_gendannet");
+        }
+        // Gælder begge veje, også når pakken var med: står brugernavnet der
+        // uden en adgangskode, der kan læses, ser appen opsat ud, mens Stoker
+        // afviser login med tom adgangskode - en besked, der ikke forklarer
+        // noget. Så ryddes login, og kortet vises i stedet.
         if (!TimerStore.user(this).isEmpty() && TimerStore.password(this).isEmpty()) {
             TimerStore.clearCredentials(this);
             Diag.log(this, "flytning;login_skal_tastes_igen");

@@ -526,9 +526,13 @@ ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. Der
       <div class="hidden" id="restoreBox"></div>
 
       <div class="set-group">Flyt til ny telefon</div>
-      <div class="hint" style="margin-top:0">Gem hele appen — lærte fyringer, indstillinger og historik — i en fil, og læg den ind på den nye telefon. Adgangskode og GitHub-nøgle er ikke med — de skal tastes igen. Filen indeholder dit brugernavn og fyrets placering, så del den ikke.</div>
+      <div class="hint" style="margin-top:0">Gem hele appen — lærte fyringer, indstillinger og historik — i en fil, og læg den ind på den nye telefon. Adgangskode og GitHub-nøgle kommer med, hvis du skriver et kodeord; ellers skal de tastes igen. Filen indeholder dit brugernavn og fyrets placering, så del den ikke.</div>
       <button class="btn ghost small" id="backupAllBtn" style="margin-top:12px">Gem fuld backup</button>
       <button class="btn ghost small" id="restoreAllBtn" style="margin-top:12px">Indlæs fuld backup</button>
+      <label for="backupPass">Kodeord til backup-filen</label>
+      <input type="password" id="backupPass" autocomplete="off" spellcheck="false"
+             placeholder="Vælg et kodeord — skriv det også ved indlæsning" />
+      <div class="hint">Kodeordet gemmes ikke og forlader ikke telefonen. Uden det kan login-oplysningerne ikke komme med i filen eller gendannes.</div>
       <div class="hint" id="backupAllStatus"></div>
       <div class="hidden" id="restoreAllBox"></div>
     </details>
@@ -2208,9 +2212,11 @@ function restoreLocalState(text) {
 $("backupAllBtn").addEventListener("click", async () => {
   $("backupAllStatus").textContent = "Åbner filvælgeren…";
   $("restoreAllBox").classList.add("hidden");
-  const result = await call("backupAll", localState());
+  const result = await call("backupAll", localState(), $("backupPass").value);
   $("backupAllStatus").textContent = result && result.ok
     ? "Hele appen gemt: " + result.prefs + " værdier, " + result.burns + " fyringer."
+      + (result.secrets ? " Login-oplysninger er med, pakket med kodeordet."
+        : (result.secrets_uden_kodeord ? " Login-oplysningerne er ikke med — skriv et kodeord og gem igen." : ""))
     : ((result && result.error) || "Backup blev ikke gemt.");
 });
 
@@ -2229,6 +2235,7 @@ $("restoreAllBtn").addEventListener("click", async () => {
     + (result.samples ? ", " + result.samples + " tegn historik" : "")
     + (result.log ? ", " + result.log + " tegn log" : "")
     + " (version " + chartEscape(result.version || "?") + ").</div>"
+    + (result.secrets ? '<div class="hint">Login-oplysninger er med i filen — skriv kodeordet ovenfor.</div>' : "")
     + '<div class="hint">Alt på telefonen bliver erstattet af filens indhold.</div>'
     + '<button class="btn primary" id="applyAllBtn" style="margin-top:12px">Læg backupen ind</button>';
   box.classList.remove("hidden");
@@ -2242,7 +2249,7 @@ async function applyAllBackup() {
   const button = $("applyAllBtn");
   button.disabled = true;
   button.textContent = "Lægger ind…";
-  const result = await call("applyBackupAll");
+  const result = await call("applyBackupAll", $("backupPass").value);
   button.disabled = false;
   button.textContent = "Læg backupen ind";
   if (!result || !result.ok) {
