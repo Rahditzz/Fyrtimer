@@ -1,9 +1,3 @@
-2026-12-06 16:10:58;braende;historik;foer=352;efter=350
-2026-12-06 16:11:00;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
-2026-12-06 16:11:00;baggrund;temp=47;kw=10;hopper=5.0;braende={"threshold":60,"now":47.3,"trend":0.2,"margin":-12.7,"stigning25":2.1,"amp":0.4,"samples":35,"kw":9.9,"state":"state_5","pct":61,"hopper":5,"hopper24":2.7,"swing":1.142,"ok":false,"reason":"pellet","burn_start":1796506280,"total":1127,"fill_at":1796508587,"updated":1796569858}
-2026-12-06 16:11:00;indstilling;known_diff_over_at=1796565288→1796569008
-2026-12-06 16:11:00;indstilling;wood_swing_pellet2=0.637→0.623
-2026-12-06 16:11:00;indstilling;wood_weather={"at":1796567900061,"out":5.6,"wind":1.29,"station":"06065"}→(fjernet)
 2026-12-06 16:19:31;braende;historik;foer=350;efter=348
 2026-12-06 16:19:31;status;temp=47.9;oensket=50.0;kw=10.0;pct=62.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=5.0;hopper24=3.2;diff=5;over=10;maalinger=348;aaldste=1435min;braende={"threshold":60,"now":47.9,"trend":0.9,"margin":-12.1,"stigning25":2.1,"amp":0.4,"samples":35,"kw":10,"state":"state_5","pct":62,"hopper":5,"hopper24":3.2,"swing":1.139,"ok":false,"reason":"pellet","burn_start":1796506280,"total":1127,"fill_at":1796508587,"updated":1796570371}
 2026-12-06 16:19:33;tryk Fyld Fyldt
@@ -1229,4 +1223,19 @@
 2026-12-07 16:10:28;braende;naeste;min=10;sikring=30;exact=ja
 2026-12-07 16:10:29;start;version=5.56;android=37
 2026-12-07 16:10:29;app;version=5.56;kode=196;burns=13;fyld=13
-2026-12-07 16:10:30;log;vist=24t;linjer=1231;udeladt=6408
+2026-12-07 16:10:30;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-07 16:10:30;status;temp=50.2;oensket=50.0;kw=11.1;pct=69.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-12.0;hopper24=15.8;diff=5;over=10;maalinger=369;aaldste=1438min;braende={"threshold":60,"now":50.2,"trend":0.2,"margin":-9.8,"stigning25":0.5,"amp":0.3,"samples":32,"kw":11.1,"state":"state_5","pct":69,"hopper":-12,"hopper24":15.8,"swing":1.156,"ok":false,"reason":"pellet","burn_start":1796570627,"total":1063,"fill_at":1796576495,"updated":1796656224}
+2026-12-07 16:10:32;graf;offset=60min;brugt=ja;raa=3574s
+2026-12-07 16:10:33;log;github;sendt;linjer=1232;kB=256;sti=logs/fyrtimer-log.txt
+2026-12-07 16:10:33;app;sendt;version=5.56;linjer=1232
+2026-12-07 16:11:47;tryk Fyld Fyldt
+2026-12-07 16:11:47;status;temp=49.8;oensket=50.0;kw=11.3;pct=70.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-12.0;hopper24=15.8;diff=5;over=10;maalinger=370;aaldste=1439min;braende={"threshold":60,"now":49.8,"trend":0.2,"margin":-10.2,"stigning25":0.3,"amp":0.3,"samples":33,"kw":11.3,"state":"state_5","pct":70,"hopper":-12,"hopper24":15.8,"swing":1.154,"ok":false,"reason":"pellet","burn_start":1796570627,"total":1063,"fill_at":1796576495,"updated":1796656307}
+2026-12-07 16:11:48;braende;fyld=fyldt;burn_start=1796570627;kl=1796656308;levende=0
+2026-12-07 16:11:48;tryk Fyld Fyldt
+2026-12-07 16:11:48;braende;fyld=fjernet;burn_start=1796570627;kl=1796656308;levende=0
+2026-12-07 16:11:49;tryk Fyld Fyldt
+2026-12-07 16:11:49;braende;fyld=fyldt;burn_start=1796570627;kl=1796656309;levende=0
+2026-12-07 16:12:40;braende;historik;foer=370;efter=369
+2026-12-07 16:12:40;status;temp=49.6;oensket=50.0;kw=11.3;pct=70.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-12.0;hopper24=15.8;diff=5;over=10;maalinger=369;aaldste=1436min;braende={"threshold":60,"now":49.6,"trend":0.2,"margin":-10.4,"stigning25":0.3,"amp":0.3,"samples":32,"kw":11.3,"state":"state_5","pct":70,"hopper":-12,"hopper24":15.8,"swing":1.152,"ok":false,"reason":"pellet","burn_start":1796570627,"total":1063,"fill_at":1796576495,"updated":1796656360}
+2026-12-07 16:12:42;tryk Send log til GitHub
+2026-12-07 16:12:42;log;vist=24t;linjer=1240;udeladt=6414
