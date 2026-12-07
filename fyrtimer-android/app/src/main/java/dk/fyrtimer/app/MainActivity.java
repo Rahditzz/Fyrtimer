@@ -1479,6 +1479,11 @@ public class MainActivity extends Activity {
         pendingLocalJson = null;
         pendingPassphrase = null;
         TimerStore.addEvent(this, "Fuld backup gemt: " + burns + " fyringer");
+        // 5.63: flytningen skal kunne foelges i loggen bagefter, ogsaa naar
+        // filen ligger paa Google Drive og telefonen er skiftet ud.
+        Diag.log(this, "flytning;backup_skrevet;vaerdier=" + prefs.length()
+                + ";fyringer=" + burns
+                + ";hemmeligheder=" + (sealed != null ? "ja" : "nej"));
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("prefs", prefs.length());
@@ -1568,13 +1573,20 @@ public class MainActivity extends Activity {
         if (!kendt) {
             return failure("Backup-filen ser ikke ud som en Fyrtimer-backup");
         }
+        // 5.63: herfra og til "gendan_fuldfort" kan flytningen foelges. Linjen
+        // skrives kun, naar filen er godkendt - en afvist fil er ingen start.
+        int burns = countBurns(prefs);
         pendingAllBackup = backup;
+        Diag.log(this, "flytning;gendan_startet;fra_version=" + backup.optString("version", "")
+                + ";vaerdier=" + prefs.length() + ";fyringer=" + burns
+                + ";hemmeligheder="
+                + (backup.optString("secrets", "").isEmpty() ? "nej" : "ja"));
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("created", backup.optString("created", ""));
         out.put("version", backup.optString("version", ""));
         out.put("prefs", prefs.length());
-        out.put("burns", countBurns(prefs));
+        out.put("burns", burns);
         out.put("samples", backup.optString("samples", "").length());
         out.put("log", backup.optString("log", "").length());
         out.put("secrets", !backup.optString("secrets", "").isEmpty());
@@ -1640,8 +1652,9 @@ public class MainActivity extends Activity {
         TempAlarm.reschedule(this);
         WatchReceiver.reschedule(this);
         WoodFire.reschedule(this);
-        Diag.log(this, "flytning;lagt_ind;version=" + BuildConfig.APP_VERSION
-                + ";vaerdier=" + count + ";fyringer=" + burns);
+        Diag.log(this, "flytning;gendan_fuldfort;version=" + BuildConfig.APP_VERSION
+                + ";vaerdier=" + count + ";fyringer=" + burns
+                + ";hemmeligheder=" + (secrets != null ? "ja" : "nej"));
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("prefs", count);

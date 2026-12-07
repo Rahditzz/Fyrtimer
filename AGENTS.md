@@ -317,6 +317,30 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.63
+
+- **Flytningen kan følges i loggen.** Der var kun ét spor før
+  (`flytning;login_gendannet`), så en gemt backup efterlod ingen linje, og en
+  gendannelse kunne ikke ses, før den var gennemført. Nu skrives tre linjer:
+  `flytning;backup_skrevet`, når filen er skrevet, `flytning;gendan_startet`, når
+  en fil er læst og godkendt (intet er skrevet endnu), og
+  `flytning;gendan_fuldfort`, når alt er lagt ind og alarmerne sat igen. Alle tre
+  har `vaerdier=`, `fyringer=` og `hemmeligheder=ja/nej`. Startlinjen har
+  `fra_version=` — filens version, altså den gamle telefon — mens
+  fuldført-linjen har `version=`, den kørende app.
+- `gendan_startet` skrives kun, når filen er godkendt; en afvist fil giver ingen
+  linje. Står den alene, betyder det, at brugeren trykkede «Annuller» i
+  bekræftelsen, eller at skrivningen faldt fra hinanden. Afbrud får ingen egen
+  linje.
+- Ved en gennemført gendannelse erstattes loggen af filens log, så
+  `gendan_startet` forsvinder igen (undtagen når filens logfelt er tomt).
+  `gendan_fuldfort` skrives bagefter og bliver liggende. Omvendt står
+  `backup_skrevet` kun i den **gamle** telefons log: linjen skrives efter, at
+  logfeltet er læst ind i filen, så den nye telefon ser den ikke bagefter.
+- `flytning;lagt_ind` hedder nu `flytning;gendan_fuldfort`. Det er samme sted i
+  koden (efter `TempAlarm`/`WatchReceiver`/`WoodFire.reschedule`), og der er
+  intet skrevet, der læser det gamle navn.
+
 ## 5.62
 
 - **Login-oplysningerne kommer nu med i backuppen — pakket med et kodeord.**
@@ -353,8 +377,9 @@ anker og taeller ikke med i samme stikproeve.
   fordi Drive kan omskrive typen; indholdet afgøres ved at læse det som JSON.
 - Hver værdi gemmes med sin type (`s`, `i`, `l`, `f`, `b`, `ss`), fordi
   SharedPreferences læser med den type, den blev skrevet med. `user`,
-  `password` og `github_token` er udeladt: de er krypteret med telefonens egen
-  nøgle og kan ikke læses på en ny telefon — de skal tastes igen.
+  `password` og `github_token` er udeladt i 5.61: de er krypteret med telefonens
+  egen nøgle og kan ikke læses på en ny telefon — de skal tastes igen. (Fra 5.62
+  kommer de med som en pakke, se ovenfor.)
 - Gendannelsen rydder alt undtagen hemmelighederne, skriver med `commit()`,
   lægger historik og log ind, og sætter `TempAlarm`, `WatchReceiver` og
   `WoodFire` igen, fordi alarmer ikke ligger i indstillingerne. Loggen skrives
