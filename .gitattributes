@@ -1,0 +1,3 @@
+# Shell-skripter skal blive LF, ogsaa naar de hentes paa Windows.
+# Ellers kan bash lede efter et program, der hedder "hej\r".
+*.sh text eol=lf
