@@ -1178,6 +1178,12 @@ final class WoodFire {
             // 5.29: bliver tallet holdt nede, er det ikke et roligt bud - den
             // underliggende kurve vil op. Det maa ikke goere konfidensen falsk.
             boolean held = false;
+            // 5.60: kurvens eget tal, foer klampen nedenfor. Klampen skriver
+            // minutes tilbage til det viste tal, saa bagefter er "kurvens tal"
+            // og "det viste tal" det samme - og et roligt bud kunne ikke maales
+            // paa noget selvstaendigt. 7/12 stod kurven paa 644-653 minutter,
+            // mens displayet blev holdt paa 634.
+            double rawMin = minutes;
             // 5.27/5.28: tallet maa ikke stige. Braendet maa gerne braende laengere
             // end buddet, men nedtaellingen skal kun gaa ned, saa den kan bruges som et
             // live svar paa, hvor taet det er paa at slippe op. Klampen ligger her, hvor
@@ -1282,9 +1288,14 @@ final class WoodFire {
             // fyringen har en form, skrives et nyt bud ved siden af, saa det
             // kan maales for sig. Er tallet holdt af klampen, skrives der
             // ikke - saa er det ikke kurvens eget tal.
-            if (burnStart > 0 && !provisional && !held
+            // 5.60: klampen er ikke undtagelsen, den er normalen i en fyrings
+            // anden halvdel. 5.59 sprang derfor buddet over i praksis: 7/12 holdt
+            // klampen hvert minut fra 17:41, saa der blev aldrig skrevet et
+            // roligt bud. Nu bruges kurvens eget tal foer klampen, og det skrives
+            // med, om klampen holdt i det sekund buddet blev sat.
+            if (burnStart > 0 && !provisional && rawMin > 0
                     && elapsed >= BUD_RO_MINUTES) {
-                int ro = (int) Math.round(minutes);
+                int ro = (int) Math.round(rawMin);
                 // Gemmes som den samlede laengde fra ankeret, ikke som tid
                 // tilbage: ellers kan det ikke holdes op mod fyringens
                 // varighed (simulering 7/12: 127 % fejl i stedet for 30 %).
@@ -1295,6 +1306,7 @@ final class WoodFire {
                             + ";total=" + (Double.isNaN(total)
                                     ? "?" : String.valueOf(Math.round(total)))
                             + ";inde=" + Math.round(elapsed) + "min"
+                            + ";holdt=" + (held ? "ja" : "nej")
                             + ";forventet=" + roTotal);
                 }
             }

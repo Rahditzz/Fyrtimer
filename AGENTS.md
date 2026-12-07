@@ -317,6 +317,23 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.60
+
+- **Det rolige bud blev aldrig skrevet i drift.** 5.59 satte det kun, naar
+  klampen ikke holdt tallet (`!held`) og brugte `minutes`, som klampen har
+  skrevet tilbage til det viste tal. Men klampen holder hvert minut i en
+  fyrings anden halvdel, saa betingelsen var næsten altid falsk, og tallet
+  ville i givet fald have været det klampede. 7/12 kl. 17:41-18:26 stod
+  kurven paa 644-653 minutter, mens displayet blev holdt paa 634: intet
+  `braende;bud;igen` blev skrevet.
+- Nu gemmes kurvens eget tal i `rawMin`, før klampen rører `minutes`, og det er
+  `raw`, der bliver det rolige bud. `;holdt=ja/nej` på linjen viser, om
+  klampen holdt i det sekund buddet blev sat, saa et skævt bud kan forklares
+  bagefter i stedet for at gættes.
+- Simuleringen fandt det ikke, fordi klampen aldrig holdt i de otte kurver.
+  Det er en blind plet i værktøjet: en kurve, hvor estimatet ligger stille
+  oven over nedtællingen, mangler.
+
 ## 5.59 (bygget 7/12)
 
 **Buddet skrives igen, naar fyringen har en form - og dommen viser begge fejl.**
