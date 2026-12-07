@@ -317,6 +317,33 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.61
+
+- **Fuld backup og gendannelse i appen.** Fyrindstillinger-knapperne i
+  5.2x gemte kun de værdier, der stod på fyret, og krævede login. Nu findes
+  «Gem fuld backup» og «Indlæs fuld backup» under Fyrindstillinger → Flyt til
+  ny telefon: hele appens tilstand i én JSON-fil (`format` 2) med læring,
+  indstillinger, historik og log.
+- Transporten er telefonens filvælger (Storage Access Framework), som kan
+  pege på Google Drive — så overlever filen, at den gamle telefon forsvinder.
+  Der kræves ingen tilladelse og ingen adb. Ved indlæsning ledes der bredt
+  (`*/*` + `application/json`, `text/plain`, `application/octet-stream`),
+  fordi Drive kan omskrive typen; indholdet afgøres ved at læse det som JSON.
+- Hver værdi gemmes med sin type (`s`, `i`, `l`, `f`, `b`, `ss`), fordi
+  SharedPreferences læser med den type, den blev skrevet med. `user`,
+  `password` og `github_token` er udeladt: de er krypteret med telefonens egen
+  nøgle og kan ikke læses på en ny telefon — de skal tastes igen.
+- Gendannelsen rydder alt undtagen hemmelighederne, skriver med `commit()`,
+  lægger historik og log ind, og sætter `TempAlarm`, `WatchReceiver` og
+  `WoodFire` igen, fordi alarmer ikke ligger i indstillingerne. Loggen skrives
+  via `Diag.replace` til en midlertidig fil og flyttes på plads.
+- Filen er afvist, hvis `app` ikke er «Fyrtimer», eller `format` ikke er 2 —
+  så en backup af fyrindstillingerne (`format` 1) ikke bliver lagt ind som
+  var den hele appen. Hver værdi skal have en gyldig type, og mindst én kendt
+  nøgle (`wood_burns` eller `temp_threshold`) skal findes — ellers ryddede en
+  tom fil alt og meldte succes. Læsegrænsen er 4 MB, og loggen klippes til
+  400 000 tegn.
+
 ## 5.60
 
 - **Det rolige bud blev aldrig skrevet i drift.** 5.59 satte det kun, naar

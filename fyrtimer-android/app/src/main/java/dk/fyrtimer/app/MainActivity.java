@@ -311,6 +311,25 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void backupAll(int id, String local) {
+            // WebView'ets egne lister (kalibrering, blæserlog) ligger i
+            // localStorage og ikke i indstillingerne, så de kommer med her.
+            pendingLocalJson = local;
+            // Filvælgeren skal aabnes fra UI-traaden.
+            runOnUiThread(() -> startBackupAll(id));
+        }
+
+        @JavascriptInterface
+        public void restoreAll(int id) {
+            runOnUiThread(() -> startRestoreAll(id));
+        }
+
+        @JavascriptInterface
+        public void applyBackupAll(int id) {
+            backgroundOn(settingsWorker, id, MainActivity.this::applyAllBackup);
+        }
+
+        @JavascriptInterface
         public void augerRun(int id, int seconds) {
             background(id, () -> runAuger(seconds));
         }
@@ -1220,6 +1239,14 @@ public class MainActivity extends Activity {
     private static final int REQ_RESTORE = 7102;
     private int backupRequestId = -1;
     private int restoreRequestId = -1;
+    private static final int REQ_BACKUP_ALL = 7105;
+    private static final int REQ_RESTORE_ALL = 7106;
+    private int backupAllRequestId = -1;
+    private int restoreAllRequestId = -1;
+    /** Filen der er læst, men endnu ikke skrevet ind. */
+    private JSONObject pendingAllBackup;
+    /** WebView'ets egne lister, som skal med i og tilbage fra filen. */
+    private String pendingLocalJson;
 
     /** Aabner telefonens filvaelger, saa backup-filen kan laegges hvor man vil. */
     private void startBackup(int id) {
@@ -1254,6 +1281,47 @@ public class MainActivity extends Activity {
             startActivityForResult(intent, REQ_RESTORE);
         } catch (Exception exc) {
             restoreRequestId = -1;
+            emit(id, failure("Telefonen har ingen filvælger"));
+        }
+    }
+
+    /**
+     * 5.61: fuld backup af appens egen tilstand. Der spørges ikke om login, for
+     * pointen er netop, at en ny telefon uden konto skal kunne lægge filen ind.
+     * Filvælgeren kan pege på Google Drive, så filen ikke forsvinder sammen med
+     * den gamle telefon.
+     */
+    private void startBackupAll(int id) {
+        backupAllRequestId = id;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE,
+                "fyrtimer-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json");
+        try {
+            startActivityForResult(intent, REQ_BACKUP_ALL);
+        } catch (Exception exc) {
+            backupAllRequestId = -1;
+            emit(id, failure("Telefonen har ingen filvælger"));
+        }
+    }
+
+    /**
+     * 5.61: findes på den nye telefon. Der ledes bredt, fordi Google Drive nogle
+     * gange omskriver typen på en fil, der er lagt derop; indholdet afgøres ved
+     * at læse det som JSON i stedet for at tro på filnavnet.
+     */
+    private void startRestoreAll(int id) {
+        restoreAllRequestId = id;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
+                "application/json", "text/plain", "application/octet-stream"});
+        try {
+            startActivityForResult(intent, REQ_RESTORE_ALL);
+        } catch (Exception exc) {
+            restoreAllRequestId = -1;
             emit(id, failure("Telefonen har ingen filvælger"));
         }
     }
@@ -1311,7 +1379,200 @@ public class MainActivity extends Activity {
             } else {
                 backgroundOn(settingsWorker, id, () -> readBackup(uri));
             }
+        } else if (requestCode == REQ_BACKUP_ALL) {
+            int id = backupAllRequestId;
+            backupAllRequestId = -1;
+            if (id < 0) {
+                return;
+            }
+            if (uri == null) {
+                emit(id, failure("Backup blev ikke gemt"));
+            } else {
+                backgroundOn(settingsWorker, id, () -> saveAllBackup(uri));
+            }
+        } else if (requestCode == REQ_RESTORE_ALL) {
+            int id = restoreAllRequestId;
+            restoreAllRequestId = -1;
+            if (id < 0) {
+                return;
+            }
+            if (uri == null) {
+                emit(id, failure("Der blev ikke valgt en fil"));
+            } else {
+                backgroundOn(settingsWorker, id, () -> readAllBackup(uri));
+            }
         }
+    }
+
+    /** Skriver hele appens tilstand: læring, indstillinger, historik og log. */
+    private JSONObject saveAllBackup(Uri uri) throws Exception {
+        JSONObject prefs = TimerStore.exportPrefs(this);
+        int burns = countBurns(prefs);
+        String samples = TimerStore.woodSamples(this);
+        String log = Diag.read(this);
+        // Loggen kan være op til en megabyte. Den nyeste del er nok til at se,
+        // hvad der skete op til flytningen, og holder filen lille nok til, at
+        // Google Drive og filvælgeren ikke giver problemer.
+        if (log.length() > 400000) {
+            log = log.substring(log.length() - 400000);
+        }
+        JSONObject backup = new JSONObject();
+        backup.put("app", "Fyrtimer");
+        backup.put("format", 2);
+        backup.put("created", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()));
+        backup.put("version", BuildConfig.APP_VERSION);
+        backup.put("code", BuildConfig.VERSION_CODE);
+        backup.put("burns", burns);
+        backup.put("prefs", prefs);
+        backup.put("samples", samples);
+        backup.put("log", log);
+        backup.put("local", pendingLocalJson == null ? "" : pendingLocalJson);
+        OutputStream stream = getContentResolver().openOutputStream(uri);
+        if (stream == null) {
+            return failure("Kunne ikke skrive filen");
+        }
+        try {
+            stream.write(backup.toString(2).getBytes("UTF-8"));
+        } finally {
+            stream.close();
+        }
+        pendingLocalJson = null;
+        TimerStore.addEvent(this, "Fuld backup gemt: " + burns + " fyringer");
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("prefs", prefs.length());
+        out.put("burns", burns);
+        return out;
+    }
+
+    /** Antal fyringer i en eksporteret `wood_burns`, til visning og kontrol. */
+    private static int countBurns(JSONObject prefs) {
+        JSONObject item = prefs == null ? null : prefs.optJSONObject("wood_burns");
+        if (item == null) {
+            return 0;
+        }
+        try {
+            return new JSONArray(item.optString("v", "[]")).length();
+        } catch (JSONException ignored) {
+            return 0;
+        }
+    }
+
+    /**
+     * Læser filen og holder den klar. Der skrives først, når brugeren har set,
+     * hvad filen indeholder, og bekræftet - en gendannelse overskriver alt.
+     */
+    private JSONObject readAllBackup(Uri uri) throws Exception {
+        InputStream stream = getContentResolver().openInputStream(uri);
+        if (stream == null) {
+            return failure("Kunne ikke åbne filen");
+        }
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        try {
+            byte[] chunk = new byte[8192];
+            int read = stream.read(chunk);
+            while (read > 0) {
+                buffer.write(chunk, 0, read);
+                if (buffer.size() > 4 * 1024 * 1024) {
+                    return failure("Filen er for stor til at være en backup");
+                }
+                read = stream.read(chunk);
+            }
+        } finally {
+            stream.close();
+        }
+        JSONObject backup;
+        try {
+            backup = new JSONObject(new String(buffer.toByteArray(), "UTF-8"));
+        } catch (JSONException exc) {
+            return failure("Filen kunne ikke læses som JSON");
+        }
+        if (!"Fyrtimer".equals(backup.optString("app", ""))) {
+            return failure("Filen er ikke en Fyrtimer-backup");
+        }
+        int format = backup.optInt("format", 0);
+        if (format != 2) {
+            return failure(format == 1
+                    ? "Det er en backup af fyrindstillingerne, ikke af appen"
+                    : "Ukendt backup-format: " + format);
+        }
+        JSONObject prefs = backup.optJSONObject("prefs");
+        if (prefs == null || prefs.length() == 0) {
+            return failure("Backup-filen indeholder ingen data");
+        }
+        // Hver værdi skal have en type, og mindst én kendt nøgle skal findes.
+        // Ellers ville gendannelsen rydde alt og bagefter melde succes.
+        boolean kendt = false;
+        java.util.Iterator<String> keys = prefs.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            JSONObject item = prefs.optJSONObject(key);
+            String type = item == null ? "" : item.optString("t", "");
+            if (!"s".equals(type) && !"b".equals(type) && !"i".equals(type)
+                    && !"l".equals(type) && !"f".equals(type) && !"ss".equals(type)) {
+                return failure("Backup-filen har en værdi uden type: " + key);
+            }
+            if ("wood_burns".equals(key) || "temp_threshold".equals(key)) {
+                kendt = true;
+            }
+        }
+        if (!kendt) {
+            return failure("Backup-filen ser ikke ud som en Fyrtimer-backup");
+        }
+        pendingAllBackup = backup;
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("created", backup.optString("created", ""));
+        out.put("version", backup.optString("version", ""));
+        out.put("prefs", prefs.length());
+        out.put("burns", countBurns(prefs));
+        out.put("samples", backup.optString("samples", "").length());
+        out.put("log", backup.optString("log", "").length());
+        return out;
+    }
+
+    /**
+     * 5.61: lægger den læste fil ind. Rækkefølgen er vigtig: indstillingerne
+     * skrives først, med commit, så de er på plads før noget andet læser dem;
+     * derefter historikken og loggen; og til sidst sættes alarmerne igen, for
+     * de ligger ikke i indstillingerne og følger derfor ikke med filen.
+     */
+    private JSONObject applyAllBackup() throws Exception {
+        if (pendingAllBackup == null) {
+            return failure("Der er ikke læst en backup ind endnu");
+        }
+        JSONObject prefs = pendingAllBackup.optJSONObject("prefs");
+        int count = TimerStore.importPrefs(this, prefs);
+        if (count < 0) {
+            return failure("Kunne ikke skrive indstillingerne på telefonen");
+        }
+        TimerStore.setWoodSamples(this, pendingAllBackup.optString("samples", ""));
+        String log = pendingAllBackup.optString("log", "");
+        if (!log.isEmpty()) {
+            Diag.replace(this, log);
+        }
+        int burns = countBurns(prefs);
+        String local = pendingAllBackup.optString("local", "");
+        pendingAllBackup = null;
+        // Adgangskoden er krypteret med den gamle telefons nøgle og kan ikke
+        // læses her. Uden dette ville appen tro, den var sat op, og Stoker ville
+        // afvise et login med tom adgangskode - en besked, der ikke forklarer
+        // noget. Nu vises login-kortet i stedet.
+        if (!TimerStore.user(this).isEmpty() && TimerStore.password(this).isEmpty()) {
+            TimerStore.clearCredentials(this);
+            Diag.log(this, "flytning;login_skal_tastes_igen");
+        }
+        TempAlarm.reschedule(this);
+        WatchReceiver.reschedule(this);
+        WoodFire.reschedule(this);
+        Diag.log(this, "flytning;lagt_ind;version=" + BuildConfig.APP_VERSION
+                + ";vaerdier=" + count + ";fyringer=" + burns);
+        JSONObject out = new JSONObject();
+        out.put("ok", true);
+        out.put("prefs", count);
+        out.put("burns", burns);
+        out.put("local", local);
+        return out;
     }
 
     /** Skriver fyrets nuværende indstillinger til den fil, brugeren valgte. */

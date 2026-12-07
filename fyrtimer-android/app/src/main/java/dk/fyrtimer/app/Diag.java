@@ -47,6 +47,29 @@ final class Diag {
         return new File(context.getFilesDir(), FILE_NAME);
     }
 
+    /**
+     * 5.61: skriver en helt ny log i stedet for at tilføje til den. Bruges når
+     * en backup fra en anden telefon lægges ind, så historikken fortsætter i
+     * stedet for at starte forfra midt i en fil. Skrives til en midlertidig
+     * fil og flyttes på plads, så en afbrudt skrivning ikke ødelægger loggen.
+     */
+    static void replace(Context context, String text) {
+        synchronized (LOCK) {
+            File file = file(context);
+            File tmp = new File(context.getFilesDir(), FILE_NAME + ".ny");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write((text == null ? "" : text).getBytes("UTF-8"));
+            } catch (Exception ignored) {
+                tmp.delete();
+                return;
+            }
+            if (!tmp.renameTo(file)) {
+                tmp.delete();
+            }
+            lastLine = null;
+        }
+    }
+
     private static File oldFile(Context context) {
         return new File(context.getFilesDir(), OLD_NAME);
     }

@@ -524,6 +524,13 @@ ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. Der
       <button class="btn ghost small" id="restoreBtn" style="margin-top:12px">Indlæs backup</button>
       <div class="hint" id="backupStatus"></div>
       <div class="hidden" id="restoreBox"></div>
+
+      <div class="set-group">Flyt til ny telefon</div>
+      <div class="hint" style="margin-top:0">Gem hele appen — lærte fyringer, indstillinger og historik — i en fil, og læg den ind på den nye telefon. Adgangskode og GitHub-nøgle er ikke med — de skal tastes igen. Filen indeholder dit brugernavn og fyrets placering, så del den ikke.</div>
+      <button class="btn ghost small" id="backupAllBtn" style="margin-top:12px">Gem fuld backup</button>
+      <button class="btn ghost small" id="restoreAllBtn" style="margin-top:12px">Indlæs fuld backup</button>
+      <div class="hint" id="backupAllStatus"></div>
+      <div class="hidden" id="restoreAllBox"></div>
     </details>
 
   <!-- Login -->
@@ -2172,6 +2179,81 @@ async function applyPendingBackup() {
     + (failed.length ? " · " + failed.length + " kunne ikke: " + failed.join(", ") : "") + ".";
   await loadSettings(true);
   await refresh();
+}
+
+/* --- fuld backup: flyt hele appen til en ny telefon -------------------- */
+let pendingAllBackup = null;
+
+/* WebView'ets egne lister ligger i localStorage og ikke i indstillingerne. */
+const LOCAL_KEYS = ["fyrtimer-weighings", "fyrtimer-blower", "fyrtimer_fill_queue"];
+
+function localState() {
+  const out = {};
+  for (const key of LOCAL_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value !== null) out[key] = value;
+  }
+  return JSON.stringify(out);
+}
+
+function restoreLocalState(text) {
+  if (!text) return;
+  let data;
+  try { data = JSON.parse(text); } catch (err) { return; }
+  for (const key of LOCAL_KEYS) {
+    if (typeof data[key] === "string") localStorage.setItem(key, data[key]);
+  }
+}
+
+$("backupAllBtn").addEventListener("click", async () => {
+  $("backupAllStatus").textContent = "Åbner filvælgeren…";
+  $("restoreAllBox").classList.add("hidden");
+  const result = await call("backupAll", localState());
+  $("backupAllStatus").textContent = result && result.ok
+    ? "Hele appen gemt: " + result.prefs + " værdier, " + result.burns + " fyringer."
+    : ((result && result.error) || "Backup blev ikke gemt.");
+});
+
+$("restoreAllBtn").addEventListener("click", async () => {
+  $("backupAllStatus").textContent = "Åbner filvælgeren…";
+  const result = await call("restoreAll");
+  const box = $("restoreAllBox");
+  if (!result || !result.ok) {
+    box.classList.add("hidden");
+    $("backupAllStatus").textContent = (result && result.error) || "Backup blev ikke indlæst.";
+    return;
+  }
+  pendingAllBackup = true;
+  box.innerHTML = '<div class="set-group">Backup fra ' + chartEscape(result.created || "ukendt tidspunkt") + "</div>"
+    + '<div class="hint">' + result.burns + " fyringer, " + result.prefs + " værdier"
+    + (result.samples ? ", " + result.samples + " tegn historik" : "")
+    + (result.log ? ", " + result.log + " tegn log" : "")
+    + " (version " + chartEscape(result.version || "?") + ").</div>"
+    + '<div class="hint">Alt på telefonen bliver erstattet af filens indhold.</div>'
+    + '<button class="btn primary" id="applyAllBtn" style="margin-top:12px">Læg backupen ind</button>';
+  box.classList.remove("hidden");
+  $("backupAllStatus").textContent = "";
+  $("applyAllBtn").addEventListener("click", applyAllBackup);
+});
+
+async function applyAllBackup() {
+  if (!pendingAllBackup) return;
+  if (!confirm("Erstatte appens data med backup-filen? Lærte fyringer og indstillinger på telefonen bliver overskrevet.")) return;
+  const button = $("applyAllBtn");
+  button.disabled = true;
+  button.textContent = "Lægger ind…";
+  const result = await call("applyBackupAll");
+  button.disabled = false;
+  button.textContent = "Læg backupen ind";
+  if (!result || !result.ok) {
+    $("backupAllStatus").textContent = (result && result.error) || "Kunne ikke lægge backupen ind.";
+    return;
+  }
+  pendingAllBackup = null;
+  restoreLocalState(result.local);
+  $("backupAllStatus").textContent = result.burns + " fyringer og " + result.prefs
+    + " værdier lagt ind. Genstarter… Giv tilladelse til notifikationer og præcise alarmer igen.";
+  setTimeout(() => location.reload(), 1200);
 }
 
 /* --- grafer fra StokerCloud ------------------------------------------- */

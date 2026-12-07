@@ -19,6 +19,10 @@ import org.json.JSONObject;
 final class TimerStore {
 
     private static final String FILE = "fyrtimer";
+    /** Nøgler der aldrig må med i en backup, eller skrives fra en. */
+    private static final java.util.Set<String> BACKUP_HEMMELIGHEDER =
+            new java.util.HashSet<>(java.util.Arrays.asList("user", "password", "github_token"));
+
     private static final int MAX_EVENTS = 20;
 
     private TimerStore() {
@@ -704,6 +708,118 @@ final class TimerStore {
      * fra både appen og baggrundstjekket, og i indstillingerne kunne en skrivning
      * blive overskrevet af en ældre kopi, så målingerne forsvandt igen.
      */
+    /**
+     * 5.61: hele appens tilstand som JSON, så den kan flyttes til en ny telefon.
+     *
+     * Hemmelighederne bliver ikke med: de er krypteret med telefonens egen
+     * nøgle og kan alligevel ikke læses på en anden telefon.
+     * Hver værdi skrives med sin type ("s", "i", "l", "f", "b", "ss"), fordi
+     * SharedPreferences læser med den type, der blev skrevet: et tal, der kom
+     * tilbage som tekst, ville give en crash i en getLong langt fra fejlen.
+     */
+    static JSONObject exportPrefs(Context context) {
+        JSONObject out = new JSONObject();
+        for (java.util.Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
+            String key = entry.getKey();
+            if (BACKUP_HEMMELIGHEDER.contains(key)) {
+                continue;
+            }
+            Object value = entry.getValue();
+            try {
+                JSONObject item = new JSONObject();
+                if (value instanceof String) {
+                    item.put("t", "s");
+                    item.put("v", value);
+                } else if (value instanceof Boolean) {
+                    item.put("t", "b");
+                    item.put("v", value);
+                } else if (value instanceof Integer) {
+                    item.put("t", "i");
+                    item.put("v", value);
+                } else if (value instanceof Long) {
+                    item.put("t", "l");
+                    item.put("v", value);
+                } else if (value instanceof Float) {
+                    item.put("t", "f");
+                    item.put("v", value);
+                } else if (value instanceof java.util.Set) {
+                    JSONArray array = new JSONArray();
+                    for (Object one : (java.util.Set<?>) value) {
+                        array.put(String.valueOf(one));
+                    }
+                    item.put("t", "ss");
+                    item.put("v", array);
+                } else {
+                    continue;
+                }
+                out.put(key, item);
+            } catch (JSONException ignored) {
+                // En enkelt nøgle, der ikke kan skrives, må ikke stoppe resten.
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 5.61: skriver en fuld backup ind.
+     *
+     * Alt ryddes først - undtagen hemmelighederne - så en frisk installation
+     * ikke blander sine egne tal ind i en gammel læring. commit() og ikke
+     * apply(): værdierne skal være på plads, før appen regner videre i samme
+     * sekund, og en baggrundstråd må ikke se halve data.
+     */
+    static int importPrefs(Context context, JSONObject data) {
+        SharedPreferences store = prefs(context);
+        SharedPreferences.Editor editor = store.edit();
+        for (String key : new java.util.ArrayList<>(store.getAll().keySet())) {
+            if (!BACKUP_HEMMELIGHEDER.contains(key)) {
+                editor.remove(key);
+            }
+        }
+        int count = 0;
+        java.util.Iterator<String> keys = data == null
+                ? java.util.Collections.<String>emptyIterator() : data.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (BACKUP_HEMMELIGHEDER.contains(key)) {
+                // En fil, der alligevel indeholder dem, må ikke kunne skrive dem.
+                continue;
+            }
+            JSONObject item = data.optJSONObject(key);
+            if (item == null) {
+                continue;
+            }
+            String type = item.optString("t", "");
+            if ("s".equals(type)) {
+                editor.putString(key, item.optString("v", ""));
+            } else if ("b".equals(type)) {
+                editor.putBoolean(key, item.optBoolean("v", false));
+            } else if ("i".equals(type)) {
+                editor.putInt(key, item.optInt("v", 0));
+            } else if ("l".equals(type)) {
+                editor.putLong(key, item.optLong("v", 0L));
+            } else if ("f".equals(type)) {
+                editor.putFloat(key, (float) item.optDouble("v", 0));
+            } else if ("ss".equals(type)) {
+                JSONArray array = item.optJSONArray("v");
+                java.util.Set<String> set = new java.util.HashSet<>();
+                if (array != null) {
+                    for (int i = 0; i < array.length(); i++) {
+                        set.add(array.optString(i, ""));
+                    }
+                }
+                editor.putStringSet(key, set);
+            } else {
+                continue;
+            }
+            count++;
+        }
+        if (!editor.commit()) {
+            return -1;
+        }
+        return count;
+    }
+
     static String woodSamples(Context context) {
         File file = woodSamplesFile(context);
         if (file.exists()) {
