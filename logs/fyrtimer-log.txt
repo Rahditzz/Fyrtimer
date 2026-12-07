@@ -1504,4 +1504,11 @@
 2026-12-07 09:10:54;braende;naeste;min=10;sikring=30;exact=ja
 2026-12-07 09:10:54;start;version=5.54;android=37
 2026-12-07 09:10:54;app;version=5.54;kode=194;burns=13;fyld=13
-2026-12-07 09:10:55;log;vist=24t;linjer=1506;udeladt=5950
+2026-12-07 09:10:55;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-07 09:10:55;status;temp=45.7;oensket=50.0;kw=5.5;pct=33.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=4.0;hopper24=0.1;diff=5;over=10;maalinger=333;aaldste=1437min;braende={"threshold":60,"now":45.7,"trend":-9.8,"margin":-14.3,"stigning25":-8.6,"amp":0.7,"samples":39,"kw":5.5,"state":"state_5","pct":33,"hopper":4,"hopper24":0.1,"swing":1.248,"ok":false,"reason":"pellet","burn_start":1796570627,"total":1063,"fill_at":1796576495,"updated":1796631046}
+2026-12-07 09:10:56;graf;offset=60min;brugt=ja;raa=3548s
+2026-12-07 09:10:57;log;github;sendt;linjer=1507;kB=326;sti=logs/fyrtimer-log.txt
+2026-12-07 09:10:57;app;sendt;version=5.54;linjer=1507
+2026-12-07 09:11:30;status;temp=45.7;oensket=50.0;kw=5.5;pct=33.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=4.0;hopper24=0.1;diff=5;over=10;maalinger=333;aaldste=1438min;braende={"threshold":60,"now":45.7,"trend":-9.8,"margin":-14.3,"stigning25":-8.6,"amp":0.7,"samples":39,"kw":5.5,"state":"state_5","pct":33,"hopper":4,"hopper24":0.1,"swing":1.249,"ok":false,"reason":"pellet","burn_start":1796570627,"total":1063,"fill_at":1796576495,"updated":1796631090}
+2026-12-07 09:11:36;tryk Send log til GitHub
+2026-12-07 09:11:36;log;vist=24t;linjer=1513;udeladt=5950
