@@ -317,6 +317,27 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.55 (bygget 7/12)
+
+**Buddet skrives i loggen, når det gemmes - kun logning.**
+
+Estimatet, ankeret og slip-logikken er urørt. 7/12 sprang `braende;dom` fra
+median 40 til 59, fordi samme fyring blev målt igen (883 → 1005 min), og
+loggen kunne ikke vise, hvorfor buddet på 632 min var så langt fra. Nu skrives
+tallene bag:
+
+- `braende;bud;start=…;min=…;total=…;inde=…min` én gang pr. fyring, når buddet
+  gemmes: den viste nedtælling, den samlede længde og hvor langt inde i
+  fyringen ankeret blev sat. Et sent anker kan dermed ses direkte.
+- `braende;gemt;…;liste=start=min/bud;…` har buddet med, når fyringen har et.
+- `min` i `braende;bud` er det viste tal efter skævhed og klamp, mens `total` er
+  den låste længde. De skal derfor ikke nødvendigvis gå op i `total - inde`;
+  netop forskellen er det, linjen skal vise.
+- `braende;dom` har `;fejl=start:fejl;…` med de fem enkeltfejl og fortegn
+  (positiv = fyringen varede længere end buddet), så en systematisk
+  undervurdering kan ses uden at regne efter.
+- Ingen ændring i `WoodModel`, ankeret, klampen eller slip-tiden.
+
 ## 5.54 (bygget 7/12)
 
 **Klampen må slippe, når kurven bliver ved at være højere.**

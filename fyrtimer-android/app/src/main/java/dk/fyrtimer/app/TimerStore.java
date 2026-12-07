@@ -901,15 +901,16 @@ final class TimerStore {
      * kan holdes op mod det faktiske udfald bagefter - også når fyringen bliver
      * lært, efter at den er brændt ud. Det første bud gemmes, ikke nedtællingen
      * midt i fyringen: den siger intet om, hvor godt appen ramte fra starten.
+     * Returnerer true, når buddet blev gemt - der gemmes kun ét pr. fyring.
      */
-    static void setWoodBud(Context context, long start, long minutes) {
+    static boolean setWoodBud(Context context, long start, long minutes) {
         if (start <= 0 || minutes < 5) {
-            return;
+            return false;
         }
         String raw = prefs(context).getString("wood_buds", "");
         if (raw != null && raw.contains(start + ":")) {
             // Fyringen har allerede sit bud - det første er det rigtige.
-            return;
+            return false;
         }
         StringBuilder text = new StringBuilder(start + ":" + minutes);
         int kept = 1;
@@ -924,6 +925,9 @@ final class TimerStore {
             }
         }
         saveNow(prefs(context).edit().putString("wood_buds", text.toString()));
+        // 5.55: kalderen skriver buddet i loggen, når det faktisk gemmes.
+        // Ellers ville linjen komme ved hvert tjek uden at noget blev gemt.
+        return true;
     }
 
     /** Buddet for den fyring, der begyndte nærmest dette tidspunkt - eller NaN. */

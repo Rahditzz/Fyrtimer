@@ -1254,8 +1254,20 @@ final class WoodFire {
             // Det første bud på fyringen gemmes, så det kan holdes op mod
             // udfaldet bagefter. Et foreløbigt bud er et gæt, der skifter, og
             // gemmes ikke.
+            // 5.55: buddet skrives i loggen, når det gemmes, med både den
+            // samlede længde og hvor langt inde i fyringen det blev sat. Uden de
+            // to tal kan et skævt bud ikke forklares: 6/12 blev 632 min gemt,
+            // mens fyringen varede 1005 min, fordi ankeret blev flyttet ind i
+            // fyringen. Nu kan det ses på linjen i stedet for at gættes.
             if (burnStart > 0 && !provisional) {
-                TimerStore.setWoodBud(context, burnStart, Math.round(minutes));
+                int bud = (int) Math.round(minutes);
+                if (TimerStore.setWoodBud(context, burnStart, bud)) {
+                    Diag.log(context, "braende;bud;start=" + burnStart
+                            + ";min=" + bud
+                            + ";total=" + (Double.isNaN(total)
+                                    ? "?" : String.valueOf(Math.round(total)))
+                            + ";inde=" + Math.round(elapsed) + "min");
+                }
             }
             // Tallene bag buddet skrives med, så et skævt estimat kan forklares
             // bagefter i stedet for at gætte.
@@ -2249,6 +2261,11 @@ final class WoodFire {
                     list.append(';');
                 }
                 list.append(one.at).append('=').append(Math.round(one.minutes));
+                // 5.55: buddet skrives med, så hver fyrings fejl kan
+                // efterregnes - listen havde før kun varigheden.
+                if (one.shownBud) {
+                    list.append('/').append(Math.round(one.predicted));
+                }
             }
             Diag.log(context, "braende;gemt;antal=" + stored.size() + ";liste=" + list);
             // 5.22: kriteriet (15 %, aftalt 5/12) maales af appen selv, saa det
@@ -2267,9 +2284,18 @@ final class WoodFire {
                     return Long.compare(b.at, a.at);
                 }
             });
+            // 5.55: de fem enkeltfejl skrives også, med fortegn - positiv
+            // betyder, at fyringen varede længere end buddet. Medianen alene
+            // kunne ikke vise, at alle fem var undervurderinger.
+            StringBuilder each = new StringBuilder();
             for (WoodModel.Burn one : judged) {
                 if (one.predicted >= 20 && one.minutes >= 20) {
                     errors.add(Math.abs(one.minutes - one.predicted) / one.predicted * 100.0);
+                    if (each.length() > 0) {
+                        each.append(';');
+                    }
+                    each.append(one.at).append(':').append(Math.round(
+                            (one.minutes - one.predicted) / one.predicted * 100.0));
                     if (errors.size() >= 5) {
                         break;
                     }
@@ -2284,7 +2310,8 @@ final class WoodFire {
                 Diag.log(context, "braende;dom;antal=" + errors.size()
                         + ";median=" + Math.round(median)
                         + ";vaerst=" + Math.round(errors.get(last))
-                        + ";graense=15");
+                        + ";graense=15"
+                        + ";fejl=" + each);
             }
         }
         return added;
