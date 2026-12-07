@@ -324,14 +324,20 @@ anker og taeller ikke med i samme stikproeve.
   gendannelse kunne ikke ses, før den var gennemført. Nu skrives tre linjer:
   `flytning;backup_skrevet`, når filen er skrevet, `flytning;gendan_startet`, når
   en fil er læst og godkendt (intet er skrevet endnu), og
-  `flytning;gendan_fuldfort`, når alt er lagt ind og alarmerne sat igen. Alle tre
-  har `vaerdier=`, `fyringer=` og `hemmeligheder=ja/nej`. Startlinjen har
+  `flytning;gendan_fuldfort`, når indstillingerne, historikken og loggen er
+  lagt ind, og alarmerne er sat igen. Alle tre har `vaerdier=`, `fyringer=` og
+  `hemmeligheder=ja/nej`; `hemmeligheder=` betyder «findes i filen» på
+  startlinjen og «blev lagt ind» på fuldført-linjen. Startlinjen har
   `fra_version=` — filens version, altså den gamle telefon — mens
-  fuldført-linjen har `version=`, den kørende app.
+  fuldført-linjen har `version=`, den kørende app. Kunne et login eller en
+  GitHub-nøgle ikke gemmes, får det sin egen linje (`login_skal_tastes_igen`,
+  `token_kunne_ikke_gemmes`).
 - `gendan_startet` skrives kun, når filen er godkendt; en afvist fil giver ingen
   linje. Står den alene, betyder det, at brugeren trykkede «Annuller» i
-  bekræftelsen, eller at skrivningen faldt fra hinanden. Afbrud får ingen egen
-  linje.
+  bekræftelsen, at appen blev dræbt eller genstartet mellem læsning og «Læg
+  backupen ind» (`pendingAllBackup` lever kun i hukommelsen), at der bagefter
+  blev valgt en anden fil, eller at skrivningen faldt fra hinanden. Afbrud får
+  ingen egen linje.
 - Ved en gennemført gendannelse erstattes loggen af filens log, så
   `gendan_startet` forsvinder igen (undtagen når filens logfelt er tomt).
   `gendan_fuldfort` skrives bagefter og bliver liggende. Omvendt står
