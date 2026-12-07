@@ -108,3 +108,22 @@ ordensstoerrelse: det rolige bud kan maales, det foerste kan ikke.
 `ro_antal=1;ro_median=50;ro_vaerst=50`. Bemærk at dommen maaler mod den
 laerte varighed (simuleringen laerte 1060 min for flad_883 mod kurvens 1010),
 mens tabellen ovenfor maaler mod kurvens facit.
+
+## 5.60: kurvens tal foer klampen
+
+5.59 blev maalt igen med den rettede betingelse. Klampen holder nu i 7 af de
+8 kurver (holdt=ja paa linjen), og det rolige bud skrives alligevel:
+
+| kurve | facit | roligt bud | fejl |
+|---|---|---|---|
+| sving_omkring_60 | 640 | 693 | +8 % |
+| kold_start_700 | 700 | 644 | -8 % |
+| tapning_midt | 750 | 708 | -6 % |
+| pille_stadig_60 | 810 | 770 | -5 % |
+| flad_883 | 883 | 707 | -20 % |
+| paafyldning_300 | 910 | 707 | -22 % |
+| varm_topop_1000 | 1000 | 1074 | +7 % |
+| lille_fyld_357 | 350 | 370 | +6 % (holdt=nej) |
+
+Medianfejl 8 %, vaerst 22 %. Foer 5.60 blev der slet ikke skrevet et roligt
+bud, naar klampen holdt - altsaa i 7 af 8 fyringer.
