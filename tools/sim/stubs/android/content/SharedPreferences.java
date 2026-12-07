@@ -21,6 +21,8 @@ public interface SharedPreferences {
     boolean getBoolean(String key, boolean defValue);
 
     boolean contains(String key);
+    java.util.Set<String> getStringSet(String key, java.util.Set<String> defValues);
+
 
     Editor edit();
 
@@ -34,6 +36,7 @@ public interface SharedPreferences {
         Editor putFloat(String key, float value);
 
         Editor putBoolean(String key, boolean value);
+        Editor putStringSet(String key, java.util.Set<String> values);
 
         Editor remove(String key);
 

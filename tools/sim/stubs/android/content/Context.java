@@ -90,6 +90,19 @@ public class Context {
         }
 
         @Override
+        public java.util.Set<String> getStringSet(String key, java.util.Set<String> defValues) {
+            Object value = values.get(key);
+            if (value instanceof java.util.Set) {
+                java.util.Set<String> out = new java.util.HashSet<>();
+                for (Object one : (java.util.Set<?>) value) {
+                    out.add(String.valueOf(one));
+                }
+                return out;
+            }
+            return defValues;
+        }
+
+        @Override
         public Editor edit() {
             return new MemoryEditor(values);
         }
@@ -134,6 +147,13 @@ public class Context {
         @Override
         public SharedPreferences.Editor putBoolean(String key, boolean value) {
             pending.put(key, value);
+            return this;
+        }
+
+        @Override
+        public SharedPreferences.Editor putStringSet(String key, java.util.Set<String> values) {
+            pending.put(key, values == null
+                    ? new java.util.HashSet<>() : new java.util.HashSet<>(values));
             return this;
         }
 
