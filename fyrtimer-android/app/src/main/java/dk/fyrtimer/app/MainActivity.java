@@ -1499,17 +1499,19 @@ public class MainActivity extends Activity {
                 || !TimerStore.githubToken(this).isEmpty();
     }
 
-    /** Antal fyringer i en eksporteret `wood_burns`, til visning og kontrol. */
+    /**
+     * Antal fyringer i en eksporteret `wood_burns`, til visning og kontrol.
+     *
+     * 5.64: fyringerne ligger som `;`-adskilte poster med kommafelter, ikke som
+     * JSON. 5.61 laeste dem som et JSON-array og viste derfor «0 fyringer» i en
+     * backup med 13. Tolkningen ligger nu ét sted: `WoodModel.parse`.
+     */
     private static int countBurns(JSONObject prefs) {
         JSONObject item = prefs == null ? null : prefs.optJSONObject("wood_burns");
-        if (item == null) {
+        if (item == null || !"s".equals(item.optString("t", ""))) {
             return 0;
         }
-        try {
-            return new JSONArray(item.optString("v", "[]")).length();
-        } catch (JSONException ignored) {
-            return 0;
-        }
+        return WoodModel.parse(item.optString("v", "")).size();
     }
 
     /**

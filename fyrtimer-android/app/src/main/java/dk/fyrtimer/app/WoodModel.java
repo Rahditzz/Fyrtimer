@@ -73,8 +73,16 @@ final class WoodModel {
     }
 
     static List<Burn> load(Context context) {
+        return parse(TimerStore.woodBurns(context));
+    }
+
+    /**
+     * 5.64: samme tolkning, men fra en raa tekst. Baade indstillingerne og en
+     * backup-fil har fyringerne som en streng, saa antallet kan taelles uden at
+     * gaa omkring telefonen - og der er kun ét sted, formatet kendes.
+     */
+    static List<Burn> parse(String raw) {
         List<Burn> out = new ArrayList<>();
-        String raw = TimerStore.woodBurns(context);
         if (raw == null || raw.isEmpty()) {
             return out;
         }

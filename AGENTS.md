@@ -317,6 +317,23 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.64
+
+- **«0 fyringer» i backuppen var en tællefejl, ikke manglende data.**
+  `countBurns` i 5.61 læste `wood_burns` som et JSON-array, men appen gemmer fyringerne
+  som `;`-adskilte poster med kommafelter (`650,79.0,…,49.3,0,0;280,…`), altså
+  ren tekst. En backup med 13 fyringer blev derfor vist som «0 fyringer»; filen
+  indeholdt dem hele tiden, fordi `exportPrefs` skriver `wood_burns` som `s`.
+- Tolkningen ligger nu ét sted: `WoodModel.parse(String)` er skilt ud af
+  `WoodModel.load(Context)`, og `countBurns` tæller med samme parser — også den,
+  der afviser en post med en varighed uden for 20-1440 minutter.
+- `BackupTest` brugte selv et JSON-array som prøvedata og kunne derfor ikke fange
+  fejlen. Den bruger nu to rigtige poster (14 kommafelter og ni kurvepunkter, som
+  `record` skriver dem) plus en ødelagt og prøver både den eksporterede og den
+  indlæste tekst. Den dækker **parseren**, ikke `countBurns` selv — `MainActivity`
+  er ikke med i simuleringens `CORE` — så en tilbagerulning af selve tællingen
+  skal ses i en rigtig backup.
+
 ## 5.63
 
 - **Flytningen kan følges i loggen.** Der var kun ét spor før

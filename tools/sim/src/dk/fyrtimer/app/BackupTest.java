@@ -29,7 +29,15 @@ public final class BackupTest {
 
         // -- den gamle telefon: en blanding af alle de typer appen bruger
         SharedPreferences.Editor e = gammel.getSharedPreferences("fyrtimer", 0).edit();
-        e.putString("wood_burns", "[{\"at\":1796657180,\"minutes\":650}]");
+        // 5.64: fyringerne ligger som `;`-adskilte poster med kommafelter, ikke
+        // som JSON. Testen brugte selv et JSON-array, og derfor slap «0
+        // fyringer» igennem i en rigtig backup med 13.
+        String kurve = "0.08|0.20|0.35|0.52|0.68|0.80|0.90|0.96|1.00";
+        String fyringEt = "650,79.0,29.7,7.2,6.4,-2.1,0,717,1796657180,12.8,"
+                + kurve + ",49.3,0,0";
+        String fyringTo = "280,67.0,1.0,5.0,2.0,0.0,0,280,1796600000,0.0,"
+                + kurve + ",49.0,0,723";
+        e.putString("wood_burns", fyringEt + ";" + fyringTo + ";tull,ikke,tal");
         e.putInt("temp_threshold", 60);
         e.putLong("started_at", 1796657180L);
         e.putFloat("wood_swing_wood2", 2.137f);
@@ -50,6 +58,8 @@ public final class BackupTest {
         check("float skrives som f", "f".equals(data.getJSONObject("wood_swing_wood2").optString("t")));
         check("boolean skrives som b", "b".equals(data.getJSONObject("wood_seeded").optString("t")));
         check("saelvstaendig tekst som s", "s".equals(data.getJSONObject("wood_burns").optString("t")));
+        check("to fyringer taelles i den eksporterede tekst",
+                WoodModel.parse(data.getJSONObject("wood_burns").optString("v", "")).size() == 2);
 
         // -- den nye telefon: en frisk installation med sin egen tilstand
         SharedPreferences.Editor f = ny.getSharedPreferences("fyrtimer", 0).edit();
@@ -66,7 +76,9 @@ public final class BackupTest {
         check("float kommer tilbage som float",
                 Math.abs(p.getFloat("wood_swing_wood2", 0f) - 2.137f) < 0.0001f);
         check("boolean kommer tilbage som boolean", p.getBoolean("wood_seeded", false));
-        check("tekst kommer tilbage som tekst", p.getString("wood_burns", "").contains("minutes"));
+        check("tekst kommer tilbage som tekst", p.getString("wood_burns", "").startsWith("650,"));
+        check("fyringerne kan taelles efter indlaesning",
+                WoodModel.parse(p.getString("wood_burns", "")).size() == 2);
         check("saet af tekst kommer tilbage som saet",
                 new HashSet<>(p.getStringSet("wood_fill_days", new HashSet<String>()))
                         .equals(new HashSet<>(Arrays.asList("2026-12-06", "2026-12-07"))));
