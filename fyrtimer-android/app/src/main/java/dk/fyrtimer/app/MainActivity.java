@@ -825,6 +825,17 @@ public class MainActivity extends Activity {
                         TimerStore.dayText(nowSec - back * 86400L));
             }
             config.put("wood_fills_week", weekFills);
+            // 5.53: den samme maaling for de fyldninger, kurven selv talte, saa
+            // forbruget staar to gange i kortet og kan sammenlignes.
+            config.put("wood_auto_fills_today",
+                    TimerStore.woodAutoFillsDay(this, TimerStore.dayText(nowSec)));
+            int autoWeekFills = 0;
+            for (int back = 0; back < 7; back++) {
+                autoWeekFills += TimerStore.woodAutoFillsDay(this,
+                        TimerStore.dayText(nowSec - back * 86400L));
+            }
+            config.put("wood_auto_fills_week", autoWeekFills);
+            config.put("wood_auto_fills_year", TimerStore.woodAutoFillsYear(this));
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             // Om loggen kan sendes til GitHub, og hvornaar den sidst blev det.
             config.put("log_token_set", !TimerStore.githubToken(this).isEmpty());

@@ -1280,10 +1280,20 @@ function renderVolume(config) {
   $("chamberState").textContent = liters > 0
     ? "Målene er gemt."
     : "Tre mål i cm. Uden dem kan forbruget ikke regnes.";
-  const rows = [
-    "I dag: " + fillText(Number(config.wood_fills_today) || 0, perFill),
-    "Sidste 7 dage: " + fillText(Number(config.wood_fills_week) || 0, perFill)
-  ];
+  /* 5.53: forbruget staar to gange - kurvens egen taelling og knappernes -
+     saa de kan holdes op mod hinanden, indtil knapperne kan undvaeres. */
+  const rows = ["Automatisk (kurven)"];
+  rows.push("I dag: " + fillText(Number(config.wood_auto_fills_today) || 0, perFill));
+  rows.push("Sidste 7 dage: " + fillText(Number(config.wood_auto_fills_week) || 0, perFill));
+  const autoCounts = String(config.wood_auto_fills_year || "").split(";").filter(Boolean);
+  for (const item of autoCounts) {
+    const parts = item.split(":");
+    rows.push(parts[0] + ": " + fillText(Number(parts[1]) || 0, perFill));
+  }
+  rows.push("");
+  rows.push("Fyldknapperne");
+  rows.push("I dag: " + fillText(Number(config.wood_fills_today) || 0, perFill));
+  rows.push("Sidste 7 dage: " + fillText(Number(config.wood_fills_week) || 0, perFill));
   const counts = String(config.wood_fills_year || "").split(";").filter(Boolean);
   for (const item of counts) {
     const parts = item.split(":");

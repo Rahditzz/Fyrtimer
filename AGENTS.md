@@ -15,6 +15,12 @@ To udgaver af samme app:
   fil — og saml deres svar, før der rettes. Små eller tæt sammenknyttede
   rettelser laves selv. Antallet bestemmes af opgaven, ikke af vane: hellere
   tre agenter der måler hver sin ting end én der gætter.
+- **Gennemprøv altid ændringer med Maks agenter.** Ingen ændring bygges
+  eller meldes færdig, før review-agenter har læst den: én på logik og
+  regressioner i den ændrede kode, én der læser de berørte filer og leder
+  efter det, der blev overset. Read-only, og aldrig to agenter i samme fil.
+  Finder de noget, rettes det, og gennemgangen køres igen, hvis rettelsen er
+  væsentlig. Det gælder også små rettelser.
 - **Loggen må ikke ryddes endnu.** `Ryd` under *Log* sletter både
   `fyrtimer-log.txt` og `fyrtimer-log.1.txt`, altså hele historikken. Sig
   først til, når 4.96 er set i en rigtig fyring: `fyr;diff_over=` og et
@@ -300,6 +306,28 @@ anker og taeller ikke med i samme stikproeve.
   kan ikke blive bedre end spredningen i det, den maaler.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
+
+## 5.53 (bygget 7/12)
+
+**Forbruget måles to gange — af kurven og af knapperne.**
+
+Brændeforbruget blev kun regnet på trykkene på fyldknapperne, mens det er
+kurvens egen optælling (5.49), der skal bære forbruget, når knapperne fjernes.
+Nu står begge tal ved siden af hinanden, så de kan måles op mod hinanden i
+drift:
+
+- **Kortet «Brændeforbrug»** har to blokke: «Automatisk (kurven)» og
+  «Fyldknapperne», hver med i dag, sidste 7 dage og år (højst ti år), hver med
+  sin rummeter. Samme `perFill` og samme regnestykke som før — kun tællingen
+  er ny.
+- **`dag;resume`** har fået `rm_dag=` (tryk, dagen der gik), `rm_auto_dag=`
+  og `rm_auto_aar=` ved siden af det uændrede `rm_i_aar=` (tryk, året), så
+  forskellen kan læses i loggen uden at åbne appen.
+- **Konfigurationen** har fået `wood_auto_fills_today`, `wood_auto_fills_week`
+  og `wood_auto_fills_year`; `wood_fills_*` er uændrede.
+- **Uændret:** optællingen selv (`wood_auto_day`/`wood_auto_year`), ankeret,
+  estimatet, nedtællingen, klampen og `braende;dom`. Ingen ændring i
+  `WoodFire`, `WoodModel` eller trykkets vej gennem `setWoodFill`.
 
 ## 5.52 (bygget 7/12)
 

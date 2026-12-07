@@ -88,6 +88,14 @@ final class DayLog {
                     + ";auto_i_aar=" + autoYear
                     + ";rm_i_aar=" + (perFill > 0
                     ? WoodVolume.rm(fillsYear * perFill) : "-")
+                    // 5.53: forbruget regnes to gange - af trykkene (rm_*) og
+                    // af kurven (rm_auto_*) - saa de kan holdes op mod hinanden.
+                    + ";rm_dag=" + (perFill > 0
+                    ? WoodVolume.rm(fillsDay * perFill) : "-")
+                    + ";rm_auto_dag=" + (perFill > 0
+                    ? WoodVolume.rm(autoDay * perFill) : "-")
+                    + ";rm_auto_aar=" + (perFill > 0
+                    ? WoodVolume.rm(autoYear * perFill) : "-")
                     + ";kammer=" + (perFill > 0 ? "ja" : "nej")
                     + ";fyld_daekning=" + marked + "/" + counted);
         } catch (Exception ignored) {
