@@ -317,6 +317,27 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.57 (bygget 7/12)
+
+**Fyldmaerket: ret fortrydelsen og taellingen - og skriv ikke den forkerte
+fyring som ejer.**
+
+7/12 16.11 blev der trykket «Fyld Fyldt» tre gange paa to sekunder:
+`fyldt` -> `fjernet` -> `fyldt`. To ting gik galt:
+
+- Fortrydelsen blev kun fundet, hvis det andet tryk faldt i **samme sekund**,
+  fordi maerket ligger paa tryktidspunktet, naar fyringen ikke er fundet endnu.
+  Nu findes det nyeste maerke inden for to minutter, saa et tryk paa den anden
+  side af et sekundskifte ogsaa fortrydes.
+- `addWoodFill` blev kaldt ved hvert saet, ikke ved hver paafyldning. Nu
+  traekker `dropWoodFill` én fra, naar maerket fjernes, og en rettelse af
+  maengden inden for to minutter taeller ikke som en ny paafyldning.
+- Loglinjen skrev `burn_start=<den forrige fyring>`, selv om maerket laa paa
+  `kl=`. Nu skrives `burn_start=-`, naar fyringen ikke er fundet endnu, og
+  `;aar=<taeller>` viser, hvad fyldningerne staar paa bagefter.
+
+Rører ikke estimatet, ankeret, klampen eller slip-tiden.
+
 ## 5.56 (bygget 7/12)
 
 **En over-sprunget fyring skrives én gang, ikke ved hvert graf-hent.**

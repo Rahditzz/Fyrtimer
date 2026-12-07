@@ -1031,6 +1031,67 @@ final class TimerStore {
                         bump(woodFillsDayRaw(context), dayText(at))));
     }
 
+    /**
+     * 5.57: traekker én fyldning fra igen, naar maerket fjernes. Uden den blev
+     * et fortryd - "fyldt, fjernet, fyldt" - talt som to fyldninger for én
+     * paafyldning (7/12 16.11).
+     */
+    static void dropWoodFill(Context context, long at) {
+        saveNow(prefs(context).edit()
+                .putString("wood_fills_year",
+                        unbump(woodFillsYear(context), yearText(at)))
+                .putString("wood_fills_day",
+                        unbump(woodFillsDayRaw(context), dayText(at))));
+    }
+
+    /** Saenker den ene taeller i en liste som "2026:4" - men ikke under nul. */
+    private static String unbump(String raw, String key) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        StringBuilder text = new StringBuilder();
+        for (String part : raw.split(";")) {
+            int colon = part.indexOf(':');
+            if (colon <= 0) {
+                continue;
+            }
+            String name = part.trim().substring(0, colon);
+            int count;
+            try {
+                count = Integer.parseInt(part.substring(colon + 1).trim());
+            } catch (NumberFormatException exc) {
+                continue;
+            }
+            if (name.equals(key) && count > 0) {
+                count--;
+            }
+            if (text.length() > 0) {
+                text.append(';');
+            }
+            text.append(name).append(':').append(count);
+        }
+        return text.toString();
+    }
+
+    /** 5.57: hvor mange fyldninger der er talt i aaret for et tidspunkt. */
+    static int woodFillsInYear(Context context, long at) {
+        String raw = woodFillsYear(context);
+        String key = yearText(at);
+        if (raw != null) {
+            for (String part : raw.split(";")) {
+                int colon = part.indexOf(':');
+                if (colon > 0 && part.substring(0, colon).trim().equals(key)) {
+                    try {
+                        return Integer.parseInt(part.substring(colon + 1).trim());
+                    } catch (NumberFormatException ignored) {
+                        return 0;
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
     /** Oeger den ene taeller i en liste som "2026:4;2025:22". */
     private static String bump(String raw, String key) {
         StringBuilder text = new StringBuilder();
@@ -1386,6 +1447,41 @@ final class TimerStore {
             }
         }
         return 0L;
+    }
+
+    /**
+     * 5.57: ankeret paa det fyldmaerke, der blev sat for hoejst `within`
+     * sekunder siden - eller 0. Er fyringen ikke fundet endnu, ligger maerket
+     * paa tryktidspunktet, og et fortryd to sekunder senere faldt foer paa den
+     * anden side af et sekundskifte og blev ikke fundet (7/12 16.11.48/49).
+     */
+    static long woodFillTapAnchor(Context context, long now, long within) {
+        String raw = prefs(context).getString("wood_fill", "");
+        if (raw == null || raw.isEmpty() || now <= 0) {
+            return 0L;
+        }
+        long best = 0L;
+        long bestTap = -1L;
+        for (String part : raw.split(";")) {
+            String[] pair = part.trim().split(":");
+            if (pair.length < 2) {
+                continue;
+            }
+            try {
+                long at = Long.parseLong(pair[0]);
+                long tap = pair.length >= 3 ? Long.parseLong(pair[2]) : at;
+                if (Math.abs(now - tap) > within) {
+                    continue;
+                }
+                if (tap > bestTap) {
+                    bestTap = tap;
+                    best = at;
+                }
+            } catch (NumberFormatException ignored) {
+                // Spring et oedelagt maerke over.
+            }
+        }
+        return best;
     }
 
     /** Fjerner maerket for en fyring - fx naar der blev trykket forkert. */

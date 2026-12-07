@@ -412,26 +412,56 @@ public class MainActivity extends Activity {
                     // Saa kan et forkert tryk fortrydes uden at aendre andet.
                     String existing = TimerStore.woodFillAt(MainActivity.this, anchor);
                     long existingTap = TimerStore.woodFillTapAt(MainActivity.this, anchor);
+                    // 5.57: er fyringen ikke fundet endnu, ligger maerket paa
+                    // tryktidspunktet. Foer blev fortrydelsen kun fundet, hvis
+                    // det andet tryk faldt i samme sekund; ellers blev der sat
+                    // et nyt maerke, og én paafyldning blev talt to gange (7/12
+                    // 16.11.48 og 16.11.49). Nu findes det nyeste maerke inden
+                    // for to minutter i stedet.
+                    if (!live) {
+                        long recent = TimerStore.woodFillTapAnchor(MainActivity.this,
+                                nowSeconds, 120L);
+                        if (recent > 0L) {
+                            anchor = recent;
+                            existing = TimerStore.woodFillAt(MainActivity.this, anchor);
+                            existingTap = TimerStore.woodFillTapAt(MainActivity.this, anchor);
+                        }
+                    }
                     // Kun et tryk lige efter det forrige maa fjerne maerket. Et
                     // fornyet tryk ti minutter senere er ikke en fortrydelse -
                     // det er et nyt forsøg efter at have glemt sit tryk.
                     if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)
-                            && nowSeconds - existingTap <= 120) {
+                            && Math.abs(nowSeconds - existingTap) <= 120) {
                         TimerStore.clearWoodFill(MainActivity.this, anchor);
-                        Diag.log(MainActivity.this, "braende;fyld=fjernet;burn_start=" + start
-                                + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
+                        // 5.57: taellingen skal ned igen, naar maerket fjernes.
+                        // Ellers gav «fyldt, fjernet, fyldt» to fyldninger for
+                        // én paafyldning.
+                        TimerStore.dropWoodFill(MainActivity.this, anchor);
+                        Diag.log(MainActivity.this, "braende;fyld=fjernet"
+                                + ";burn_start=" + (live ? String.valueOf(start) : "-")
+                                + ";kl=" + anchor + ";levende=" + (live ? 1 : 0)
+                                + ";aar=" + TimerStore.woodFillsInYear(MainActivity.this, anchor));
                         out.put("ok", true);
                         out.put("cleared", true);
                         out.put("message", "Fyldmærket er fjernet.");
                         return out;
                     }
+                    // 5.57: et nyt tryk inden for to minutter paa samme fyring
+                    // retter maengden - det er ikke en ekstra paafyldning.
+                    boolean correction = !existing.isEmpty()
+                            && Math.abs(nowSeconds - existingTap) <= 120;
                     TimerStore.setWoodFill(MainActivity.this, anchor, clean, nowSeconds);
                     // Fyldningen taelles paa aaret, saa forbruget kan vises aar
                     // for aar - ogsaa naar maerket senere fjernes igen.
-                    TimerStore.addWoodFill(MainActivity.this, anchor);
+                    if (!correction) {
+                        TimerStore.addWoodFill(MainActivity.this, anchor);
+                    }
+                    // 5.57: staar fyringen ikke endnu, er burn_start fra den
+                    // forrige fyring og maa ikke skrives som maerkets ejer.
                     Diag.log(MainActivity.this, "braende;fyld=" + clean
-                            + ";burn_start=" + start + ";kl=" + anchor
-                            + ";levende=" + (live ? 1 : 0));
+                            + ";burn_start=" + (live ? String.valueOf(start) : "-")
+                            + ";kl=" + anchor + ";levende=" + (live ? 1 : 0)
+                            + ";aar=" + TimerStore.woodFillsInYear(MainActivity.this, anchor));
                     out.put("ok", true);
                     out.put("message", live
                             ? "Fyldmængde gemt: " + clean
