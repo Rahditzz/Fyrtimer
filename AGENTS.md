@@ -317,6 +317,51 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.71
+
+Ankeret blev lagt 36 minutter for tidligt, og spaendet var alt for bredt. Begge
+dele er rettet, og de haenger sammen: et for tidligt anker goer hver laert fyring
+for lang, og historikken er det, spaendet blev bygget af.
+
+- **Ankeret maa ikke ligge i et fladt stykke.** 8/12 stod temperaturen stille
+  paa 48,9-49,2 K fra 15.42 til 16.17, og ankeret blev lagt paa 15.31 - 36
+  minutter foer ilden. Ny regel: kurven skal have rejst sig mindst 2 K inden for
+  15 minutter, og ankeret flyttes frem til det seneste punkt foer rejsningen,
+  hvor temperaturen laa paa sit laveste (`riseConfirmed`/`lowestBefore`).
+- **Den maalte pille-tid vinder altid** inden for 120 minutter
+  (`fromPelletFast` kraever ikke laengere `fastAnchorAt > riseAt`). Gulvet
+  gaelder ogsaa den vej, saa en foraeldet pille-tid bliver trukket frem.
+- **Den laerte startrettelse er begraenset til plus/minus 30 minutter.** Den var
+  55 minutter - en sum af gamle tryk, ikke en maalt forsinkelse (maalt i 5.48:
+  4-9 min).
+- **Et laast anker maa rettes én gang pr. fyring**, naar en rejsning er maalt
+  mere end 20 minutter senere, og kun mens temperaturen er over graensen. Log:
+  `braende;anker;ret;fra=;til=;grund=flad`. Ellers blev fyringen laert for lang,
+  og ankeret stod fast hele fyringen.
+- **Baandet bygges af appens egne fejl**, ikke af laengdernes percentiler:
+  `WoodModel.errorQuantiles(burns, 0.20, 0.80)` over de komplette fyringer med
+  gemt bud, mindst 6 stk. Baandet ligger om det viste tal, har mindst 10 % og
+  hoejst 50 % bredde, holdes inden for det maalte omraade minus forloebet, og
+  det viste tal ligger altid inde i baandet. Det regnes foerst EFTER klampen, saa
+  baand og nedtaelling ikke peger paa hver sin fyr. Log:
+  `braende;baand;grund=fejl;n=;p20=;p80=;mid=;lav=;hoej=`. Under 6 fejl bruges
+  5.70's historikbaand som reserve.
+- **«Maalt omraade» er vaek fra skaermen** (134-845 min sagde intet), og
+  klokkeslaet vises kun, naar baandet er under 4 timer; ellers vises en varighed,
+  og baandet staar i anden linje.
+- **Nedtaellingen maa indhente en flyttet laengde hurtigere**: 25 % pr. tjek,
+  naar kurven ikke har overtaget, ellers 12 %. 8/12 stod den paa 315 min, mens
+  laengden minus forloeb sagde 574.
+
+Proever: `tools/sim/backup.sh` koerer nu ogsaa `BandTest` (fejlkvantiler og
+baandets graenser) og `anchor.py` (flad kurve i 60 min; ankeret skal ligge efter
+det flade stykke og hoejst 20 min foer den maalte rejsning). 5.70 bestod ikke
+ankerproeven.
+
+Naeste fyring skal vise: `braende;anker;...;grund=pille_hurtig;ret=0` eller et
+anker efter rejsningen, `braende;baand;grund=fejl;...;mid=` hvor `mid` er
+`wood_min_value`, og `braende;laert;...;min=` mod den virkelige optaending.
+
 ## 5.70
 
 - **Foerste bud er medianen af de sidste 8 fyringer.** Maalt i leave-one-out

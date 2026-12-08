@@ -462,7 +462,12 @@ final class WoodFire {
             // 15.31.15 - midt i pille-drift paa 48 K, 55 min foer optaendingen.
             // Rettelsen hoerer kun til riseStart-stien og maa ikke roere den
             // maalte tid.
-            boolean fromPelletFast = fastAnchorAt > 0 && fastAnchorAt > riseAt
+            // 5.71: den maalte tid maa ikke tabe til kurvens punkt. 8/12 laa
+            // kurvens punkt senere end den maalte 16.26.15, saa reglen faldt
+            // tilbage til riseStart-stien, og den laerte rettelse blev trukket
+            // fra: ankeret blev 15.31.15 - 36 min foer optaendingen og midt i
+            // et fladt stykke paa 48,9-49,2 K. Er tiden maalt, vinder den.
+            boolean fromPelletFast = fastAnchorAt > 0
                     && now - fastAnchorAt <= 120 * 60L;
             if (fromPelletFast) {
                 riseAt = fastAnchorAt;
@@ -517,6 +522,11 @@ final class WoodFire {
                     // maalt - saa maa den laerte rettelse ikke traekkes fra.
                     int ret = fastAt > 0 || fromPelletFast
                             ? 0 : TimerStore.woodStartShift(context);
+                    // 5.71: rettelsen var 55 minutter - en sum af gamle tryk,
+                    // ikke en maalt forsinkelse. Maalt i 5.48 var den 4-9
+                    // minutter, saa den maa ikke flytte et anker mere end en
+                    // halv time.
+                    ret = Math.max(-30, Math.min(30, ret));
                     long chosen = fastAt > 0 ? fastAt : riseAt - ret * 60L;
                     if (chosen > now) {
                         chosen = now;
@@ -525,6 +535,22 @@ final class WoodFire {
                     // frem af den laerte rettelse; klampen hoerer til den korte kurve.
                     if (fastAt <= 0 && chosen < riseAt - WoodStart.MAX_SHIFT * 60L) {
                         chosen = riseAt - WoodStart.MAX_SHIFT * 60L;
+                    }
+                    // 5.71: et anker maa ikke ligge i et fladt stykke. 8/12
+                    // stod temperaturen stille paa 48,9-49,2 K i 40 minutter,
+                    // og ankeret blev lagt midt i det, 36 min foer ilden.
+                    // Kurven skal have rejst sig mindst 2 K inden for 15
+                    // minutter; sker det foerst senere, flyttes ankeret frem
+                    // til det punkt, hvor rejsningen faktisk begyndte.
+                    // En maalt pille-tid kan vaere foraeldet, naar pillefyret
+                    // stoppede uden at slippe laasen, saa gulvet gaelder begge
+                    // veje.
+                    if (fastAt <= 0) {
+                        long confirmed = riseConfirmed(historyTimes, historyValues,
+                                chosen, 15 * 60L, 2.0);
+                        if (confirmed > 0 && confirmed - chosen > 20 * 60L) {
+                            chosen = confirmed;
+                        }
                     }
                     out.put("burn_start", chosen);
                     TimerStore.setWoodRiseAnchor(context, chosen);
@@ -539,6 +565,31 @@ final class WoodFire {
                             + ";foer=" + earlierStart + ";laast=1"
                             + (ret != 0 || fromPelletFast
                                 ? ";ret=" + ret : ""));
+                }
+            }
+            // 5.71: et anker, der allerede var laast, blev foer staaende hele
+            // fyringen, ogsaa naar kurven senere viste, at der ikke var ild i
+            // fyret paa det tidspunkt. 8/12 blev fyringen derfor laert 36
+            // minutter for lang. Rettelsen maa kun ske én gang pr. fyring,
+            // kun naar en rejsning er maalt senere, og kun naar kurven - ikke
+            // et tryk - satte ankeret.
+            long flatFix = TimerStore.woodFlatFix(context);
+            if (anchorLock > 0 && flatFix != anchorLock && fastAt <= 0
+                    && current > threshold && now - anchorLock <= 12 * 3600L) {
+                long confirmed = riseConfirmed(historyTimes, historyValues,
+                        anchorLock, 15 * 60L, 2.0);
+                if (confirmed > 0 && confirmed - anchorLock > 20 * 60L) {
+                    Diag.log(context, "braende;anker;ret;fra=" + anchorLock
+                            + ";til=" + confirmed + ";grund=flad");
+                    TimerStore.setWoodAnchorBurn(context, confirmed);
+                    TimerStore.setWoodRiseAnchor(context, confirmed);
+                    TimerStore.setWoodFlatFix(context, confirmed);
+                    // 5.71: rejsningen skal gaelde i det samme tjek. Uden
+                    // freshAnchor blev forloeb og baand regnet paa det gamle
+                    // anker, mens det gemte var det nye.
+                    freshAnchor = confirmed;
+                    anchorLock = confirmed;
+                    out.put("burn_start", confirmed);
                 }
             }
             if (current <= threshold) {
@@ -1249,104 +1300,6 @@ final class WoodFire {
                 return reason(out, "far");
             }
 
-            // Spændet mellem de tidligere optændinger vises som et interval,
-            // så usikkerheden kan ses.
-            double low = Double.NaN;
-            double high = Double.NaN;
-            double wideLow = Double.NaN;
-            double wideHigh = Double.NaN;
-            // 5.70: baandet regnes fra historikken - p25 og p75 af de maalte
-            // fyringer minus det, der er gaaet - i stedet for som en procent om
-            // buddet. Det gamle baand havde sin nedre kant klemt til at ligge
-            // under buddet og kunne derfor ikke sige "senere", netop naar buddet
-            // var for lavt (8/12: 186 vist, baand 180-466).
-            boolean bandFromHistory = histBand != null
-                    && !Double.isNaN(histBand[0]) && !Double.isNaN(histBand[1])
-                    && !Double.isNaN(elapsed);
-            // 5.70: et baand, der er loebet toer for tid, er vaerre end intet
-            // baand. Er fyringen allerede laengere end p75 (eller end den
-            // laengste maalte fyring), kollapsede baandet til 5-9 minutter, og
-            // hovedlinjen ville sige "brugt mellem 21.05 og 21.14", mens fyret
-            // brandte videre. Baandet sendes derfor kun, naar der er mindst 45
-            // minutter tilbage af det.
-            boolean narrowRoom = bandFromHistory && histBand[1] - elapsed >= 45;
-            boolean wideRoom = bandFromHistory && !Double.isNaN(histBand[3])
-                    && histBand[3] - elapsed >= 45;
-            if (narrowRoom) {
-                low = Math.max(5, histBand[0] - elapsed);
-                high = Math.max(low + 4, histBand[1] - elapsed);
-            }
-            if (wideRoom) {
-                wideLow = Math.max(1, histBand[2] - elapsed);
-                wideHigh = Math.max(wideLow + 4, histBand[3] - elapsed);
-            }
-            // Naar kurven har vaeret maalt i ti minutter, skal baandet ikke
-            // sendes mere: saa viser hovedlinjen det ene tal og bliver der.
-            if (curveSettled) {
-                low = Double.NaN;
-                high = Double.NaN;
-                wideLow = Double.NaN;
-                wideHigh = Double.NaN;
-            }
-            // Skrives én gang pr. fyring, saa et manglende baand kan forklares
-            // ud fra loggen i stedet for at blive gaettet.
-            if (bandFromHistory && !narrowRoom) {
-                long gone = previousEstimate.optLong("band_gone", 0L);
-                if (gone != burnStart) {
-                    Diag.log(context, "braende;baand;vaek=1;grund=forloeb;forloeb="
-                            + Math.round(elapsed) + ";p75="
-                            + Math.round(histBand[1]));
-                    out.put("band_gone", burnStart);
-                }
-            }
-            double[] band = bandFromHistory ? null : WoodModel.errorBand(burns);
-            if (band != null) {
-                // Spændet følger, hvor meget de tidligere bud ramte ved siden af.
-                // Jo længere tid der er tilbage, jo bredere er spændet.
-                double widen = Math.max(1.0,
-                        Math.min(2.0, Math.sqrt(Math.max(0.5, minutes / 120.0))));
-                low = minutes * (1 + band[0] * widen);
-                high = minutes * (1 + band[1] * widen);
-            } else if (!bandFromHistory) {
-                double[] spread = WoodModel.spread(burns);
-                double median = WoodModel.median(burns);
-                if (spread != null && median > 0) {
-                    low = minutes * spread[0] / median;
-                    high = minutes * spread[1] / median;
-                }
-            }
-            // Baandet maa ikke blive bredere, end historikken kan baere. 4/12
-            // fik et bud paa 650 minutter en oevre graense paa 1622 minutter (27
-            // timer), og det siger ingenting om, hvornaar braendet slipper op.
-            // Den oevre kant bindes derfor til den laengste fyring, der faktisk
-            // er maalt, og den nedre maa ikke ligge over buddet selv.
-            if (!bandFromHistory && !Double.isNaN(low) && !Double.isNaN(high)) {
-                double[] seen = WoodModel.spread(burns);
-                if (seen != null && seen[1] > 0) {
-                    high = Math.min(high, Math.max(minutes * 1.05, 1.3 * seen[1]));
-                }
-                low = Math.max(5, Math.min(low, minutes));
-                high = Math.max(high, minutes);
-            }
-            if (!Double.isNaN(low) && !Double.isNaN(high)) {
-                long lowMinutes = Math.max(1, Math.round(low));
-                long highMinutes = Math.round(high);
-                if (highMinutes > lowMinutes + 4) {
-                    out.put("low", lowMinutes);
-                    out.put("high", highMinutes);
-                }
-            }
-            // 5.70: hele det maalte omraade, til hjaelpeteksten. Det smalle
-            // baand daekker omkring halvdelen af fyringerne, det brede naesten
-            // alle, og forskellen kan ses i stedet for at blive gaettet.
-            if (!Double.isNaN(wideLow) && !Double.isNaN(wideHigh)) {
-                long wideLowMinutes = Math.max(1, Math.round(wideLow));
-                long wideHighMinutes = Math.round(wideHigh);
-                if (wideHighMinutes > wideLowMinutes + 4) {
-                    out.put("wide_low", wideLowMinutes);
-                    out.put("wide_high", wideHighMinutes);
-                }
-            }
             int[] hits = WoodModel.hits(burns);
             if (hits[1] > 0) {
                 out.put("hits", hits[0]);
@@ -1433,8 +1386,15 @@ final class WoodFire {
                         // derfor staaende hele fyringen (8/12: 186 vist, mens
                         // kurven ville 214). Stigningen har nu samme hastighed som
                         // faldet: hoest 12 % pr. tjek.
+                        // 5.71: er tallet ikke laast af kurven, maa det
+                        // indhente en flyttet laengde hurtigere. 8/12 stod
+                        // nedtaellingen paa 315 min, mens laengden minus
+                        // forloeb sagde 574, og den ville bruge en halv time
+                        // paa at komme derop med 12 % pr. tjek. Kurvens egne
+                        // hop holdes stadig doempet til 12 %.
+                        double shareUp = curveSettled ? 0.12 : 0.25;
                         int limitUp = Math.max(12,
-                                (int) Math.round(0.12 * wasShown));
+                                (int) Math.round(shareUp * wasShown));
                         if (shown > wasShown + limitUp) {
                             shown = wasShown + limitUp;
                         }
@@ -1448,6 +1408,161 @@ final class WoodFire {
                 // Der skrives kun, naar tallet aendrer sig.
                 if (shownFor != burnStart || shown != wasShown) {
                     TimerStore.setWoodMin(context, burnStart, shown);
+                }
+            }
+            // 5.71: baandet regnes her, efter klampen, saa det ligger om det
+            // tal, brugeren ser. Foer blev det regnet paa tallet foer klampen,
+            // og saa kunne baandet og nedtaellingen pege paa hver sin fyr
+            // (8/12: nedtaelling 315, baand 448-722).
+            // Spændet mellem de tidligere optændinger vises som et interval,
+            // så usikkerheden kan ses.
+            double low = Double.NaN;
+            double high = Double.NaN;
+            double wideLow = Double.NaN;
+            double wideHigh = Double.NaN;
+            // 5.70: baandet regnes fra historikken - p25 og p75 af de maalte
+            // fyringer minus det, der er gaaet - i stedet for som en procent om
+            // buddet. Det gamle baand havde sin nedre kant klemt til at ligge
+            // under buddet og kunne derfor ikke sige "senere", netop naar buddet
+            // var for lavt (8/12: 186 vist, baand 180-466).
+            // 5.71: baandet regnes af appens egne fejl i stedet for af
+            // laengdernes percentiler. 8/12 faldt baandets oeverste kant sammen
+            // med medianen (p75 = 903, median = 902,5), saa det kunne ikke
+            // sige "senere", netop naar buddet var for lavt, og det viste tal
+            // stod uden for baandet: 315 mod 448-722. Nu ligger baandet om det
+            // viste tal, og det bliver smalt af sig selv, naar buddene bliver
+            // gode. Er der under seks fyringer med gemt bud, bruges
+            // historikken som foer.
+            double[] errBand = WoodModel.errorQuantiles(burns, 0.20, 0.80);
+            boolean bandFromError = errBand != null && errBand[2] >= 6
+                    && !Double.isNaN(errBand[0]) && !Double.isNaN(errBand[1])
+                    && !Double.isNaN(minutes);
+            boolean bandFromHistory = !bandFromError && histBand != null
+                    && !Double.isNaN(histBand[0]) && !Double.isNaN(histBand[1])
+                    && !Double.isNaN(elapsed);
+            // 5.70: et baand, der er loebet toer for tid, er vaerre end intet
+            // baand. Er fyringen allerede laengere end p75 (eller end den
+            // laengste maalte fyring), kollapsede baandet til 5-9 minutter, og
+            // hovedlinjen ville sige "brugt mellem 21.05 og 21.14", mens fyret
+            // brandte videre. Baandet sendes derfor kun, naar der er mindst 45
+            // minutter tilbage af det.
+            boolean narrowRoom = bandFromHistory && histBand[1] - elapsed >= 45;
+            boolean wideRoom = bandFromHistory && !Double.isNaN(histBand[3])
+                    && histBand[3] - elapsed >= 45;
+            if (narrowRoom) {
+                low = Math.max(5, histBand[0] - elapsed);
+                high = Math.max(low + 4, histBand[1] - elapsed);
+            }
+            if (wideRoom) {
+                wideLow = Math.max(1, histBand[2] - elapsed);
+                wideHigh = Math.max(wideLow + 4, histBand[3] - elapsed);
+            }
+            if (bandFromError) {
+                double mid = minutes;
+                double loEdge = mid * (1 + errBand[0]);
+                double hiEdge = mid * (1 + errBand[1]);
+                // Mindst 10 % og hoejst 50 % bredde: et baand paa under ti
+                // minutter siger intet, og et paa over det dobbelte er et
+                // loefte, appen ikke kan holde.
+                if (loEdge > mid * 0.90) {
+                    loEdge = mid * 0.90;
+                }
+                if (hiEdge < mid * 1.10) {
+                    hiEdge = mid * 1.10;
+                }
+                if (loEdge < mid * 0.50) {
+                    loEdge = mid * 0.50;
+                }
+                if (hiEdge > mid * 1.50) {
+                    hiEdge = mid * 1.50;
+                }
+                // Aldrig ud over det maalte omraade minus det, der er gaaet.
+                if (histBand != null && !Double.isNaN(elapsed)) {
+                    loEdge = Math.max(loEdge, histBand[2] - elapsed);
+                    hiEdge = Math.min(hiEdge, histBand[3] - elapsed);
+                }
+                // Det viste tal skal ligge inde i baandet.
+                loEdge = Math.min(loEdge, mid);
+                hiEdge = Math.max(hiEdge, mid);
+                low = Math.max(1, loEdge);
+                high = Math.max(low + 4, hiEdge);
+                if (previousEstimate.optLong("band_err", 0L) != burnStart) {
+                    Diag.log(context, "braende;baand;grund=fejl;n=" + (int) errBand[2]
+                            + ";p20=" + round(errBand[0], 2)
+                            + ";p80=" + round(errBand[1], 2)
+                            + ";mid=" + Math.round(minutes)
+                            + ";lav=" + Math.round(low)
+                            + ";hoej=" + Math.round(high));
+                    out.put("band_err", burnStart);
+                }
+            }
+            // Naar kurven har vaeret maalt i ti minutter, skal baandet ikke
+            // sendes mere: saa viser hovedlinjen det ene tal og bliver der.
+            if (curveSettled) {
+                low = Double.NaN;
+                high = Double.NaN;
+                wideLow = Double.NaN;
+                wideHigh = Double.NaN;
+            }
+            // Skrives én gang pr. fyring, saa et manglende baand kan forklares
+            // ud fra loggen i stedet for at blive gaettet.
+            if (bandFromHistory && !narrowRoom) {
+                long gone = previousEstimate.optLong("band_gone", 0L);
+                if (gone != burnStart) {
+                    Diag.log(context, "braende;baand;vaek=1;grund=forloeb;forloeb="
+                            + Math.round(elapsed) + ";p75="
+                            + Math.round(histBand[1]));
+                    out.put("band_gone", burnStart);
+                }
+            }
+            double[] band = (bandFromError || bandFromHistory)
+                    ? null : WoodModel.errorBand(burns);
+            if (band != null) {
+                // Spændet følger, hvor meget de tidligere bud ramte ved siden af.
+                // Jo længere tid der er tilbage, jo bredere er spændet.
+                double widen = Math.max(1.0,
+                        Math.min(2.0, Math.sqrt(Math.max(0.5, minutes / 120.0))));
+                low = minutes * (1 + band[0] * widen);
+                high = minutes * (1 + band[1] * widen);
+            } else if (!bandFromError && !bandFromHistory) {
+                double[] spread = WoodModel.spread(burns);
+                double median = WoodModel.median(burns);
+                if (spread != null && median > 0) {
+                    low = minutes * spread[0] / median;
+                    high = minutes * spread[1] / median;
+                }
+            }
+            // Baandet maa ikke blive bredere, end historikken kan baere. 4/12
+            // fik et bud paa 650 minutter en oevre graense paa 1622 minutter (27
+            // timer), og det siger ingenting om, hvornaar braendet slipper op.
+            // Den oevre kant bindes derfor til den laengste fyring, der faktisk
+            // er maalt, og den nedre maa ikke ligge over buddet selv.
+            if (!bandFromError && !bandFromHistory
+                    && !Double.isNaN(low) && !Double.isNaN(high)) {
+                double[] seen = WoodModel.spread(burns);
+                if (seen != null && seen[1] > 0) {
+                    high = Math.min(high, Math.max(minutes * 1.05, 1.3 * seen[1]));
+                }
+                low = Math.max(5, Math.min(low, minutes));
+                high = Math.max(high, minutes);
+            }
+            if (!Double.isNaN(low) && !Double.isNaN(high)) {
+                long lowMinutes = Math.max(1, Math.round(low));
+                long highMinutes = Math.round(high);
+                if (highMinutes > lowMinutes + 4) {
+                    out.put("low", lowMinutes);
+                    out.put("high", highMinutes);
+                }
+            }
+            // 5.70: hele det maalte omraade, til hjaelpeteksten. Det smalle
+            // baand daekker omkring halvdelen af fyringerne, det brede naesten
+            // alle, og forskellen kan ses i stedet for at blive gaettet.
+            if (!Double.isNaN(wideLow) && !Double.isNaN(wideHigh)) {
+                long wideLowMinutes = Math.max(1, Math.round(wideLow));
+                long wideHighMinutes = Math.round(wideHigh);
+                if (wideHighMinutes > wideLowMinutes + 4) {
+                    out.put("wide_low", wideLowMinutes);
+                    out.put("wide_high", wideHighMinutes);
                 }
             }
             out.put("min", Math.round(minutes));
@@ -1910,6 +2025,60 @@ final class WoodFire {
             }
         }
         return Double.NaN;
+    }
+
+    /**
+     * 5.71: det foerste tidspunkt fra `from`, hvor kurven er steget mindst
+     * `rise` K inden for `within` millisekunder. 0, naar den aldrig rejser
+     * sig. Bruges til at holde ankeret ude af et fladt stykke.
+     */
+    private static long riseConfirmed(List<Long> times, List<Double> values,
+            long from, long within, double rise) {
+        for (int i = 0; i < times.size(); i++) {
+            long at = times.get(i);
+            if (at < from) {
+                continue;
+            }
+            double base = values.get(i);
+            for (int j = i + 1; j < times.size(); j++) {
+                if (times.get(j) - at > within) {
+                    break;
+                }
+                if (values.get(j) - base >= rise) {
+                    // Rejsningen er bevist ved `at`. Ankeret skal ikke ligge
+                    // dér, men paa det seneste punkt foer den, hvor
+                    // temperaturen laa paa sit laveste - ellers blev et
+                    // fladt stykke talt med som fyring.
+                    return lowestBefore(times, values, from, at);
+                }
+            }
+        }
+        return 0L;
+    }
+
+    /**
+     * 5.71: det seneste punkt i [from, to], hvor temperaturen laa paa sit
+     * laveste (hoejst 0,3 K over). Det er dér, kurven stod stille, foer den
+     * rejste sig.
+     */
+    private static long lowestBefore(List<Long> times, List<Double> values,
+            long from, long to) {
+        double low = Double.MAX_VALUE;
+        long at = 0L;
+        for (int i = 0; i < times.size(); i++) {
+            long t = times.get(i);
+            if (t < from || t > to) {
+                continue;
+            }
+            double v = values.get(i);
+            if (v <= low + 0.3) {
+                if (v < low) {
+                    low = v;
+                }
+                at = t;
+            }
+        }
+        return at;
     }
 
     private static long riseStart(List<Long> times, double[] smooth, List<Double> raw) {

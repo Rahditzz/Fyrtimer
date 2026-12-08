@@ -11,3 +11,11 @@ export JAVA_HOME="${JAVA_HOME:-$WS/.toolchain/jdk/jdk-17.0.21.1+2}"
 cd "$HERE"
 # Windows-java vil have ; som classpath-separator, ogsaa fra Git Bash.
 "$JAVA_HOME/bin/java" -cp 'build/classes;lib/json.jar' dk.fyrtimer.app.BackupTest
+echo "--- baand (5.71) ---"
+"$JAVA_HOME/bin/java" -cp 'build/classes;lib/json.jar' dk.fyrtimer.app.BandTest
+echo "--- anker (5.71) ---"
+if command -v py >/dev/null 2>&1; then
+    py -3 "$HERE/anchor.py"
+else
+    python3 "$HERE/anchor.py"
+fi

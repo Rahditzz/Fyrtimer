@@ -1127,14 +1127,17 @@ function woodClock(est, minutes) {
    ovre kant, kollapser baandet til nogle faa minutter, og saa staar der
    "brugt om 5-9 min" midt i en fyring, der braender i timevis - den samme
    for-tidlige fejl, blot flyttet til den sene ende af fyringen. Derfor
-   kraeves mindst 45 minutters bredde, en ovre kant over 5 minutter, og et
-   estimat, der ikke er aeldre end 15 minutter. */
+   kraeves en ovre kant over 5 minutter, og et estimat, der ikke er aeldre
+   end 15 minutter.
+   5.71: baandet er nu ét interval om det viste tal, saa det kan vaere
+   smalt og stadig aerligt. Mindstemaalet er derfor 10 minutter i stedet
+   for 45 - det skal kun afvise et sammenklappet baand. */
 function woodHasBand(est) {
   if (!(est && est.ok && !est.measured)) return false;
   const low = Number(est.low);
   const high = Number(est.high);
   if (!(low > 0) || !(high > 0) || high < low) return false;
-  if (high - low < 45) return false;
+  if (high - low < 10) return false;
   if (high < 5) return false;
   const updated = Number(est.updated);
   if (!(updated > 0) || Date.now() / 1000 - updated > 15 * 60) return false;
@@ -1178,15 +1181,13 @@ function woodText(est) {
   if (!est) return "Ingen beregning endnu.";
   if (est.ok) {
     let text = est.updated ? "Opdateret kl. " + fmtHourMinute(est.updated) : "";
-    /* 5.70: baandet er p25-p75 af de maalte fyringer, og det brede baand er
-       hele det omraade, appen faktisk har maalt. Det brede skal staa her,
-       fordi det er det aerlige svar, naar spredningen er stor. */
+    /* 5.71: baandet er ét interval om det viste tal, regnet af appens egne
+       fejl. Det brede «målt område» er taget ud af teksten: det var hele det
+       maalte omraade og over ti timer bredt, saa det ikke sagde noget om,
+       hvornaar netop denne fyring slipper op. Tallene findes stadig i
+       estimatet, saa de kan ses i loggen. */
     if (est.low && est.high) {
       text += (text ? " · " : "") + "sandsynligvis " + fmtSpan(est.low) + "–" + fmtSpan(est.high);
-    }
-    if (est.wide_low && est.wide_high) {
-      text += (text ? " · " : "") + "målt område " + fmtSpan(est.wide_low)
-        + "–" + fmtSpan(est.wide_high);
     }
     if (est.hits && est.tries) {
       text += (text ? " · " : "") + "ramte " + est.hits + " af " + est.tries;
@@ -1241,7 +1242,10 @@ function renderWood(config) {
     /* 5.70: tidligt i en fyring kan intet tal vaere praecist - de maalte
        fyringer spreder sig for meget. Der vises derfor et interval, indtil
        fyringens egen kurve er maalt, og derefter ét tal som foer. */
-    if (woodHasBand(est)) {
+    /* 5.71: klokkeslaettet for baandets to kanter skrives kun, naar baandet
+       er hoejst fire timer bredt. Er det bredere, staar der to klokkeslaet
+       seks timer fra hinanden, og det er svaerere at laese end en varighed. */
+    if (woodHasBand(est) && Number(est.high) - Number(est.low) <= 240) {
       line.textContent = "Brændet er brugt mellem kl. "
         + fmtHourMinute(woodClock(est, est.low))
         + " og kl. " + fmtHourMinute(woodClock(est, est.high));

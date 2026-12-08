@@ -613,6 +613,18 @@ final class TimerStore {
     }
 
     /**
+     * 5.71: hvilken fyring der allerede har faaet rettet et anker, der laa i
+     * et fladt stykke. Rettelsen maa kun ske én gang pr. fyring.
+     */
+    static long woodFlatFix(Context context) {
+        return prefs(context).getLong("wood_flat_fix", 0L);
+    }
+
+    static void setWoodFlatFix(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_flat_fix", at));
+    }
+
+    /**
      * 5.27: det tal, der sidst blev vist som "braendet er brugt om", og den
      * fyring det hoerte til. Det bruges til at holde nedtaellingen monoton:
      * den maa falde, men ikke stige, saa laenge den samme fyring varer.

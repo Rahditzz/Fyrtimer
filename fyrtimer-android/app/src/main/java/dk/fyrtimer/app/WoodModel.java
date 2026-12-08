@@ -685,6 +685,33 @@ final class WoodModel {
         return new double[]{percentile(values, 0.1), percentile(values, 0.9)};
     }
 
+    /**
+     * 5.71: baandet om det viste tal, regnet af hvor galt appens egne bud ramte.
+     * Returnerer {p_lo, p_hi, n} af den relative fejl (minutter/bud - 1) for de
+     * komplette fyringer, der har et gemt bud. Baandet bygges altsaa ikke af
+     * laengde-percentiler: 8/12 blev baandets oeverste kant medianen selv, saa
+     * det ikke kunne sige "senere", netop naar buddet var for lavt. Er der
+     * intet brugbart bud, er alle tre tal NaN, og kalderen falder tilbage til
+     * historyBand.
+     */
+    static double[] errorQuantiles(List<Burn> burns, double lo, double hi) {
+        List<Double> errors = new ArrayList<>();
+        for (Burn burn : complete(burns)) {
+            if (!Double.isNaN(burn.predicted) && burn.predicted >= 20) {
+                errors.add(burn.minutes / burn.predicted - 1.0);
+            }
+        }
+        if (errors.isEmpty()) {
+            return new double[]{Double.NaN, Double.NaN, 0};
+        }
+        double[] values = new double[errors.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = errors.get(i);
+        }
+        Arrays.sort(values);
+        return new double[]{percentile(values, lo), percentile(values, hi), values.length};
+    }
+
     /** Hvor mange af de seneste bud der ramte inden for tolerancen. */
     static int[] hits(List<Burn> burns) {
         int total = 0;
