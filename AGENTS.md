@@ -317,6 +317,40 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.69
+
+- **Ankeret maa ikke skubbes af den laerte startrettelse, naar tiden er
+  maalt.** `braende;pille;hurtig` satte 8/12 optaendingen rigtigt til 16.26.15
+  (temp 55,3), men `woodStartShift` trak 55 minutter fra, saa ankeret blev
+  15.31.15 - midt i pille-drift paa 48-49 K, 55 minutter foer der blev taendt.
+  Fyringen blev talt 55 minutter for lang: `inde=65min` i stedet for 10, og
+  buddet startede 55 minutter bagud. Rettelsen hoerer kun til `riseStart`-stien;
+  kommer tiden fra pille-hurtig-punktet, bruges den ubeskaaret, og loggen
+  skriver `grund=pille_hurtig;ret=0`. Hullet er ikke lukket: er
+  pille-hurtig-punktet mere end 120 min gammelt, da ankeret blev sat,
+  springes det over, og rettelsen traekkes stadig fra en sen `riseStart`.
+- **Loggen siger nu, om kurven var maalt.** `braende;bud` har faaet
+  `;maalt=0/1`. Feltet beskriver tjekket, ikke hvem der satte `total`:
+  laasen falder efter 45 min, mens kurven foerst er maalt efter 60, saa den
+  linexaere model kan ikke laengere saette den laaste laengde. Forloebs-
+  blandingen bruger ogsaa den laaste laengde, saa et lavt fit ikke kan
+  halvere nedtaellingen midt i fyringen. Det andet kald til `predict` (naar
+  en fyring laeres uden et vist bud) regner nu som `measured=false`, saa
+  `burn.predicted` og skaevhedslaeringen bygger paa vaegtningen.
+- **Den linexaere model maa ikke saette det foerste bud.** 8/12 kl. 16.36 gav
+  `learned=1` og fittet 219 min til en fyring, der lige havde passeret 60 K. I
+  gaar gav samme fit 634 min for samme slags fyring, saa tallet er ustabilt,
+  netop naar kurven ikke findes endnu. `WoodModel.predict` har nu en
+  `measured`-parameter, og den gamle signatur regner som `measured=false`, saa
+  en glemt kaldesti ikke kan give det lave tal. `WoodFire` saetter flaget, naar
+  toppen er sat, kurven har vaeret paa vej ned i 30 min, og fyringen har
+  braendt i 60 min. Foer det er svaret vaegtningen af de tidligere fyringer.
+- Maalt: `assembleDebug` groen, 26 proever groenne. Simulatoren kan ikke
+  skelne reglerne, fordi dens historik faar fittet til at falde tilbage til
+  vaegtningen; virkningen skal derfor ses i en rigtig fyring, hvor
+  `braende;bud` skal ligge paa historikkens niveau og ikke under den korteste
+  maalte fyring.
+
 ## 5.68
 
 - **Den linexaere model skal vinde, foer den bruges.** `WoodModel.predict`

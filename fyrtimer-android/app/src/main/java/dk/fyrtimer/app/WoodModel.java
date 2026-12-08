@@ -281,8 +281,26 @@ final class WoodModel {
     /** Sandsynlig varighed for en optænding med disse egenskaber. */
     static double predict(List<Burn> burns, double peak, double rise, double start,
             double outdoor, double wind, double drift, int draws) {
+        // 5.69: en glemt kaldesti må ikke give det lave tal, så den gamle
+        // signatur regner som en fyring uden målt kurve.
+        return predict(burns, peak, rise, start, outdoor, wind, drift, draws, false);
+    }
+
+    /**
+     * 5.69: samme bud, men med visheden om, hvorvidt fyringen har en målt
+     * kurve. Den lineære model gav 219 min for en fyring, der lige havde
+     * passeret 60 K, og i går gav samme fit 634 min for samme slags fyring.
+     * Fittet er ustabilt, før kurven findes, så det må først sætte tallet, når
+     * fyringen har en faktisk form. Uden en målt kurve er svaret vægtningen af
+     * de tidligere fyringer, som altid ligger inden for det målte område.
+     */
+    static double predict(List<Burn> burns, double peak, double rise, double start,
+            double outdoor, double wind, double drift, int draws, boolean measured) {
         double weighted = weighted(burns, peak, rise, start, outdoor, wind);
         List<Burn> usable = complete(burns);
+        if (!measured) {
+            return weighted;
+        }
         // 5.68: den linexaere model maa kun bruges, naar den faktisk
         // vinder over vaegtningen i leave-one-out. Med 15 fyringer og 7
         // koefficienter er fittet degenereret: den gav 233-251 min for

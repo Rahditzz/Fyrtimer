@@ -456,8 +456,15 @@ final class WoodFire {
             // finder. 6/12 blev den kolde top i pillefyrets langsomme opvarmning
             // valgt (ca. 16.00) i stedet for de 16.30, hvor baalet tog over.
             long fastAnchorAt = TimerStore.woodPelletStart(context);
-            if (fastAnchorAt > 0 && fastAnchorAt > riseAt
-                    && now - fastAnchorAt <= 120 * 60L) {
+            // 5.69: punktet fra pille-hurtig-reglen er en maalt tid, ikke et
+            // gaet. 8/12 kl. 16.26.15 blev det sat rigtigt (temp 55,3), men
+            // den laerte startrettelse trak 55 minutter fra og lagde ankeret
+            // 15.31.15 - midt i pille-drift paa 48 K, 55 min foer optaendingen.
+            // Rettelsen hoerer kun til riseStart-stien og maa ikke roere den
+            // maalte tid.
+            boolean fromPelletFast = fastAnchorAt > 0 && fastAnchorAt > riseAt
+                    && now - fastAnchorAt <= 120 * 60L;
+            if (fromPelletFast) {
                 riseAt = fastAnchorAt;
             }
             // 5.48/5.50: trykket paa «Fyld» er ikke ankeret - knapperne skal
@@ -465,7 +472,8 @@ final class WoodFire {
             // er timer gammel, hvor riseStart kun ser den sidste time.
             // Maalt: 6/12 16.23.47 mod optaendingen 16.19.30 (+4,3 min),
             // nattefyringen 5/12 +8,7 min - lidt sent, aldrig for tidligt.
-            String anchorWhy = fastAt > 0 ? "hurtig" : "stigning";
+            String anchorWhy = fastAt > 0 ? "hurtig"
+                    : fromPelletFast ? "pille_hurtig" : "stigning";
             long anchorAt = fastAt > 0 ? fastAt : riseAt;
             // 5.50: engangs-rettelse af det anker, 5.48 satte 31 min for tidligt
             // paa fyringen 6/12 (15.48.30 i stedet for 16.19.30). Den maa kun
@@ -505,7 +513,10 @@ final class WoodFire {
                     // definition senere end optaendingen. Natten til 6/12 blev fyret taendt
                     // 22.30, men ankeret faldt 23.26. Rettelser af starten gemmes, og deres
                     // median flytter de naeste ankere samme sted hen uden et tryk.
-                    int ret = fastAt > 0 ? 0 : TimerStore.woodStartShift(context);
+                    // 5.69: kom tiden fra pille-hurtig-punktet, er den allerede
+                    // maalt - saa maa den laerte rettelse ikke traekkes fra.
+                    int ret = fastAt > 0 || fromPelletFast
+                            ? 0 : TimerStore.woodStartShift(context);
                     long chosen = fastAt > 0 ? fastAt : riseAt - ret * 60L;
                     if (chosen > now) {
                         chosen = now;
@@ -526,7 +537,8 @@ final class WoodFire {
                             + ";temp=" + round(current, 1)
                             + ";pille_top=" + TimerStore.pelletTopAt(context)
                             + ";foer=" + earlierStart + ";laast=1"
-                            + (ret != 0 ? ";ret=" + ret : ""));
+                            + (ret != 0 || fromPelletFast
+                                ? ";ret=" + ret : ""));
                 }
             }
             if (current <= threshold) {
@@ -787,8 +799,17 @@ final class WoodFire {
             // der blev fyldt på. Et koldt fyr skal varme huset op og brænder
             // kortere end et, der kun vedligeholder.
             double startTemp = beforeFill;
+            // 5.69: den lineære model må først sætte tallet, når fyringen har
+            // sin egen kurve. 8/12 gav fittet 219 min ti minutter efter
+            // krydsningen, midt i optændingen, hvor kurven stadig steg - og i
+            // går gav samme fit 634 min for samme slags fyring. Kurven er målt,
+            // når toppen er sat og temperaturen har været på vej ned i en halv
+            // time, og fyringen har brændt i en time. Før det er svaret
+            // vægtningen af de tidligere fyringer.
+            boolean curveMeasured = burnStart > 0 && decline >= 30
+                    && (now - burnStart) / 60.0 >= 60;
             double burnMinutes = WoodModel.predict(burns, peakNow, rise, startTemp,
-                    outdoor, wind, driftNow, draws);
+                    outdoor, wind, driftNow, draws, curveMeasured);
             // Den forventede længde af optændingen låses, når den er begyndt, og
             // låses kun op når der faktisk fyldes på. Før blev den regnet forfra
             // ved hvert tjek, så tiden voksede, hver gang toppen blev højere -
@@ -899,9 +920,13 @@ final class WoodFire {
                     double level = (smooth[smooth.length - 1] - threshold)
                             / (peakNow - threshold);
                     double progress = WoodModel.progressAt(burns, level);
+                    // 5.69: blandingens andet led bruger den laaste laengde,
+                    // ikke et frisk fit. Ellers kunne et lavt fit halvere
+                    // nedtaellingen midt i fyringen, naar kurven blev maalt.
+                    double length = !Double.isNaN(total) ? total : burnMinutes;
                     if (!Double.isNaN(progress) && progress > 0.05 && progress < 0.95) {
                         byDuration = (byDuration
-                                + Math.max(1, burnMinutes * (1 - progress))) / 2;
+                                + Math.max(1, length * (1 - progress))) / 2;
                     }
                 }
             }
@@ -1282,6 +1307,7 @@ final class WoodFire {
                             + ";min=" + bud
                             + ";total=" + (Double.isNaN(total)
                                     ? "?" : String.valueOf(Math.round(total)))
+                            + ";maalt=" + (curveMeasured ? 1 : 0)
                             + ";inde=" + Math.round(elapsed) + "min");
                 }
             }
