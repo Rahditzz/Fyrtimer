@@ -1528,4 +1528,10 @@
 2026-12-08 16:36:18;indstilling;wood_start_fixes=-15,-15,15,15,15,15,15,5,5→0:55
 2026-12-08 16:36:18;indstilling;wood_swing_pellet2=0.353→0.364
 2026-12-08 16:36:18;indstilling;wood_swing_wood2=1.791→1.803
-2026-12-08 16:36:19;log;vist=24t;linjer=1530;udeladt=5199
+2026-12-08 16:36:22;log;github;sendt;linjer=1531;kB=303;sti=logs/fyrtimer-log.txt
+2026-12-08 16:36:22;besked;fyrtimer-braende;Temperaturen er 62 grader
+2026-12-08 16:36:22;paamindelse;sendt;id=temperatur-60-fyr1796740275;linjer=1531;mark=temperatur
+2026-12-08 16:36:22;paamindelse;temperatur;id=temperatur-60-fyr1796740275;temp=62;over=60
+2026-12-08 16:37:33;status;temp=63.8;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-28.0;hopper24=14.9;diff=5;over=10;maalinger=338;aaldste=1439min;braende={"threshold":60,"now":63.8,"trend":0.2,"margin":3.8,"stigning25":12.3,"amp":2.6,"samples":21,"kw":0,"state":"state_9","pct":0,"hopper":-28,"hopper24":14.9,"swing":1.084,"out":0.8,"wind":0,"burn":66,"burn_avg":241,"measured":false,"low":244,"high":698,"hits":5,"tries":9,"ok":true,"decline":1,"min":254,"clock":1796759493,"burns":15,"complete":15,"learned":1,"peak":63.8,"draws":0,"burn_start":1796740275,"fill_at":0,"bias":0.17,"cooling":6.210434949025512E-4,"fc_low":-1.7,"fc_high":6.6,"rise":14.1,"start":49.7,"drift":3.4,"total":284,"by":254,"steady":0,"conf":"foreløbigt","updated":1796744253}
+2026-12-08 16:37:44;tryk Send log til GitHub
+2026-12-08 16:37:45;log;vist=24t;linjer=1536;udeladt=5199
