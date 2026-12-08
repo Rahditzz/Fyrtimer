@@ -2136,21 +2136,17 @@ final class WoodFire {
             // krydsede raa-kurven 60 kl. 07.15, men fyringen blev laert med
             // slut 07.35 og 906 min i stedet for 886.
             int down = rawEnd(times, values, i, threshold);
-            if (down < 0) {
-                // Ingen raa krydsning i historikken: brug den udjaevnede.
-                for (int j = i + 1; j < values.size(); j++) {
-                    if (smoothed[j] <= threshold - 1 && smoothed[j - 1] > threshold - 1) {
-                        down = j;
-                        break;
-                    }
-                }
-            }
+            // 5.67: den udjaevnede kurve bruges IKKE som slutning. Dens
+            // krydsning blev fundet uden hold-krav, saa et sving omkring
+            // graensen kunne lukke fyringen midt i (sving_omkring_60 blev
+            // laert som 480 min mod 640). Den raa krydsning og den flade
+            // regel nedenfor daekker alle kurverne.
             if (down < 0) {
                 // Et fyr, der ebber ud, flader ud over tom-graensen og krydser
                 // den maaske aldrig. Saa blev en hel nat aldrig laert. Ligger
                 // det stille taet paa graensen efter et fald, slutter fyringen
                 // der, hvor faldet stoppede.
-                down = flatEnd(smoothed, times, i, threshold);
+                down = flatEnd(smoothed, times, values, i, threshold);
                 if (down < 0) {
                     continue;
                 }
@@ -2849,7 +2845,8 @@ final class WoodFire {
      * der, hvor brændet slap op, selv om temperaturen aldrig kom under
      * grænsen. -1 hvis det stadig falder, eller stadig er for højt oppe.
      */
-    private static int flatEnd(double[] smoothed, List<Long> times, int up, int threshold) {
+    private static int flatEnd(double[] smoothed, List<Long> times,
+            List<Double> values, int up, int threshold) {
         int last = smoothed.length - 1;
         if (last <= up || smoothed[last] > threshold + 8) {
             return -1;
@@ -2874,7 +2871,15 @@ final class WoodFire {
             high = Math.max(high, smoothed[i]);
             low = Math.min(low, smoothed[i]);
         }
-        // Skal have ligget stille i 45 minutter...
+        // 5.67: den udjaevnede kurve alene kan ikke afgoere, om der er stille.
+        // Et sving paa +/-3 K om graensen udligner sig i et 30-minutters
+        // gennemsnit, men er ikke stille: sving_omkring_60 blev lukket som
+        // "flad" ved 480 min, 160 minutter for tidligt. Den raa kurve skal
+        // derfor ogsaa ligge inden for de samme 2 K.
+        for (int i = back; i <= last; i++) {
+            high = Math.max(high, values.get(i));
+            low = Math.min(low, values.get(i));
+        }
         if (high - low > 2.0) {
             return -1;
         }

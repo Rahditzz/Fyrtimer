@@ -317,6 +317,23 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.67
+
+- **Den flade noodregel skal ogsaa se den raa kurve.** Reglen doemte alene
+  paa den 30-minutters udjaevnede kurve. Et sving paa +/-3 K om graensen
+  udligner sig i gennemsnittet, saa `sving_omkring_60` blev laert som 480 min
+  mod kurvens 640 - 160 minutter for tidligt. Nu skal baade den udjaevnede og
+  den raa kurve ligge inden for 2 K i de tre timer, foer reglen bruges.
+- **Den udjaevnede noed-krydsning er fjernet.** Den blev fundet uden
+  hold-krav og kunne lukke en fyring, mens den raa krydsning endnu ikke havde
+  holdt i 30 minutter (`END_HOLD_MINUTES`). Tilbage er den raa krydsning med
+  hold og den flade regel, som tilsammen rammer alle otte kurver.
+- Maalt med `tools/sim/sweep.py` og `tools/sim/stress.py` (8 forloeb x 8
+  kurver, AR(1)-sto ej 1 K, 60 min ekstra hale): forloeb over 15 % fejl faldt
+  fra 4 til 0, for tidlige lukninger fra 9 til 5, median fra 4 % til 2 %.
+  Paa de rene kurver rammer begge varianter 8/8; 26 proever og
+  `assembleDebug` groenne.
+
 ## 5.66
 
 - **En fyring slutter, naar temperaturen gaar under tom-graensen - og det

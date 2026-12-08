@@ -19,3 +19,8 @@ fyrtimer-android/local.properties
 
 # Den byggede APK udgives via releases/
 !releases/*.apk
+
+# Simuleringens byggemappe og de genererede tabeller
+tools/sim/build/
+tools/sim/sweep-resultater.md
+tools/sim/stress-resultater.md
