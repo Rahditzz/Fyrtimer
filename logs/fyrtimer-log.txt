@@ -1487,4 +1487,9 @@
 2026-12-08 15:42:37;braende;naeste;min=10;sikring=30;exact=ja
 2026-12-08 15:42:37;start;version=5.67;android=37
 2026-12-08 15:42:37;app;version=5.67;kode=207;burns=15;fyld=15
-2026-12-08 15:42:38;log;vist=24t;linjer=1489;udeladt=5134
+2026-12-08 15:42:38;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
+2026-12-08 15:42:38;status;temp=48.9;oensket=50.0;kw=9.9;pct=61.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-26.0;hopper24=13.1;diff=5;over=10;maalinger=348;aaldste=1438min;braende={"threshold":60,"now":48.9,"trend":-0.4,"margin":-11.1,"stigning25":-1.5,"amp":0.1,"samples":20,"kw":9.9,"state":"state_5","pct":61,"hopper":-26,"hopper24":13.1,"swing":1.08,"ok":false,"reason":"pellet","burn_start":1796657180,"total":1106,"fill_at":1796659027,"updated":1796740952}
+2026-12-08 15:42:39;graf;offset=60min;brugt=ja;raa=3565s
+2026-12-08 15:42:41;start;version=5.67;android=37
+2026-12-08 15:42:41;braende;naeste;min=10;sikring=30;exact=ja
+2026-12-08 15:42:42;log;vist=24t;linjer=1494;udeladt=5134
