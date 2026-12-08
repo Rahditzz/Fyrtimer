@@ -25,6 +25,27 @@ To slags `#`-linjer styrer pillefyret, som ellers er slukket (`state_9`, 0 kW):
 # kw: 11             dets effekt
 ```
 
+## Parameter-sweep og støj-stress
+
+To værktøjer prøver slutningen systematisk i stedet for én kurve ad gangen:
+
+```bash
+bash tools/sim/build.sh
+py -3 tools/sim/sweep.py                  # hold 15-90, alle kurver pr. variant
+py -3 tools/sim/sweep.py --rawflat       # + raa krav i flad-slutningen
+py -3 tools/sim/sweep.py --nosmoothfall  # uden udjaevnét noed-krydsning
+py -3 tools/sim/stress.py --reps 8 --tail 60 \
+    tools/sim/build/sweep/<variant>/classes
+```
+
+`sweep.py` retter `END_HOLD_MINUTES`, `SMOOTH_MINUTES` og `FLAT_MINUTES` i en
+**kopi** af `WoodFire.java`, kompilerer hver variant for sig og måler den
+lærte varighed mod kurvens facit. `stress.py` laver AR(1)-støjede udgaver af
+kurverne (sigma 1 K, rho 0,7, en fast forskydning pr. kurve) og måler, hvor
+ofte slutningen rammer ved siden af. Med `--tail 60` fortsætter kurven 60
+minutter efter sit sidste punkt, som appen gør, når den bliver ved med at
+måle. Begge skriver en `*-resultater.md` ved siden af.
+
 ## Hvad der køres
 
 `build.sh` kopierer disse syv klasser fra `fyrtimer-android/` til

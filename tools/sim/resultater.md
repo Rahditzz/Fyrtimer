@@ -19,25 +19,25 @@ det sidste rolige bud foer fyringen sluttede.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | flad_883 | 1010 | 697 | 40 | -27 % | 1 | -22 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 2 | 5 | 0 | 7 |
 | kold_start_700 | 700 | 697 | 40 | 5 % | 9 | 0 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 1 | 17 | 0 | 9 |
-| lille_fyld_357 | 350 | 697 | 40 | 111 % | 34 | 7 % | braende;dom;antal=4;median=103;vaerst=278;graense=15 | 1 | 2 | 0 | 18 |
+| lille_fyld_357 | 350 | 697 | 40 | 111 % | 34 | 7 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 1 | 2 | 0 | 18 |
 | paafyldning_300 | 910 | 697 | 40 | -19 % | 10 | -1 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 2 | 6 | 0 | 1 |
 | pille_stadig_60 | 810 | 717 | 30 | -8 % | 9 | -8 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 1 | 18 | 0 | 10 |
 | sving_omkring_60 | 640 | 697 | 40 | 15 % | 47 | 6 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 2 | 6 | 0 | 5 |
-| tapning_midt | 750 | 697 | 40 | -2 % | 3 | -1 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 3 | 16 | 0 | 17 |
+| tapning_midt | 750 | 697 | 40 | -2 % | 3 | -1 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 3 | 16 | 0 | 16 |
 | varm_topop_1000 | 1000 | 717 | 40 | -24 % | 28 | 0 % | braende;dom;antal=4;median=100;vaerst=278;graense=15 | 2 | 31 | 0 | 9 |
 
 ## Uden seed
 
 | Kurve | Facit (min) | Foerste bud | ved inde | Fejl | Sidste bud | Fejl | Dom (median/vaerst) | Slip | Holdt | Loft | Daempet |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| flad_883 | 1010 | 50 | 210 | -74 % | 4 | -13 % | braende;dom;antal=1;median=720;vaerst=720;graense=15 | 2 | 18 | 24 | 8 |
-| kold_start_700 | 700 | 50 | 210 | -63 % | 9 | 0 % | braende;dom;antal=1;median=720;vaerst=720;graense=15 | 1 | 14 | 24 | 8 |
-| lille_fyld_357 | 350 | 10 | 180 | -46 % | 5 | -1 % | - | 1 | 3 | 5 | 7 |
-| paafyldning_300 | 910 | 50 | 210 | -71 % | 10 | -1 % | braende;dom;antal=1;median=1460;vaerst=1460;graense=15 | 2 | 4 | 7 | 0 |
-| pille_stadig_60 | 810 | 50 | 220 | -67 % | 9 | -8 % | braende;dom;antal=1;median=840;vaerst=840;graense=15 | 1 | 12 | 23 | 8 |
-| sving_omkring_60 | 640 | 50 | 210 | -59 % | 47 | 6 % | braende;dom;antal=1;median=860;vaerst=860;graense=15 | 2 | 6 | 2 | 4 |
-| tapning_midt | 750 | 50 | 210 | -65 % | 45 | 5 % | braende;dom;antal=1;median=800;vaerst=800;graense=15 | 4 | 15 | 16 | 18 |
-| varm_topop_1000 | 1000 | 50 | 240 | -71 % | 28 | 0 % | braende;dom;antal=1;median=1180;vaerst=1180;graense=15 | 1 | 28 | 31 | 7 |
+| flad_883 | 1010 | 50 | 210 | -74 % | 525 | 51 % | braende;dom;antal=1;median=1140;vaerst=1140;graense=15 | 2 | 10 | 0 | 0 |
+| kold_start_700 | 700 | 50 | 210 | -63 % | 9 | 0 % | braende;dom;antal=1;median=1300;vaerst=1300;graense=15 | 1 | 14 | 0 | 8 |
+| lille_fyld_357 | 350 | 10 | 180 | -46 % | 5 | -1 % | - | 1 | 3 | 0 | 7 |
+| paafyldning_300 | 910 | 50 | 210 | -71 % | 10 | -1 % | braende;dom;antal=1;median=1720;vaerst=1720;graense=15 | 2 | 4 | 0 | 0 |
+| pille_stadig_60 | 810 | 50 | 220 | -67 % | 9 | -8 % | braende;dom;antal=1;median=1420;vaerst=1420;graense=15 | 1 | 12 | 0 | 8 |
+| sving_omkring_60 | 640 | 50 | 210 | -59 % | 47 | -2 % | braende;dom;antal=1;median=860;vaerst=860;graense=15 | 2 | 4 | 0 | 4 |
+| tapning_midt | 750 | 50 | 210 | -65 % | 3 | -1 % | braende;dom;antal=1;median=1400;vaerst=1400;graense=15 | 4 | 15 | 0 | 10 |
+| varm_topop_1000 | 1000 | 50 | 240 | -71 % | 28 | 0 % | braende;dom;antal=1;median=1900;vaerst=1900;graense=15 | 1 | 28 | 0 | 7 |
 
 ## Saadan laeses tabellen
 
@@ -55,75 +55,53 @@ det sidste rolige bud foer fyringen sluttede.
 
   simuleringen. `Slip` > 0 betyder, at klampen gav efter for kurven.
 
-## Med rigtige traek (--seed-real, 15 loggede fyringer, komplet=16)
+## 5.66: parameter-sweep (tools/sim/sweep.py)
 
-Historikken er her seedet med de traek, appen selv har logget (top, stigning,
-fald, starttemperatur) fra alle git-versioner af loggen - se seed-real.md.
+Alle 8 kurver koert gennem appens egen kode for hver kombination. `laert-fejl`
+er den laerte fyrings varighed mod kurvens facit; `for tidlig` er antal kurver,
+hvor fyringen blev lukket mere end 5 % for tidligt.
 
-| Kurve | Facit (min) | Laert varighed | Foerste bud | Fejl | Total ved bud |
-|---|---|---|---|---|---|
-| kold_start_700 | 700 | 750 | 233 | -67 % | 273 |
-| tapning_midt | 750 | 800 | 233 | -69 % | 273 |
-| pille_stadig_60 | 810 | 800 | 248 | -69 % | 278 |
-| sving_omkring_60 | 640 | 670 | 234 | -63 % | 274 |
-| lille_fyld_357 | 350 | 400 | 250 | -29 % | 290 |
-| paafyldning_300 | 910 | 950 | 234 | -74 % | 274 |
-| flad_883 | 1010 | 1060 | 234 | -77 % | 274 |
-| varm_topop_1000 | 1000 | 1050 | 251 | -75 % | 291 |
+| hold | smooth | flat | laert median/vaerst | for tidlig |
+|---|---|---|---|---|
+| 15 | 30 | 180 | 0/19 % | 1 (sving 520 mod 640) |
+| **30** | **30** | **180** | **0/0 %** | **0** |
+| 45 | 30 | 180 | 0/5 % | 0 |
+| 60 | 30 | 180 | 5/14 % | 0 |
+| 90 | 30 | 180 | 5/14 % | 0 |
+| 30 | 20 | 180 | 0/5 % | 0 (sving 610) |
+| 30 | 40 | 180 | 0/0 % | 0 |
+| 30 | 30 | 120 | 0/0 % | 0 |
+| 30 | 30 | 240 | 0/0 % | 0 |
 
-Det tidlige bud ligger paa 233-251 min for ALLE kurver (+/-4 %), mens facit
-spaender 350-1010 min. Baade vaegtet gennemsnit (697 min) og den lineære
-model (233-251 min) er altsaa praktisk taget konstante - se konklusionen i
-seed-real.md.
+30 minutter er det eneste hold-vindue, der rammer alle otte kurver praecist.
+15 minutter lukker sving-kurven midt i fyringen (520 mod 640), og 45 minutter
+og derover flytter slutningen 30-50 min bagud, fordi der ikke er maalt langt
+nok efter krydsningen. Udjaevning 30 og flad-vindue 180 staar derfor fast.
 
+Sweepen fandt ogsaa to fejl i selve slutningen, som de rene kurver afsloerer:
 
-## 5.59: roligt bud - foer og efter
+- Den flade noodregel doemte paa den UDJAEVNEDE kurve. sving_omkring_60
+  svinger 57-63 K, men efter 30-minutters udjaevning ligger den stille, saa
+  fyringen blev laert som 480 min (25 % for tidligt). Rettelse: den raa kurve
+  skal ogsaa ligge stille i vinduet.
+- Den udjaevnede noed-krydsning (uden hold-krav) kunne lukke en fyring, naar
+  den raa krydsning endnu ikke havde holdt i 30 min. Rettelse: fjern den, og
+  lad den flade regel og den raa krydsning klare det.
 
-Koert 7/12 efter 5.59 med `bash run.sh curves/<fil>.csv --seed-real`.
-"Foerste" er det bud appen gemmer ca. 30-40 min inde (gennemsnit eller
-lineaer model). "Roligt" er buddet fra `braende;bud;igen`, gemt naar
-fyringen er mindst 180 min inde - det er den samlede laengde fra ankeret,
-sa den kan holdes direkte op mod facit.
+## 5.66: sto ej-stress (tools/sim/stress.py)
 
-| Kurve | Facit | Foerste bud | Fejl | Roligt bud | ved inde | Fejl |
-|---|---|---|---|---|---|---|
-| flad_883 | 1010 | 234 | -73 % | 707 | 240 | **-30 %** |
-| kold_start_700 | 700 | 233 | -61 % | 677 | 240 | **-3 %** |
-| lille_fyld_357 | 350 | 250 | -17 % | 370 | 180 | **+6 %** |
-| paafyldning_300 | 910 | 234 | -70 % | 707 | 240 | **-22 %** |
-| pille_stadig_60 | 810 | 248 | -66 % | 773 | 230 | **-5 %** |
-| sving_omkring_60 | 640 | 234 | -57 % | 639 | 240 | **0 %** |
-| tapning_midt | 750 | 233 | -64 % | 716 | 250 | **-5 %** |
-| varm_topop_1000 | 1000 | 251 | -71 % | 1019 | 250 | **+2 %** |
+12 sto ejede udgaver af hver kurve, AR(1) sigma 1,0 K, rho 0,7, en fast
+forskydning pr. kurve, og 60 minutters ekstra hale (appen holder ikke op med
+at maale, fordi kurven slutter). 8 replikationer x 8 kurver = 64 forloeb pr.
+variant.
 
-Median af det rolige buds fejl: **5 %** (6 af 8 under 15 %, to over 25 %:
-flad_883 -30 % og paafyldning_300 -22 %). Det foerste bud ligger paa 233-251
-min for alle otte kurver, mens facit spænder 350-1010.
+| variant | maalt | median | 90 % | over 15 % | over 25 % | for tidlig | uden lært |
+|---|---|---|---|---|---|---|---|
+| 5.66 som bygget | 64 | 4 % | 9 % | 4 | 0 | 9 | 0 |
+| + raa krav i flad-slutningen | 62 | 3 % | 9 % | 4 | 1 | 11 | 2 |
+| + ogsaa hold paa udjaevnet krydsning | 60 | 3 % | 9 % | 1 | 0 | 9 | 4 |
+| **+ ingen udjaevnet noed-krydsning** | **62** | **2 %** | **7 %** | **0** | **0** | **5** | **2** |
 
-Med standard-seed (13 fyringer, gennemsnitsmodel) giver det rolige bud
--30, -8, +61, -22, -5, +8, -6 og +3 % - median 8 %. Det er den samme
-ordensstoerrelse: det rolige bud kan maales, det foerste kan ikke.
-
-`braende;dom` viser nu begge tal, fx
-`ro_antal=1;ro_median=50;ro_vaerst=50`. Bemærk at dommen maaler mod den
-laerte varighed (simuleringen laerte 1060 min for flad_883 mod kurvens 1010),
-mens tabellen ovenfor maaler mod kurvens facit.
-
-## 5.60: kurvens tal foer klampen
-
-5.59 blev maalt igen med den rettede betingelse. Klampen holder nu i 7 af de
-8 kurver (holdt=ja paa linjen), og det rolige bud skrives alligevel:
-
-| kurve | facit | roligt bud | fejl |
-|---|---|---|---|
-| sving_omkring_60 | 640 | 693 | +8 % |
-| kold_start_700 | 700 | 644 | -8 % |
-| tapning_midt | 750 | 708 | -6 % |
-| pille_stadig_60 | 810 | 770 | -5 % |
-| flad_883 | 883 | 707 | -20 % |
-| paafyldning_300 | 910 | 707 | -22 % |
-| varm_topop_1000 | 1000 | 1074 | +7 % |
-| lille_fyld_357 | 350 | 370 | +6 % (holdt=nej) |
-
-Medianfejl 8 %, vaerst 22 %. Foer 5.60 blev der slet ikke skrevet et roligt
-bud, naar klampen holdt - altsaa i 7 af 8 fyringer.
+Den sidste variant har ingen forloeb over 15 % fejl og halvt saa mange
+for-tidlige lukninger. Prisen er 2 af 64 forloeb, hvor fyringen endnu ikke var
+laert, da vinduet sluttede - ikke en forkert varighed.
