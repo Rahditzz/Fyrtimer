@@ -317,6 +317,45 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.70
+
+- **Foerste bud er medianen af de sidste 8 fyringer.** Maalt i leave-one-out
+  og i den raekkefoelge appen moeder fyringerne: lighedsvaegtningen gav
+  23,9-26,8 % median fejl med -15,5 % bias, medianen 9,3-10,4 % med -0,4 %.
+  Traekkene kan ikke skelne en fyring paa 315 fra en paa 1026 minutter (73 %
+  rigtigt mod 80 % ved at gaette "lang"), saa lighedskaernen kan ikke baere
+  noget. Den linexaere model saetter ikke laengere tallet.
+- **Baandet kommer fra historikken.** `low`/`high` er p25/p75 minus forloebet,
+  `wide_low`/`wide_high` er hele det maalte omraade. Foer blev baandet regnet
+  ud fra det viste tal, og dets nederste kant laa pr. konstruktion under
+  tallet, saa det kunne ikke sige "senere". Hovedlinjen i `index.html` viser
+  "mellem kl. X og kl. Y", indtil kurven har vaeret maalt i 10 minutter, og
+  kun naar baandet er mindst 45 min bredt - ellers kollapser det til 5-9 min
+  sent i en fyring, som braender laengere end p75.
+- **Laengden maa flytte sig begge veje.** `total = 0,75*gammel + 0,25*median`
+  ved hvert tjek, ogsaa efter 45 min, med loft 1,1 x den laengste maalte
+  fyring. Klampen paa det viste tal maa ogsaa stige, hoejst 12 % pr. tjek.
+  Maalet er den fulde laengde, ikke `forloeb + median`: den fejl blev fanget i
+  gennemgangen og ville have gjort, at nedtaellingen aldrig naaede nul (der
+  stod 239 min, da fyret slukkede, i stedet for 10).
+  Gevinsten er IKKE maalt: simuleringens historik er stationaer, saa `total`
+  har intet at flytte hen imod, og stress-tallene er uaendrede. Det skal ses
+  paa de naeste 3-5 rigtige fyringer.
+- Prisen for den bevægelige længde: den trækkes mod medianen ogsaa paa en
+  kort fyring, saa et lille fyr nu bliver overvurderet. Det er den modsatte
+  fejl af de 219 min, og baandet p25-p75 og den raa krydsning (`rawEnd`)
+  holder den i ave.
+- **Kurven overtager senere og klemt.** Fremskrivningen faar foerst vaegt efter
+  90 min under toppen og mindst 5 K fald, og et fremskrivningsdrevet `total`
+  klemmes til 0,5-2,0 x det maalte omraade. Forloebsniveauet laeses som maksimum
+  over de sidste 60 min og bruges kun over 0,35.
+- Maalt: 26 proever groenne, stress 32 fyringer med median 3 %, p90 9 %, 1 over
+  15 %, 0 over 25 %. Det er simulationens stationaere historik; virkningen paa
+  telefonen skal ses i de naeste 3-5 fyringer.
+- Antagelser der staar: om 15 % kan naas, naar facit selv spreder 28 % ved at
+  flytte ankeret; om median-8 er bedre end median-alle; og om graenserne
+  90 min / 5 K er de rigtige.
+
 ## 5.69
 
 - **Ankeret maa ikke skubbes af den laerte startrettelse, naar tiden er

@@ -614,6 +614,58 @@ final class WoodModel {
         return new double[]{percentile(values, 0.1), percentile(values, 0.9)};
     }
 
+    /**
+     * 5.70: medianen af de 8 nyeste målte fyringer. Det er det første bud.
+     * Målt bedst af de regler, der blev prøvet: 9,3-10,4 % median fejl mod
+     * vægtningens 23,9-26,8 %, og bias -0,4 % mod -15,5 %. Lighedskernen
+     * (top, rejsning, start) kan ikke skelne en fyring på 315 fra en på 1026
+     * minutter, så den gjorde buddet systematisk for lavt, og den lineære
+     * model kunne give 219 min midt i en optænding. Medianen er robust mod
+     * enkeltfyringer og holder sig inden for det målte område.
+     */
+    static double recentMedian(List<Burn> burns) {
+        List<Burn> usable = new ArrayList<>(complete(burns));
+        int keep = Math.min(8, usable.size());
+        if (keep == 0) {
+            return Double.NaN;
+        }
+        // De nyeste findes med en simpel udvælgelse: der er højst 40 at
+        // vælge imellem, så en sortering er ikke værd at indføre.
+        double[] values = new double[keep];
+        boolean[] used = new boolean[usable.size()];
+        for (int i = 0; i < keep; i++) {
+            int newest = -1;
+            for (int j = 0; j < usable.size(); j++) {
+                if (used[j]) {
+                    continue;
+                }
+                if (newest < 0 || usable.get(j).at > usable.get(newest).at) {
+                    newest = j;
+                }
+            }
+            used[newest] = true;
+            values[i] = usable.get(newest).minutes;
+        }
+        Arrays.sort(values);
+        return percentile(values, 0.5);
+    }
+
+    /**
+     * 5.70: båndet om buddet, regnet af historikken og ikke af buddet selv.
+     * Returnerer {25 %, 75 %, korteste, længste} målte varighed. Et bånd, der
+     * udledes af det viste tal, kan ikke sige, at fyringen bliver senere, og
+     * det er netop det, der skal kunne ses, når fyringen er lille. Er der
+     * under tre komplette fyringer, er alle fire NaN.
+     */
+    static double[] historyBand(List<Burn> burns) {
+        double[] values = durations(complete(burns));
+        if (values.length < 3) {
+            return new double[]{Double.NaN, Double.NaN, Double.NaN, Double.NaN};
+        }
+        return new double[]{percentile(values, 0.25), percentile(values, 0.75),
+                values[0], values[values.length - 1]};
+    }
+
     /** Hvor meget buddene plejer at ramme ved siden af (relativ fejl). */
     static double[] errorBand(List<Burn> burns) {
         List<Double> errors = new ArrayList<>();

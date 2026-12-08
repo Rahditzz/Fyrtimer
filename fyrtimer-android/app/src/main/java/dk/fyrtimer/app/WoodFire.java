@@ -808,8 +808,30 @@ final class WoodFire {
             // vægtningen af de tidligere fyringer.
             boolean curveMeasured = burnStart > 0 && decline >= 30
                     && (now - burnStart) / 60.0 >= 60;
-            double burnMinutes = WoodModel.predict(burns, peakNow, rise, startTemp,
-                    outdoor, wind, driftNow, draws, curveMeasured);
+            // 5.70: det foerste bud er medianen af de sidste otte maalte
+            // fyringer. Maalt i simulatoren: 9,3-10,4 % median fejl og -0,4 %
+            // skaevhed mod vaegtningens 23,9-26,8 % og -15,5 %. Vaegtningen
+            // laegger vaegt paa top, rejsning og start, og de traek kan ikke
+            // skelne en fyring paa 315 fra en paa 1026 minutter: den naermeste
+            // nabo rammer 22,6 % for lavt. Den linexaere model maa ikke saette
+            // tallet - den gav 24,5 % i leave-one-out og 54 % ti minutter inde,
+            // og 4 af 11 bud laa under den korteste fyring, der er maalt.
+            double historyMinutes = WoodModel.recentMedian(burns);
+            double burnMinutes = !Double.isNaN(historyMinutes)
+                    ? historyMinutes
+                    : WoodModel.predict(burns, peakNow, rise, startTemp,
+                            outdoor, wind, driftNow, draws, false);
+            // 5.70: baandet og fremskrivningens graenser kommer fra historikken,
+            // ikke fra buddet selv.
+            double[] histBand = WoodModel.historyBand(burns);
+            // 5.70: laengden maa ikke vokse forbi den laengste fyring, der er
+            // maalt. Braender fyret laengere end det, falder `byDuration` til
+            // NaN, og fremskrivningen overtager - saa nedtaellingen kan stadig
+            // naa nul. Loftet er det samme, som maalingen af forslaget brugte
+            // (1,1 x den laengste maalte fyring).
+            double totalLoft = histBand != null && histBand.length > 3
+                    && !Double.isNaN(histBand[3]) ? histBand[3] * 1.1
+                    : Double.NaN;
             // Den forventede længde af optændingen låses, når den er begyndt, og
             // låses kun op når der faktisk fyldes på. Før blev den regnet forfra
             // ved hvert tjek, så tiden voksede, hver gang toppen blev højere -
@@ -851,18 +873,30 @@ final class WoodFire {
                     // maa ikke springe: 4/12 gik buddet fra 775 til 650 minutter
                     // paa en time, fordi laengden blev regnet forfra ved hvert
                     // tjek. Naar der er maalt i tyve minutter, laegges den fast.
-                    double fresh = (now - burnStart) / 60.0 + burnMinutes;
+                    // 5.70: maalet er den fulde laengde, ikke "forloeb +
+                    // laengde". `burnMinutes` er en hel fyrings varighed, og
+                    // `total` er ogsaa en hel laengde (`byDuration = total -
+                    // elapsed`). Blev maalet skrevet som forloeb + laengde,
+                    // voksede det med tiden, og nedtaellingen kunne aldrig naa
+                    // nul: 8/12-fejlen i ny udgave.
+                    double fresh = burnMinutes;
                     if (sameBurn && !Double.isNaN(wasTotal) && wasTotal > 0
                             && (now - burnStart) / 60.0 >= 10) {
                         // Det foerste bud, der bygger paa fyringen selv, bliver
-                        // staaende - det er det samme tal, resten af fyringen
-                        // tæller ned fra. Foer blev laengden regnet forfra,
-                        // indtil der var gaaet 45 minutter, og 4/12 gik buddet
-                        // derfor fra 775 til 650 minutter paa en time. Der
-                        // gaettes ikke paa en procentgraense.
-                        fresh = wasTotal;
+                        // staaende som udgangspunkt - men det maa kunne rette
+                        // sig. Foer blev laengden laast efter ti minutter og stod
+                        // fast resten af fyringen (8/12: 284 min, mens baandet
+                        // var 180-466). Nu flytter den sig en fjerdedel af vejen
+                        // mod medianen ved hvert tjek, saa et skaevt foerste bud
+                        // kan rettes i stedet for at staa fast. Hvor meget det
+                        // vinder, er ikke maalt: simuleringens historik er
+                        // stationaer, saa der er intet at flytte hen imod.
+                        fresh = 0.75 * wasTotal + 0.25 * fresh;
                     }
                     total = fresh;
+                    if (!Double.isNaN(totalLoft) && total > totalLoft) {
+                        total = totalLoft;
+                    }
                 } else if (refilled) {
                     // Der er fyldt på: brændet brænder en optænding frem fra
                     // påfyldningen - ikke fra nu, hvis påfyldningen er sket,
@@ -881,7 +915,36 @@ final class WoodFire {
                     // 5.49: en paafyldning er ogsaa en fyldning.
                     countFillAuto(context, fillAt, "paafyldt");
                 } else {
-                    total = wasTotal;
+                    // 5.70: laengden maa ogsaa flytte sig efter de foerste 45
+                    // minutter. Foer stod den stille her resten af fyringen
+                    // (8/12: 284 min mod et baand paa 180-466), og
+                    // nedtaellingen loeb ud 210 min for tidligt i 8 af 9 maalte
+                    // forloeb. Blandingen er den samme som ovenfor, fordi den
+                    // blev maalt over hele fyringen; en fjerdedel pr. tjek er
+                    // valgt paa simulation, hvor helt fri laas gav 11,4 % mod
+                    // 7,0 % median fejl.
+                    // Maalet er den fulde laengde. Er der fyldt paa undervejs,
+                    // regnes den fra paafyldningen - ellers ville blandingen
+                    // traekke den fyring tilbage mod den gamle laengde. Aldrig
+                    // som forloeb + laengde: det maal vokser med tiden, og saa
+                    // naar nedtaellingen aldrig nul (fundet i gennemgangen af
+                    // 5.70: vist rest 239 min, da fyret slukkede).
+                    double target = lastFillAt > burnStart
+                            ? (lastFillAt - burnStart) / 60.0 + burnMinutes
+                            : burnMinutes;
+                    total = 0.75 * wasTotal + 0.25 * target;
+                    // Laengden maa kunne ses at flytte sig, men ikke fylde
+                    // loggen: der skrives kun ved mindst 15 minutters aendring.
+                    if (!Double.isNaN(wasTotal)
+                            && Math.abs(total - wasTotal) >= 15) {
+                        Diag.log(context, "braende;total;fra="
+                                + Math.round(wasTotal) + ";til="
+                                + Math.round(total) + ";grund=median;forloeb="
+                                + Math.round((now - burnStart) / 60.0) + "min");
+                    }
+                    if (!Double.isNaN(totalLoft) && total > totalLoft) {
+                        total = totalLoft;
+                    }
                 }
             }
             // Krydsningen må ikke smides væk, fordi den foreløbige længde er sat
@@ -915,16 +978,25 @@ final class WoodFire {
                 // Forløbskurven: hvor langt er en optænding typisk nået, når
                 // temperaturen står her? Den læres gennem hele optændingen.
                 if (burnStart > 0 && peakNow > threshold + 3) {
-                    // Niveauet læses på den udjævnede kurve: det er toppene, der
-                    // bliver mindre, der viser, hvor meget brænde der er tilbage.
-                    double level = (smooth[smooth.length - 1] - threshold)
+                    // 5.70: niveauet læses som det højeste af den udjævnede kurve
+                    // over den sidste time, ikke som den nyeste værdi. Det er
+                    // toppene, der bliver mindre, der viser, hvor meget brænde der
+                    // er tilbage, og et enkelt dyk gjorde foer niveauet for lavt,
+                    // saa forloebet blev laest for langt fremme (rigtig fyring:
+                    // -44 % i stedet for -20 %, 61 min inde).
+                    double levelTop = smooth[smooth.length - 1];
+                    for (int i = smooth.length - 1; i >= 0
+                            && now - times.get(i) <= 60 * 60L; i--) {
+                        levelTop = Math.max(levelTop, smooth[i]);
+                    }
+                    double level = (levelTop - threshold)
                             / (peakNow - threshold);
                     double progress = WoodModel.progressAt(burns, level);
                     // 5.69: blandingens andet led bruger den laaste laengde,
                     // ikke et frisk fit. Ellers kunne et lavt fit halvere
                     // nedtaellingen midt i fyringen, naar kurven blev maalt.
                     double length = !Double.isNaN(total) ? total : burnMinutes;
-                    if (!Double.isNaN(progress) && progress > 0.05 && progress < 0.95) {
+                    if (!Double.isNaN(progress) && progress > 0.35 && progress < 0.95) {
                         byDuration = (byDuration
                                 + Math.max(1, length * (1 - progress))) / 2;
                     }
@@ -982,7 +1054,28 @@ final class WoodFire {
             }
             // "measured" betyder nu, at fremskrivningen gav et tal — ikke bare at
             // der var en hældning at regne på.
-            out.put("measured", !Double.isNaN(measured));
+            // 5.70: feltet maa ikke slaas til og fra ved hvert tjek. Foer
+            // skiftede hovedlinjen mellem interval og et enkelt tal, hver gang
+            // fremskrivningen et oejeblik gav NaN. Nu taelles der fra den foerste
+            // maalte kurve i denne fyring, og skiftet sker foerst efter ti minutter -
+            // derefter bliver det staaende fyringen ud.
+            long measuredSince = previousEstimate.optLong("measured_since", 0L);
+            if (previousEstimate.optLong("burn_start", -1L) != burnStart
+                    // 5.70: `woodAnchorBurn` bevares efter en afsluttet fyring,
+                    // saa et gammelt maerke kunne overleve ind i den naeste og
+                    // vise et enkelt tal fra starten i stedet for et baand.
+                    || "below".equals(previousEstimate.optString("reason", ""))) {
+                measuredSince = 0L;
+            }
+            if (measuredSince <= 0 && !Double.isNaN(measured)) {
+                measuredSince = now;
+            }
+            if (measuredSince > 0) {
+                out.put("measured_since", measuredSince);
+            }
+            boolean curveSettled = measuredSince > 0
+                    && now - measuredSince >= 10 * 60L;
+            out.put("measured", curveSettled);
             // 5.41: laasen maa ikke vokse paa en fremskrivning af en naesten vandret
             // kurve. Ved 71 grader og halvanden grad i timen siger
             // (temperatur - 60) / fald omkring syv timer, og ved en fladere kurve
@@ -996,6 +1089,23 @@ final class WoodFire {
             if (dropping && !Double.isNaN(measured) && !Double.isNaN(elapsed)
                     && !Double.isNaN(total) && total > 0) {
                 double projected = elapsed + measured;
+                // 5.70: en fremskrivning maa ikke lande uden for det, appen
+                // faktisk har maalt: fra det halve af den korteste til det
+                // dobbelte af den laengste fyring.
+                if (histBand != null && !Double.isNaN(histBand[3]) && histBand[3] > 0) {
+                    double lowEdge = 0.5 * (Double.isNaN(histBand[2])
+                            ? histBand[3] : histBand[2]);
+                    double highEdge = 2.0 * histBand[3];
+                    if (projected < lowEdge) {
+                        Diag.log(context, "braende;gulv;fra=" + Math.round(projected)
+                                + ";til=" + Math.round(lowEdge));
+                        projected = lowEdge;
+                    } else if (projected > highEdge) {
+                        Diag.log(context, "braende;loft;fra=" + Math.round(projected)
+                                + ";til=" + Math.round(highEdge));
+                        projected = highEdge;
+                    }
+                }
                 if (!Double.isNaN(longest) && projected > longest * 1.1) {
                     Diag.log(context, "braende;loft;fra=" + Math.round(projected)
                             + ";til=" + Math.round(longest * 1.1));
@@ -1022,7 +1132,14 @@ final class WoodFire {
                 // kun flytte sig lidt ad gangen: skiftede den fra tjek til tjek,
                 // sprang buddet ca. 70 minutter, hver gang blæseren startede igen
                 // lille top.
-                double target = Math.max(0, Math.min(1, (decline - 15) / 45.0));
+                // 5.70: fremskrivningen maa foerst faa vaegt, naar faldet er
+                // aegte: mindst 90 min under toppen OG mindst 5 K under den.
+                // Maalt kan et fald-fit ti minutter inde give 28 minutter paa en
+                // fyring paa 830, og paa et plateau give 16.000 minutter. Derfor
+                // trappen foerst fra 90 min, og vaegten naar 1,0 efter 150 min.
+                double belowTop = peakNow - current;
+                double target = decline >= 90 && belowTop >= 5
+                        ? Math.max(0, Math.min(1, (decline - 90) / 60.0)) : 0;
                 double share = target;
                 if (refilledNow) {
                     // 5.51: en paafyldning starter en ny ladning. Den laerte
@@ -1136,7 +1253,53 @@ final class WoodFire {
             // så usikkerheden kan ses.
             double low = Double.NaN;
             double high = Double.NaN;
-            double[] band = WoodModel.errorBand(burns);
+            double wideLow = Double.NaN;
+            double wideHigh = Double.NaN;
+            // 5.70: baandet regnes fra historikken - p25 og p75 af de maalte
+            // fyringer minus det, der er gaaet - i stedet for som en procent om
+            // buddet. Det gamle baand havde sin nedre kant klemt til at ligge
+            // under buddet og kunne derfor ikke sige "senere", netop naar buddet
+            // var for lavt (8/12: 186 vist, baand 180-466).
+            boolean bandFromHistory = histBand != null
+                    && !Double.isNaN(histBand[0]) && !Double.isNaN(histBand[1])
+                    && !Double.isNaN(elapsed);
+            // 5.70: et baand, der er loebet toer for tid, er vaerre end intet
+            // baand. Er fyringen allerede laengere end p75 (eller end den
+            // laengste maalte fyring), kollapsede baandet til 5-9 minutter, og
+            // hovedlinjen ville sige "brugt mellem 21.05 og 21.14", mens fyret
+            // brandte videre. Baandet sendes derfor kun, naar der er mindst 45
+            // minutter tilbage af det.
+            boolean narrowRoom = bandFromHistory && histBand[1] - elapsed >= 45;
+            boolean wideRoom = bandFromHistory && !Double.isNaN(histBand[3])
+                    && histBand[3] - elapsed >= 45;
+            if (narrowRoom) {
+                low = Math.max(5, histBand[0] - elapsed);
+                high = Math.max(low + 4, histBand[1] - elapsed);
+            }
+            if (wideRoom) {
+                wideLow = Math.max(1, histBand[2] - elapsed);
+                wideHigh = Math.max(wideLow + 4, histBand[3] - elapsed);
+            }
+            // Naar kurven har vaeret maalt i ti minutter, skal baandet ikke
+            // sendes mere: saa viser hovedlinjen det ene tal og bliver der.
+            if (curveSettled) {
+                low = Double.NaN;
+                high = Double.NaN;
+                wideLow = Double.NaN;
+                wideHigh = Double.NaN;
+            }
+            // Skrives én gang pr. fyring, saa et manglende baand kan forklares
+            // ud fra loggen i stedet for at blive gaettet.
+            if (bandFromHistory && !narrowRoom) {
+                long gone = previousEstimate.optLong("band_gone", 0L);
+                if (gone != burnStart) {
+                    Diag.log(context, "braende;baand;vaek=1;grund=forloeb;forloeb="
+                            + Math.round(elapsed) + ";p75="
+                            + Math.round(histBand[1]));
+                    out.put("band_gone", burnStart);
+                }
+            }
+            double[] band = bandFromHistory ? null : WoodModel.errorBand(burns);
             if (band != null) {
                 // Spændet følger, hvor meget de tidligere bud ramte ved siden af.
                 // Jo længere tid der er tilbage, jo bredere er spændet.
@@ -1144,7 +1307,7 @@ final class WoodFire {
                         Math.min(2.0, Math.sqrt(Math.max(0.5, minutes / 120.0))));
                 low = minutes * (1 + band[0] * widen);
                 high = minutes * (1 + band[1] * widen);
-            } else {
+            } else if (!bandFromHistory) {
                 double[] spread = WoodModel.spread(burns);
                 double median = WoodModel.median(burns);
                 if (spread != null && median > 0) {
@@ -1157,7 +1320,7 @@ final class WoodFire {
             // timer), og det siger ingenting om, hvornaar braendet slipper op.
             // Den oevre kant bindes derfor til den laengste fyring, der faktisk
             // er maalt, og den nedre maa ikke ligge over buddet selv.
-            if (!Double.isNaN(low) && !Double.isNaN(high)) {
+            if (!bandFromHistory && !Double.isNaN(low) && !Double.isNaN(high)) {
                 double[] seen = WoodModel.spread(burns);
                 if (seen != null && seen[1] > 0) {
                     high = Math.min(high, Math.max(minutes * 1.05, 1.3 * seen[1]));
@@ -1171,6 +1334,17 @@ final class WoodFire {
                 if (highMinutes > lowMinutes + 4) {
                     out.put("low", lowMinutes);
                     out.put("high", highMinutes);
+                }
+            }
+            // 5.70: hele det maalte omraade, til hjaelpeteksten. Det smalle
+            // baand daekker omkring halvdelen af fyringerne, det brede naesten
+            // alle, og forskellen kan ses i stedet for at blive gaettet.
+            if (!Double.isNaN(wideLow) && !Double.isNaN(wideHigh)) {
+                long wideLowMinutes = Math.max(1, Math.round(wideLow));
+                long wideHighMinutes = Math.round(wideHigh);
+                if (wideHighMinutes > wideLowMinutes + 4) {
+                    out.put("wide_low", wideLowMinutes);
+                    out.put("wide_high", wideHighMinutes);
                 }
             }
             int[] hits = WoodModel.hits(burns);
@@ -1241,6 +1415,7 @@ final class WoodFire {
                 boolean justFilled = refilledNow || (now - refillAt < 20 * 60L
                         && TimerStore.woodRefillBurn(context) == burnStart);
                 if (same && shown > wasShown) {
+                    int wanted = shown;
                     held = true;
                     if (justFilled) {
                         // Den ene stigning, der er tilbage: der ER kommet mere braende
@@ -1252,37 +1427,22 @@ final class WoodFire {
                         // slip-tiden skal ikke laegge oveni.
                         TimerStore.setWoodSlip(context, burnStart, 0L);
                     } else {
-                        // 5.54: klampen blev laast af et kort dyk og blev saa
-                        // staaende, mens kurven i timer havde et hoejere tal
-                        // (6/12: 86 min vist, 135-255 onsket). Et tal, der bliver
-                        // ved at vaere hoejt, er ikke stoej - det skal slippe.
-                        boolean highEnough = shown >= wasShown + SLIP_MARGIN_MINUTES;
-                        long slipBurn = TimerStore.woodSlipBurn(context);
-                        long slipSince = slipBurn == burnStart
-                                ? TimerStore.woodSlipSince(context) : 0L;
-                        if (!highEnough) {
-                            slipSince = 0L;
-                        } else if (slipSince <= 0) {
-                            slipSince = now;
+                        // 5.70: klampen maa gaa begge veje. Foer blev et stigende
+                        // tal holdt nede, indtil det havde staaet hoejt i tyve
+                        // minutter, og et tal, der var frosset for lavt, blev
+                        // derfor staaende hele fyringen (8/12: 186 vist, mens
+                        // kurven ville 214). Stigningen har nu samme hastighed som
+                        // faldet: hoest 12 % pr. tjek.
+                        int limitUp = Math.max(12,
+                                (int) Math.round(0.12 * wasShown));
+                        if (shown > wasShown + limitUp) {
+                            shown = wasShown + limitUp;
                         }
-                        boolean slip = highEnough && slipSince > 0
-                                && now - slipSince >= SLIP_HOLD_SECONDS;
-                        if (slip) {
-                            // Slippet skrives med begge tal og hvor laenge det
-                            // hoeje tal har holdt, saa det kan ses, om det var
-                            // et vedvarende tal eller et dyk, der blev rettet.
-                            Diag.log(context, "braende;slip;fra=" + wasShown
-                                    + ";til=" + shown + ";grund=kurve;holdt="
-                                    + Math.round((now - slipSince) / 60.0)
-                                    + "min;start=" + burnStart);
-                            slipSince = 0L;
-                        } else {
-                            Diag.log(context, "braende;holdt;min=" + wasShown
-                                    + ";ville=" + shown + ";start=" + burnStart);
-                            shown = wasShown;
-                            minutes = wasShown;
-                        }
-                        TimerStore.setWoodSlip(context, burnStart, slipSince);
+                        held = shown < wanted;
+                        minutes = shown;
+                        Diag.log(context, "braende;slap;fra=" + wasShown
+                                + ";til=" + shown + ";grund=total;start="
+                                + burnStart);
                     }
                 }
                 // Der skrives kun, naar tallet aendrer sig.
@@ -1308,6 +1468,10 @@ final class WoodFire {
                             + ";total=" + (Double.isNaN(total)
                                     ? "?" : String.valueOf(Math.round(total)))
                             + ";maalt=" + (curveMeasured ? 1 : 0)
+                            + ";lav=" + (Double.isNaN(low) ? "?"
+                                    : String.valueOf(Math.round(low)))
+                            + ";hoej=" + (Double.isNaN(high) ? "?"
+                                    : String.valueOf(Math.round(high)))
                             + ";inde=" + Math.round(elapsed) + "min");
                 }
             }
