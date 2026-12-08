@@ -32,6 +32,9 @@ final class WoodFire {
     private static final int FIT_MINUTES = 180;
     /** Glidende gennemsnit, der tager toppen af blafrende ild. */
     private static final int SMOOTH_MINUTES = 30;
+    /** 5.66: saa laenge skal temperaturen blive under graensen, foer en
+     * raa krydsning gaelder som fyringens slutning. */
+    private static final int END_HOLD_MINUTES = 30;
     /** Hældningen til visning regnes over de sidste par timer. */
     private static final int TREND_MINUTES = 120;
     private static final long KEEP_SECONDS = 24L * 3600L;
@@ -2126,11 +2129,20 @@ final class WoodFire {
             // Hver fyring har sin egen slutning: en flad slutning må ikke
             // smitte af på den næste.
             flat = 0;
-            int down = -1;
-            for (int j = i + 1; j < values.size(); j++) {
-                if (smoothed[j] <= threshold - 1 && smoothed[j - 1] > threshold - 1) {
-                    down = j;
-                    break;
+            // 5.66: en fyring er slut, naar temperaturen gaar under
+            // tom-graensen - og det skal findes paa den RAA kurve. Den
+            // udjaevnede kurve haler 15-20 minutter bagefter, saa dens
+            // krydsning flyttede slutningen frem i tid: natten til 8/12
+            // krydsede raa-kurven 60 kl. 07.15, men fyringen blev laert med
+            // slut 07.35 og 906 min i stedet for 886.
+            int down = rawEnd(times, values, i, threshold);
+            if (down < 0) {
+                // Ingen raa krydsning i historikken: brug den udjaevnede.
+                for (int j = i + 1; j < values.size(); j++) {
+                    if (smoothed[j] <= threshold - 1 && smoothed[j - 1] > threshold - 1) {
+                        down = j;
+                        break;
+                    }
                 }
             }
             if (down < 0) {
@@ -2785,6 +2797,54 @@ final class WoodFire {
     }
 
     /**
+     * 5.66: indekset for den raa maaling, hvor fyringen slutter - altsaa
+     * den foerste maaling under tom-graensen, som temperaturen bliver under.
+     *
+     * Et braende, der svinger omkring graensen, kan vippe under den et par
+     * maalinger ad gangen uden at vaere slukket (kurven sving_omkring_60
+     * goer det i 160 minutter). Derfor gaelder krydsningen foerst, naar
+     * temperaturen holder sig under graensen i END_HOLD_MINUTES. Tidsstemplet
+     * er stadig den foerste maaling under graensen - ikke der, hvor vi blev
+     * sikre - saa udjaevningens efterslæb ikke flytter slutningen.
+     *
+     * -1 hvis der ikke er en saadan krydsning i historikken endnu.
+     */
+    private static int rawEnd(List<Long> times, List<Double> values, int up,
+            double threshold) {
+        int last = Math.min(values.size(), times.size()) - 1;
+        for (int j = up + 1; j < last; j++) {
+            // Lige efter optaendingen kan kurven vippe omkring graensen,
+            // uden at der er noget braende, der slukker.
+            if (times.get(j) - times.get(up) < SMOOTH_MINUTES * 60L) {
+                continue;
+            }
+            if (!(values.get(j) < threshold && values.get(j - 1) >= threshold)) {
+                continue;
+            }
+            // Der skal vaere maalt et stykke efter krydsningen, foer den maa
+            // bruges - ellers ville naeste maaling kunne vende tilbage over
+            // graensen, og fyringen var allerede laert for kort.
+            if (times.get(last) - times.get(j) < END_HOLD_MINUTES * 60L) {
+                continue;
+            }
+            boolean held = true;
+            for (int k = j; k <= last; k++) {
+                if (times.get(k) - times.get(j) > END_HOLD_MINUTES * 60L) {
+                    break;
+                }
+                if (values.get(k) >= threshold) {
+                    held = false;
+                    break;
+                }
+            }
+            if (held) {
+                return j;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * Indeks for det sted, hvor et fald stoppede tæt på tom-grænsen - altså
      * der, hvor brændet slap op, selv om temperaturen aldrig kom under
      * grænsen. -1 hvis det stadig falder, eller stadig er for højt oppe.
@@ -2794,11 +2854,17 @@ final class WoodFire {
         if (last <= up || smoothed[last] > threshold + 8) {
             return -1;
         }
+        // 5.66: 45 minutter var for kort. En aften, der koelet langsomt ned,
+        // ser flad ud paa den udjaevnede kurve, mens den stadig falder mod
+        // graensen: natten til 8/12 blev fyringen lukket 05.45 som "flad",
+        // 90 minutter foer den raa kurve krydsede 60 kl. 07.15. Tre timer
+        // stille over graensen kan et braende ikke holde, saa foerst da maa
+        // den flade slutning tage over.
         int back = last;
-        while (back > up && times.get(last) - times.get(back) < 45 * 60L) {
+        while (back > up && times.get(last) - times.get(back) < 180 * 60L) {
             back--;
         }
-        if (times.get(last) - times.get(back) < 45 * 60L
+        if (times.get(last) - times.get(back) < 180 * 60L
                 || times.get(back) - times.get(up) < 60 * 60L) {
             return -1;
         }

@@ -317,6 +317,28 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.66
+
+- **En fyring slutter, naar temperaturen gaar under tom-graensen - og det
+  skal maales paa den raa kurve.** Slutningen blev foer soegt paa den
+  30-minutters udjaevnede kurve og ved graensen minus en grad. Udjaevningen
+  haler 15-20 minutter bagefter, saa krydsningen skubbede slutningen frem i
+  tid: natten til 8/12 krydsede raa-kurven 60 kl. 07.15, men fyringen blev
+  laert med slut 07.35 og 906 min i stedet for 886.
+- `rawEnd` tager den foerste maaling under graensen, men foerst naar
+  temperaturen er blevet under den i 30 minutter (`END_HOLD_MINUTES`).
+  Tidsstemplet er krydsningen selv, ikke der hvor vi blev sikre, saa
+  efterslæbet ikke flytter slutningen. Et braende, der svinger omkring
+  graensen, bliver dermed ikke afsluttet paa et dyk.
+- **Den flade slutning er nu en noedloesning efter tre timer**, ikke 45
+  minutter. Kl. 06.31 blev fyringen lukket som «flad» med slut 05.45, fordi
+  en langsomt koelet aften ser flad ud paa den udjaevnede kurve - 90 minutter
+  foer den raa kurve krydsede 60. Den bruges kun, naar der slet ingen raa
+  krydsning findes i historikken.
+- Maalt i simulatoren paa de ni kurver: den gamle kode laa 40-50 minutter
+  for hoejt paa alle kurver med en rigtig krydsning; den nye rammer
+  krydsningen paa dem alle. 26 proever og `assembleDebug` groenne.
+
 ## 5.65
 
 - **`gendan_fuldfort` husker, hvilken fil der blev lagt ind.** Efter en
