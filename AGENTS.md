@@ -317,6 +317,25 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.68
+
+- **Den linexaere model skal vinde, foer den bruges.** `WoodModel.predict`
+  skiftede til den log-lineaere regression, saa snart der var 15 komplette
+  fyringer (`LEARN_COUNT`), uden at spoerge, om den var bedre. Telefonen naaede
+  15 kl. 12.56 8/12, og maalt i simulatoren gav regressionen 233-251 min for
+  baade en 350- og en 1010-minutters fyring: 66 % median fejl paa det foerste
+  bud mod 21 % for vaegtningen.
+- Nu kraever den ogsaa `linearWins(burns)`, som holder hver fyring ude af
+  fittet og sammenligner de to modeller. Funktionen blev allerede regnet hvert
+  tjek via `learned()`, saa gaten koster ingen ny beregning. Er den linexaere
+  model ikke bevist bedre, bliver appen paa vaegtningen - praecis som foer 15.
+- Maalt med `tools/sim/model.py`: gate 21 % median og 2 af 8 over 25 %, 50/50
+  blanding 44 % og 7 af 8, ingen gate 66 % og 7 af 8. Blanding er valgt fra,
+  fordi den arver den degenererede models fejl.
+- Det dybere problem staar tilbage: ogsaa vaegtningen er naesten konstant
+  (lille_fyld_357 +106 %, flad_883 -29 %). Det kraever, at buddet tidligt
+  bruger kurvens eget fald i stedet for historikkens gennemsnit.
+
 ## 5.67
 
 - **Den flade noodregel skal ogsaa se den raa kurve.** Reglen doemte alene

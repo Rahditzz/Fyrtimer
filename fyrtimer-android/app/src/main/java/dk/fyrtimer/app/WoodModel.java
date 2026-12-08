@@ -283,7 +283,13 @@ final class WoodModel {
             double outdoor, double wind, double drift, int draws) {
         double weighted = weighted(burns, peak, rise, start, outdoor, wind);
         List<Burn> usable = complete(burns);
-        if (usable.size() >= LEARN_COUNT) {
+        // 5.68: den linexaere model maa kun bruges, naar den faktisk
+        // vinder over vaegtningen i leave-one-out. Med 15 fyringer og 7
+        // koefficienter er fittet degenereret: den gav 233-251 min for
+        // baade en 350- og en 1010-minutters fyring, altsaa 66 % median
+        // fejl mod 21 % for vaegtningen. linearWins() blev allerede regnet
+        // hvert tjek (via learned()), saa gaten koster intet ekstra.
+        if (usable.size() >= LEARN_COUNT && linearWins(burns)) {
             double[] means = means(usable);
             double[] coef = fit(usable, means);
             if (coef != null) {
