@@ -22,6 +22,8 @@ if command -v py >/dev/null 2>&1; then
     py -3 "$HERE/taet.py"
     echo "--- tallet maa kun bevaege sig roligt (5.73) ---"
     py -3 "$HERE/tal.py"
+    echo "--- loftet fra energibudgettet (5.74) ---"
+    py -3 "$HERE/energi.py"
 else
     python3 "$HERE/anchor.py"
     echo "--- flad-rettelse af et laast anker (5.72) ---"
@@ -30,4 +32,6 @@ else
     python3 "$HERE/taet.py"
     echo "--- tallet maa kun bevaege sig roligt (5.73) ---"
     python3 "$HERE/tal.py"
+    echo "--- loftet fra energibudgettet (5.74) ---"
+    python3 "$HERE/energi.py"
 fi

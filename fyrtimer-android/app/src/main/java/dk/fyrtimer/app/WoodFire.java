@@ -66,6 +66,42 @@ final class WoodFire {
      * hvert minut.
      */
     private static final double TAL_GLAT = 0.3;
+
+    /**
+     * 5.74: energibudgettet fra braendkammeret.
+     *
+     * Et fyldt kammer kan ikke give mere varme, end der er braende i det.
+     * 114 liter med 0,8 fyldt er 91 liter stablet braende. Ved 300 kg pr.
+     * kubikmeter er det ca. 27 kg, og ved 4,0 kWh pr. kg ca. 109 kWh i
+     * braendet. 0,8 af det naar huset: ca. 87 kWh.
+     *
+     * Ved 5,0 kW bliver det ca. 1050 minutter. Det ligger mellem medianen for
+     * de 16 maalte fyringer (903 min) og den laengste (1129 min), saa loftet
+     * ikke kapper en normal fyring. Loftet foelger kammeret: bliver kammeret
+     * maalt om, flytter loftet sig med.
+     */
+    private static final double ENERGI_KG_M3 = 300.0;
+    private static final double ENERGI_KWH_KG = 4.0;
+    private static final double ENERGI_ETA = 0.8;
+    private static final double ENERGI_KW = 5.0;
+
+    /** 5.74: hvor mange kg braende der er i et fyldt kammer, eller 0. */
+    private static double energiKg(Context context) {
+        double liters = WoodVolume.liters(context);
+        return liters <= 0 ? 0
+                : liters / 1000.0 * WoodVolume.FILL_SHARE * ENERGI_KG_M3;
+    }
+
+    /** 5.74: hvor meget varme et fyldt kammer kan give, i kWh. */
+    private static double energiKwh(Context context) {
+        return energiKg(context) * ENERGI_KWH_KG * ENERGI_ETA;
+    }
+
+    /** 5.74: loftet i minutter, eller 0 naar kammeret ikke er maalt. */
+    private static int energiMinutter(Context context) {
+        double kwh = energiKwh(context);
+        return kwh <= 0 ? 0 : (int) Math.round(kwh / ENERGI_KW * 60.0);
+    }
     /**
      * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
      * nul, så en lille resting i målingen ikke får brændefyret til at ligne et
@@ -1044,6 +1080,20 @@ final class WoodFire {
                 TimerStore.setWoodPelletStart(context, 0L);
                 total = Double.NaN;
             }
+            // 5.74: energibudgettet er ogsaa et loft over, hvor lang fyringen kan
+            // blive. Det saettes her, foer byDuration regnes, saa baade
+            // varigheden og det viste tal holder sig under det. Loftet kapper
+            // kun - fyret maa braende videre, men nedtaellingen lover ikke mere,
+            // end der er braende i kammeret til.
+            int energiloft = energiMinutter(context);
+            if (energiloft > 0 && burnStart > 0 && !Double.isNaN(total)
+                    && total > energiloft) {
+                if (Math.round(total) != energiloft) {
+                    Diag.log(context, "braende;total;fra=" + Math.round(total)
+                            + ";til=" + energiloft + ";grund=energi");
+                }
+                total = energiloft;
+            }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
             double byDuration = !Double.isNaN(total) && !Double.isNaN(elapsed)
                     ? Math.max(1, total - elapsed) : Double.NaN;
@@ -1201,6 +1251,12 @@ final class WoodFire {
                 if (projected > total + 5) {
                     double before = total;
                     total = Math.min(projected, total + 60);
+                    // 5.74: energibudgettet er ogsaa et loft over, hvor lang
+                    // fyringen kan blive. Det kapper kun; det standser intet.
+                    int loft = energiMinutter(context);
+                    if (loft > 0 && total > loft) {
+                        total = loft;
+                    }
                     byDuration = Math.max(1, total - elapsed);
                     // 5.32: vaeksten var den ene aendring af tallet, der ikke
                     // stod i loggen. Nu goer den.
@@ -1414,6 +1470,30 @@ final class WoodFire {
             // tallet skrives, saa hverken laasens vaekst, share-blandingen eller et
             // foreloebigt bud kan haeve det. Loftet og op-daempningen er slettet i 5.30;
             // tilbage er paafyldningen, den ene stigning der maa ske.
+            // 5.74: energibudgettet. Braendkammeret saetter et loft over, hvor
+            // laenge fyringen kan vare. Loftet kapper tallet, og klampen
+            // nedenfor sørger for, at det viste tal stadig kun flytter sig et
+            // lille trin. Et loft er ikke en haard graense: fyret maa braende
+            // videre, men nedtaellingen lover ikke mere, end der er braende til.
+            int loftMin = energiMinutter(context);
+            if (loftMin > 0 && burnStart > 0 && !Double.isNaN(minutes)) {
+                boolean foer = previousEstimate.optLong("burn_start", -1L) == burnStart
+                        && previousEstimate.optInt("energi", 0) == 1;
+                if (minutes > loftMin) {
+                    if (!foer) {
+                        int brugt = Double.isNaN(elapsed) ? 0 : (int) Math.round(elapsed);
+                        Diag.log(context, "braende;energi;kg="
+                                + round(energiKg(context), 1)
+                                + ";kwh=" + round(energiKwh(context), 1)
+                                + ";brugt=" + brugt
+                                + ";rest=" + Math.max(0, loftMin - brugt)
+                                + ";loft=" + loftMin);
+                    }
+                    minutes = loftMin;
+                    foer = true;
+                }
+                out.put("energi", foer ? 1 : 0);
+            }
             if (burnStart > 0) {
                 long shownFor = TimerStore.woodMinBurn(context);
                 int wasShown = TimerStore.woodMinValue(context);

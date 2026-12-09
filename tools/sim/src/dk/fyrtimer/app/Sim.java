@@ -98,6 +98,10 @@ public final class Sim {
         // 5.72: "# anker: 5" laaser et anker 5 minutter inde i kurven, som en
         // aeldre version kunne have gjort det. Bruges af flatfix.py.
         int presetAnchorMin = -1;
+        // 5.74: "# kammer: h;b;l" saetter braendkammeret i cm, saa loftet fra
+        // energibudgettet kan proeves. Uden linjen er kammeret ikke maalt, og
+        // loftet er 0 - praecis som paa en telefon uden maalte maal.
+        double[] kammer = null;
         List<String> lines = Files.readAllLines(curve.toPath(), StandardCharsets.UTF_8);
         for (String raw : lines) {
             String line = raw.trim();
@@ -118,6 +122,18 @@ public final class Sim {
                                 body.substring(6).trim().replace(',', '.')));
                     } catch (NumberFormatException ignored) {
                         // Uden et tal laases intet anker.
+                    }
+                } else if (lower.startsWith("kammer:")) {
+                    String[] side = body.substring(7).trim().split("[;x,]");
+                    if (side.length >= 3) {
+                        try {
+                            kammer = new double[]{
+                                    Double.parseDouble(side[0].trim()),
+                                    Double.parseDouble(side[1].trim()),
+                                    Double.parseDouble(side[2].trim())};
+                        } catch (NumberFormatException ignored) {
+                            kammer = null;
+                        }
                     }
                 } else if (lower.startsWith("varighed_minutter:")) {
                     try {
@@ -155,6 +171,13 @@ public final class Sim {
             System.out.println("Advarsel: den gamle log kunne ikke slettes.");
         }
         TimerStore.clearWood(context);
+        if (kammer != null) {
+            TimerStore.setWoodChamber(context, "h", kammer[0]);
+            TimerStore.setWoodChamber(context, "b", kammer[1]);
+            TimerStore.setWoodChamber(context, "l", kammer[2]);
+            System.out.println("# kammer: " + kammer[0] + "x" + kammer[1]
+                    + "x" + kammer[2] + " cm");
+        }
         int seeded = 0;
         if (seed) {
             seeded = seedReal ? seedReal(context) : seed(context, seedExtra);

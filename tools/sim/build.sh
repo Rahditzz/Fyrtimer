@@ -15,7 +15,7 @@ rm -rf "$BUILD/src" "$BUILD/classes" "$BUILD/tmp"
 mkdir -p "$BUILD/src/dk/fyrtimer/app" "$BUILD/classes" "$BUILD/tmp"
 
 # 1. Appens egne kerneklasser - kopieret, ikke redigeret i repoet.
-CORE="WoodFire TimerStore WoodModel PelletEstimate Diag Weather WoodStart Sealed"
+CORE="WoodFire TimerStore WoodModel PelletEstimate Diag Weather WoodStart Sealed WoodVolume"
 for name in $CORE; do
   cp "$APP/$name.java" "$BUILD/src/dk/fyrtimer/app/$name.java"
 done

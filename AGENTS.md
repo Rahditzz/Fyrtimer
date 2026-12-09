@@ -317,6 +317,29 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.74 (bygget 9/12)
+
+**Braendkammeret saetter et loft.** Et fyldt kammer kan ikke give mere varme,
+end der er braende i det. Loftet regnes fra kammeret og bruges som en oevre
+graense for `total` og for det viste tal - ikke som et haardt stop.
+
+- **Regnestykket:** 114 l x 0,8 = 91 l stablet braende. 300 kg/m3 giver ca.
+  27 kg, og 4,0 kWh/kg giver ca. 109 kWh i braendet. 0,8 af det naar huset:
+  ca. 87 kWh.
+- **Kalibrering:** ved 5,0 kW bliver loftet ca. 1050 min. Det ligger mellem
+  medianen for de 16 fyringer (903 min) og den laengste (1129 min), saa loftet
+  ikke kapper en normal fyring.
+- **Log:** `braende;energi;kg=;kwh=;brugt=;rest=;loft=` skrives én gang pr.
+  fyring, foerste gang loftet roerer tallet. `braende;total` viser stadig hver
+  aendring.
+- **Roligt tal:** loftet kapper tallet foer klampen, saa 5.73's trin stadig
+  gaelder. Det viste tal kan derfor ikke springe, selv om loftet er meget
+  lavere.
+- **Ny proeve:** `tools/sim/energi.py` koerer kurven `curves/kammer.csv`, hvor
+  der staar `# kammer: 40;30;40` (48 l). Den kraever, at `braende;energi`
+  skrives med kg, kWh og loft, og at det viste tal ikke kommer over loftet.
+  Kurven er kort med vilje, saa loftet rammer. Proeven koeres af `backup.sh`.
+
 ## 5.73 (bygget 9/12)
 
 **Nedtællingen må kun bevæge sig roligt.** 9/12 hoppede det viste tal mellem
@@ -499,7 +522,8 @@ anker efter rejsningen, `braende;baand;grund=fejl;...;mid=` hvor `mid` er
 - Det dybere problem staar tilbage: ogsaa vaegtningen er naesten konstant
   (lille_fyld_357 +106 %, flad_883 -29 %). Det kraever, at buddet tidligt
   bruger kurvens eget fald i stedet for historikkens gennemsnit.
-
+
+
 ## 5.67
 
 - **Den flade noodregel skal ogsaa se den raa kurve.** Reglen doemte alene
@@ -516,7 +540,8 @@ anker efter rejsningen, `braende;baand;grund=fejl;...;mid=` hvor `mid` er
   fra 4 til 0, for tidlige lukninger fra 9 til 5, median fra 4 % til 2 %.
   Paa de rene kurver rammer begge varianter 8/8; 26 proever og
   `assembleDebug` groenne.
-
+
+
 ## 5.66
 
 - **En fyring slutter, naar temperaturen gaar under tom-graensen - og det
