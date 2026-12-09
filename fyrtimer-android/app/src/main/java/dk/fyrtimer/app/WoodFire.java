@@ -44,6 +44,28 @@ final class WoodFire {
      * tom-graensen hoejst maa vaere. Det er et loft, ikke et bud.
      */
     private static final int BY_FALL_MINUTES = 120;
+
+    /**
+     * 5.73: hvor meget det viste tal maa flytte sig pr. tjek, som andel.
+     *
+     * 9/12 hoppede nedtaellingen mellem 822 og 1054 min seks gange i
+     * fyringens foerste kvarter, fordi daempningen trak 12 % ned og klampen
+     * trak 25 % op. Nu er der ét trin, som gaar begge veje.
+     */
+    private static final double TAL_SHARE = 0.05;
+
+    /** 5.73: det mindste trin i minutter, saa smaa tal ogsaa kan naa nul. */
+    private static final int TAL_TRIN = 5;
+
+    /**
+     * 5.73: hvor meget et nyt raat tal maa flytte det glatte tal (0-1).
+     *
+     * Det raa tal er en blanding af laengden, fremskrivningen og skaevheden
+     * og kan skifte flere hundrede minutter fra tjek til tjek. Et glat tal
+     * paa 0,3 tager kanten af springet, saa klampen ikke skal slaas med det
+     * hvert minut.
+     */
+    private static final double TAL_GLAT = 0.3;
     /**
      * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
      * nul, så en lille resting i målingen ikke får brændefyret til at ligne et
@@ -1300,27 +1322,26 @@ final class WoodFire {
             // også selv om det er større end det, der stod.
             if (burnStart > 0 && !byFall && previousEstimate.optInt("taet", 0) == 1
                     && current - threshold > 8) {
-                TimerStore.setWoodMin(context, burnStart, 0);
+                // 5.73: laasen slippes, men tallet maa ikke springe. Det
+                // ene tjek efter slippet maa stige frit, og springet
+                // skrives som `braende;tal_op;...;grund=slip`.
+                out.put("slip", 1);
                 Diag.log(context, "braende;taet;slip;min=" + Math.round(minutes));
             }
-            // 5.27/5.30: nedtaellingen maa ikke gaa op, mens fyret braender. Foer blev
-            // et for hoejt bud holdt nede her (et loft og en daempning opad), men det
-            // goer klampen nu laengere nede, hvor tallet skrives - saa de to regler er
-            // slaaet sammen. Tilbage her er den anden halvdel: buddet maa heller ikke
-            // falde i et spring. 3/12 svingede det viste tal mellem 232 og 516 minutter
-            // paa samme fyring, fordi forloebskurven blev laest af temperaturen, der
-            // svinger omkring 68-76 grader, naar fyret holder igen. Kurven maa gerne
-            // Kurven maa gerne rette buddet, men kun lidt ad gangen.
-            if (!provisional && !refilledNow && sameBurn && burnStart > 0
-                    && previousStart == burnStart && !byFall) {
-                double wasMin = previousEstimate.optDouble("min", Double.NaN);
-                if (!Double.isNaN(wasMin) && wasMin >= 5) {
-                    double limit = Math.max(12, 0.12 * wasMin);
-                    if (minutes < wasMin - limit) {
-                        minutes = wasMin - limit;
-                        Diag.log(context, "braende;daempet;min=" + Math.round(wasMin)
-                                + ";ny=" + Math.round(minutes));
-                    }
+            // 5.73: det raa tal kan skifte flere hundrede minutter fra tjek til
+            // tjek. 9/12 sprang nedtaellingen mellem 822 og 1054 min seks gange i
+            // fyringens foerste kvarter, fordi daempningen trak ned og klampen
+            // trak op. Nu er der én regel: det raa tal glaettes, og det viste tal
+            // maa derefter kun flytte sig et lille trin ad gangen (klampen).
+            // Et spring (taet) og en paafyldning skal ikke glaettes.
+            if (burnStart > 0 && !Double.isNaN(minutes)) {
+                double glat = previousStart == burnStart
+                        ? previousEstimate.optDouble("jaevn", Double.NaN) : Double.NaN;
+                if (byFall || refilledNow || Double.isNaN(glat) || glat <= 0) {
+                    out.put("jaevn", round(minutes, 1));
+                } else {
+                    minutes = (1 - TAL_GLAT) * glat + TAL_GLAT * minutes;
+                    out.put("jaevn", round(minutes, 1));
                 }
             }
             if (Double.isNaN(minutes) || minutes <= 0) {
@@ -1415,42 +1436,51 @@ final class WoodFire {
                 // nede (205 -> 210 i stedet for 205 -> 424).
                 boolean justFilled = refilledNow || (now - refillAt < 20 * 60L
                         && TimerStore.woodRefillBurn(context) == burnStart);
-                if (same && shown > wasShown) {
+                if (same && shown != wasShown) {
                     int wanted = shown;
-                    held = true;
-                    if (justFilled) {
+                    // 5.73: samme trin op og ned, saa tallet ikke kan hoppe.
+                    int trin = Math.max(TAL_TRIN,
+                            (int) Math.round(TAL_SHARE * wasShown));
+                    boolean slipped = !justFilled
+                            && previousEstimate.optInt("slip", 0) == 1;
+                    if ((justFilled || slipped) && shown > wasShown) {
                         // Den ene stigning, der er tilbage: der ER kommet mere braende
                         // i. Den skrives med baade foer og efter, saa den kan ses.
                         Diag.log(context, "braende;tal_op;fra=" + wasShown
-                                + ";til=" + shown + ";grund=paafyldt;alder="
-                                        + Math.round((now - refillAt) / 60.0) + "min");
+                                + ";til=" + shown + ";grund="
+                                + (justFilled ? "paafyldt" : "slip")
+                                + ";alder=" + Math.round(justFilled
+                                        ? (now - refillAt) / 60.0 : 0) + "min");
                         // 5.54: paafyldningen er den hurtige vej op, saa
                         // slip-tiden skal ikke laegge oveni.
                         TimerStore.setWoodSlip(context, burnStart, 0L);
+                        held = true;
                     } else {
-                        // 5.70: klampen maa gaa begge veje. Foer blev et stigende
-                        // tal holdt nede, indtil det havde staaet hoejt i tyve
-                        // minutter, og et tal, der var frosset for lavt, blev
-                        // derfor staaende hele fyringen (8/12: 186 vist, mens
-                        // kurven ville 214). Stigningen har nu samme hastighed som
-                        // faldet: hoest 12 % pr. tjek.
-                        // 5.71: er tallet ikke laast af kurven, maa det
-                        // indhente en flyttet laengde hurtigere. 8/12 stod
-                        // nedtaellingen paa 315 min, mens laengden minus
-                        // forloeb sagde 574, og den ville bruge en halv time
-                        // paa at komme derop med 12 % pr. tjek. Kurvens egne
-                        // hop holdes stadig doempet til 12 %.
-                        double shareUp = curveSettled ? 0.12 : 0.25;
-                        int limitUp = Math.max(12,
-                                (int) Math.round(shareUp * wasShown));
-                        if (shown > wasShown + limitUp) {
-                            shown = wasShown + limitUp;
+                        // 5.73: samme trin op og ned. Foer trak daempningen
+                        // 12 % ned og klampen 25 % op, og de to regler gav
+                        // hinanden modspil hvert minut.
+                        if (shown > wasShown + trin) {
+                            shown = wasShown + trin;
+                        }
+                        if (shown < wasShown - trin) {
+                            if (byFall) {
+                                // Et spring mod graensen maa falde frit,
+                                // men det skal kunne ses i loggen.
+                                Diag.log(context, "braende;tal;fra=" + wasShown
+                                        + ";onsket=" + wanted + ";til=" + shown
+                                        + ";vej=ned;trin=" + trin + ";grund=taet");
+                            } else {
+                                shown = wasShown - trin;
+                            }
                         }
                         held = shown < wanted;
                         minutes = shown;
-                        Diag.log(context, "braende;slap;fra=" + wasShown
-                                + ";til=" + shown + ";grund=total;start="
-                                + burnStart);
+                        if (shown != wanted) {
+                            Diag.log(context, "braende;tal;fra=" + wasShown
+                                    + ";onsket=" + wanted + ";til=" + shown
+                                    + ";vej=" + (shown > wasShown ? "op" : "ned")
+                                    + ";trin=" + trin);
+                        }
                     }
                 }
                 // Der skrives kun, naar tallet aendrer sig.

@@ -20,10 +20,14 @@ if command -v py >/dev/null 2>&1; then
     py -3 "$HERE/flatfix.py"
     echo "--- nedtaelling naer tom-graensen (5.72) ---"
     py -3 "$HERE/taet.py"
+    echo "--- tallet maa kun bevaege sig roligt (5.73) ---"
+    py -3 "$HERE/tal.py"
 else
     python3 "$HERE/anchor.py"
     echo "--- flad-rettelse af et laast anker (5.72) ---"
     python3 "$HERE/flatfix.py"
     echo "--- nedtaelling naer tom-graensen (5.72) ---"
     python3 "$HERE/taet.py"
+    echo "--- tallet maa kun bevaege sig roligt (5.73) ---"
+    python3 "$HERE/tal.py"
 fi

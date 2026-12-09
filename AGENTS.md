@@ -317,6 +317,29 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.73 (bygget 9/12)
+
+**Nedtællingen må kun bevæge sig roligt.** 9/12 hoppede det viste tal mellem
+822 og 1054 min seks gange i fyringens første kvarter: `braende;daempet` trak
+12 % ned, og `braende;slap` trak 25 % op. De to regler er slået sammen til én.
+
+- **Glatning:** det rå tal lægges i `jaevn` i estimatet og glattes med
+  `TAL_GLAT` (0,3) mod det forrige tjek. Et spring (`byFall`) og en påfyldning
+  (`refilledNow`) glattes ikke.
+- **Et trin begge veje:** det viste tal må flytte sig højst
+  `max(TAL_TRIN = 5, TAL_SHARE = 5 %)` af det forrige tal pr. tjek. Undtaget:
+  en påfyldning må stige frit (`braende;tal_op`), og et `byFall`-spring må
+  falde frit.
+- **Log:** `braende;tal;fra=;onsket=;til=;vej=op|ned;trin=` skrives, når
+  trinnet holder tallet tilbage. Et frit hop skrives også: `;grund=taet` når
+  springet mod grænsen må falde frit, og `braende;tal_op;...;grund=slip` når
+  det ene tjek efter et slip må stige frit. En påfyldning skriver
+  `braende;tal_op;...;grund=paafyldt`. `braende;daempet` og `braende;slap`
+  findes ikke længere, og et slip nulstiller ikke længere det viste tal.
+- **Ny prøve:** `tools/sim/tal.py` kræver, at hvert hop, der er større end
+  trinnet, har sin egen linje med `fra=` og `til=` i loggen. Den køres af
+  `backup.sh`.
+
 ## 5.72
 
 5.71's ankerettelse koerte aldrig, og nedtaellingen lovede timer, naar ilden var

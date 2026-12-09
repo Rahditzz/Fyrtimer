@@ -56,7 +56,7 @@ def parse(out, name):
     row["slip"] = out.count(";braende;slip;")
     row["holdt"] = out.count(";braende;holdt;")
     row["loft"] = out.count(";braende;loft;")
-    row["daempet"] = out.count(";braende;daempet;")
+    row["tal"] = out.count(";braende;tal;")
     row["pellet_reason"] = out.count("pellet")
     return row
 
@@ -87,7 +87,7 @@ def main():
     for mode in ("med seed", "uden seed"):
         lines.append("\n## %s\n" % mode.capitalize())
         lines.append("| Kurve | Facit (min) | Foerste bud | ved inde | Fejl | Sidste bud | "
-                     "Fejl | Dom (median/vaerst) | Slip | Holdt | Loft | Daempet |")
+                     "Fejl | Dom (median/vaerst) | Slip | Holdt | Loft | Tal |")
         lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
         for row in rows:
             if row["mode"] != mode:
@@ -101,7 +101,7 @@ def main():
                             fmt(row.get("sidste")),
                             fmt(row.get("sidste_fejl"), " %"),
                             fmt(row.get("dom")),
-                            row["slip"], row["holdt"], row["loft"], row["daempet"]))
+                            row["slip"], row["holdt"], row["loft"], row["tal"]))
     lines.append("\n## Saadan laeses tabellen\n")
     lines.append("- **Uden seed** er historikken tom: estimatet staar `provisional` i over\n")
     lines.append("  to timer, og det foerste gemte bud kommer sent og lavt. Det er ikke en\n")
