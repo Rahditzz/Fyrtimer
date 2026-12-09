@@ -1,0 +1,48 @@
+# navn: flad_laast_60
+# start: 49.0
+# top: 64.0
+# anker: 5
+# beskrivelse: Samme flade stykke som flad_start_60, men ankeret er LAST paa minut 5 - midt i det flade stykke, som 8/12 kl. 16.36 blev ankeret lagt paa 15.31.15. Flad-rettelsen (5.71/5.72) skal flytte det frem til rejsningen, ogsaa naar der findes en hurtig stigning i vinduet.
+# format: minut;temperatur (braende-graense 60,0)
+
+0;48.9
+5;49.0
+10;49.1
+15;48.9
+20;49.0
+25;49.1
+30;48.9
+35;49.0
+40;49.1
+45;48.9
+50;49.0
+55;49.1
+60;49.0
+63;50.5
+66;52.0
+69;53.5
+72;55.0
+75;56.5
+78;58.0
+81;59.5
+84;61.0
+87;62.5
+90;64.0
+95;63.6
+100;63.2
+105;62.8
+110;62.4
+115;62.0
+120;61.6
+125;61.2
+130;60.8
+135;60.4
+140;60.0
+145;59.6
+150;59.2
+155;58.8
+160;58.4
+170;57.6
+180;56.8
+190;56.0
+200;55.2

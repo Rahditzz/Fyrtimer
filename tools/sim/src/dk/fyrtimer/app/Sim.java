@@ -95,6 +95,9 @@ public final class Sim {
         String state = "state_9";
         double kw = 0.0;
         int facitMin = -1;
+        // 5.72: "# anker: 5" laaser et anker 5 minutter inde i kurven, som en
+        // aeldre version kunne have gjort det. Bruges af flatfix.py.
+        int presetAnchorMin = -1;
         List<String> lines = Files.readAllLines(curve.toPath(), StandardCharsets.UTF_8);
         for (String raw : lines) {
             String line = raw.trim();
@@ -108,6 +111,13 @@ public final class Sim {
                         kw = Double.parseDouble(body.substring(3).trim().replace(',', '.'));
                     } catch (NumberFormatException ignored) {
                         // Behold standarden.
+                    }
+                } else if (lower.startsWith("anker:")) {
+                    try {
+                        presetAnchorMin = (int) Math.round(Double.parseDouble(
+                                body.substring(6).trim().replace(',', '.')));
+                    } catch (NumberFormatException ignored) {
+                        // Uden et tal laases intet anker.
                     }
                 } else if (lower.startsWith("varighed_minutter:")) {
                     try {
@@ -148,6 +158,20 @@ public final class Sim {
         int seeded = 0;
         if (seed) {
             seeded = seedReal ? seedReal(context) : seed(context, seedExtra);
+        }
+        if (presetAnchorMin >= 0) {
+            long at = base + presetAnchorMin * 60L;
+            TimerStore.setWoodAnchorBurn(context, at);
+            TimerStore.setWoodRiseAnchor(context, at);
+            JSONObject preset = new JSONObject();
+            preset.put("burn_start", at);
+            preset.put("ok", false);
+            TimerStore.setWoodEstimate(context, preset.toString());
+            // 5.50-rettelsen er brugt op paa telefonen (sat 6/12), saa
+            // proeven rammer den vej, der er tilbage: flad-rettelsen.
+            TimerStore.setAnchor550Done(context);
+            System.out.println("# laast anker forud: min=" + presetAnchorMin
+                    + " (" + at + ")");
         }
         List<WoodModel.Burn> before = WoodModel.load(context);
 

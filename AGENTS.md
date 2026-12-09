@@ -317,6 +317,29 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.72
+
+5.71's ankerettelse koerte aldrig, og nedtaellingen lovede timer, naar ilden var
+naesten slukket. Loggen 8.-9/12 viste begge dele.
+
+- **Flad-rettelsen var spaerret af `fastAt <= 0`.** `fastAt` svarer paa, om der
+  findes en hurtig stigning i vinduet - ikke om ankeret kom fra kurven. Efter en
+  optaending findes den altid, saa rettelsen var doed fra foerste tjek, og
+  ankeret 15.31.15 blev staaende hele natten. Nu springes kun et anker over, der
+  er en maalt pille-tid (`woodPelletStart`). Fyringen 8/12 blev laert som
+  747 minutter fra 15.36.35 i stedet for ca. 717 fra 16.07.
+- **Naer tom-graensen svarer faldet.** Er der under 5 K til graensen, er faldet
+  maalt i mindst 60 min, og er den over -0,3 K pr. time, bruges
+  `(temperatur - graense) / fald`, hoejst `BY_FALL_MINUTES` = 120. Er
+  temperaturen senere 8 K over graensen igen, slippes laasen, saa det aerlige
+  tal vises. 9/12 kl.
+  03.58 viste nedtaellingen 179 min med 0,8 K til graensen; ilden slukkede 6
+  min senere. Tallet maa i det tilfaelde falde i et spring, og linjen
+  `braende;taet` skrives.
+- **Proeve:** `tools/sim/flatfix.py` laaser et anker midt i et fladt stykke
+  (`curves/flad_laast_60.csv`) og kraever, at `braende;anker;ret;...;grund=flad`
+  flytter det frem til rejsningen. Proeven fejler paa 5.71.
+
 ## 5.71
 
 Ankeret blev lagt 36 minutter for tidligt, og spaendet var alt for bredt. Begge

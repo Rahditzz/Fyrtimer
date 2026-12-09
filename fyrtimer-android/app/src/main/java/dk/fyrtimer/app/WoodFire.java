@@ -40,6 +40,11 @@ final class WoodFire {
     private static final long KEEP_SECONDS = 24L * 3600L;
     private static final int MAX_MINUTES = 24 * 60;
     /**
+     * 5.72: hvor mange minutter svaret fra det maalte fald i naerheden af
+     * tom-graensen hoejst maa vaere. Det er et loft, ikke et bud.
+     */
+    private static final int BY_FALL_MINUTES = 120;
+    /**
      * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
      * nul, så en lille resting i målingen ikke får brændefyret til at ligne et
      * kørende pillefyr.
@@ -574,7 +579,16 @@ final class WoodFire {
             // kun naar en rejsning er maalt senere, og kun naar kurven - ikke
             // et tryk - satte ankeret.
             long flatFix = TimerStore.woodFlatFix(context);
-            if (anchorLock > 0 && flatFix != anchorLock && fastAt <= 0
+            // 5.72: spoergsmaalet var, om der fandtes en hurtig stigning - ikke
+            // om ankeret kom fra kurven. Efter en optaending findes den altid
+            // (ilden rejser sig hurtigere, end pillefyret kan), saa svaret var
+            // nej fra foerste tjek efter krydsningen, og rettelsen kunne
+            // aldrig koere. 9/12 stod ankeret derfor paa 15.31.15 hele natten,
+            // selv om 5.71 havde rettelsen - og fyringen blev laert 30 min for
+            // lang. Nu springes kun et anker over, der er en MAALT pille-tid.
+            if (anchorLock > 0 && flatFix != anchorLock
+                    && anchorLock != TimerStore.woodPelletStart(context)
+                    && anchorLock != TimerStore.woodFixLast(context)
                     && current > threshold && now - anchorLock <= 12 * 3600L) {
                 long confirmed = riseConfirmed(historyTimes, historyValues,
                         anchorLock, 15 * 60L, 2.0);
@@ -1255,6 +1269,40 @@ final class WoodFire {
                 minutes = Math.max(5, Math.min(MAX_MINUTES, minutes));
                 provisional = true;
             }
+            // 5.72: tæt på tom-grænsen må fremskrivningen ikke love timer.
+            // 9/12 kl. 03.58 stod temperaturen 0,8 K over grænsen, faldet havde
+            // varet 176 min, og nedtællingen viste 179 min. Ilden slukkede
+            // 6 min senere. Er der under 5 K til grænsen og et målt fald, svarer
+            // faldet - og tallet må i det tilfælde falde i et spring, for
+            // springet er netop den besked, brugeren skal have.
+            boolean byFall = false;
+            if (!Double.isNaN(minutes) && burnStart > 0 && decline >= 90
+                    && peakNow - current >= 8 && current - threshold <= 5
+                    && trend * 60.0 <= -0.3) {
+                double fall = (current - threshold) / (-trend);
+                if (fall > 0 && fall < minutes) {
+                    // Mindst 5 min: et sving paa 0,1 K maa ikke blive til
+                    // "2 min tilbage" midt i en fyring.
+                    minutes = Math.max(5, Math.min(BY_FALL_MINUTES, fall));
+                    byFall = true;
+                    if (previousEstimate.optInt("taet", 0) == 0) {
+                        Diag.log(context, "braende;taet;til=" + Math.round(minutes)
+                                + ";foer=" + Math.round(previousEstimate
+                                        .optDouble("min", 0))
+                                + ";afstand=" + round(current - threshold, 1)
+                                + ";fald=" + round(trend * 60.0, 1));
+                    }
+                }
+            }
+            out.put("taet", byFall ? 1 : 0);
+            // Låsen fra reglen må ikke stå i timer, når faldet er vendt: er
+            // temperaturen 8 K over grænsen igen, skal det ærlige tal vises -
+            // også selv om det er større end det, der stod.
+            if (burnStart > 0 && !byFall && previousEstimate.optInt("taet", 0) == 1
+                    && current - threshold > 8) {
+                TimerStore.setWoodMin(context, burnStart, 0);
+                Diag.log(context, "braende;taet;slip;min=" + Math.round(minutes));
+            }
             // 5.27/5.30: nedtaellingen maa ikke gaa op, mens fyret braender. Foer blev
             // et for hoejt bud holdt nede her (et loft og en daempning opad), men det
             // goer klampen nu laengere nede, hvor tallet skrives - saa de to regler er
@@ -1262,9 +1310,9 @@ final class WoodFire {
             // falde i et spring. 3/12 svingede det viste tal mellem 232 og 516 minutter
             // paa samme fyring, fordi forloebskurven blev laest af temperaturen, der
             // svinger omkring 68-76 grader, naar fyret holder igen. Kurven maa gerne
-            // rette buddet, men kun lidt ad gangen.
+            // Kurven maa gerne rette buddet, men kun lidt ad gangen.
             if (!provisional && !refilledNow && sameBurn && burnStart > 0
-                    && previousStart == burnStart) {
+                    && previousStart == burnStart && !byFall) {
                 double wasMin = previousEstimate.optDouble("min", Double.NaN);
                 if (!Double.isNaN(wasMin) && wasMin >= 5) {
                     double limit = Math.max(12, 0.12 * wasMin);

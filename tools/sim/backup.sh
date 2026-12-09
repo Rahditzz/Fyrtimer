@@ -16,6 +16,14 @@ echo "--- baand (5.71) ---"
 echo "--- anker (5.71) ---"
 if command -v py >/dev/null 2>&1; then
     py -3 "$HERE/anchor.py"
+    echo "--- flad-rettelse af et laast anker (5.72) ---"
+    py -3 "$HERE/flatfix.py"
+    echo "--- nedtaelling naer tom-graensen (5.72) ---"
+    py -3 "$HERE/taet.py"
 else
     python3 "$HERE/anchor.py"
+    echo "--- flad-rettelse af et laast anker (5.72) ---"
+    python3 "$HERE/flatfix.py"
+    echo "--- nedtaelling naer tom-graensen (5.72) ---"
+    python3 "$HERE/taet.py"
 fi
