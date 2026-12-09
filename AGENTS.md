@@ -317,6 +317,27 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.75 (bygget 9/12)
+
+**En gammel fyring skal slippes, naar du trykker «Fyld Fyldt».** 9/12 kl. 20.24
+stod ankeret paa fyringen kl. 06:25 - over tolv timer efter. Temperaturen havde
+kun vaeret under tom-graensen i tolv minutter, og slippet kraever tres, saa den
+nye optaending kunne ikke faa ankeret. Nedtaellingen talte en fyr, der var
+slukket, og den steg 49 -> 74 min efter et taet-spring.
+
+- **Slippet:** et fyldmaerke, der er sat efter laasen og hoejst en time gammelt,
+  slipper laasen, naar den er over tre timer gammel. Trykket bliver ikke
+  ankeret (5.48). Det skrives som `braende;anker;slip;grund=nyt_fyr`, og
+  stigningen saetter det nye anker.
+- **Faldet:** et saadant tryk tæller som det fald, der beviser, at den gamle
+  fyring er slut, saa ankeret kan flyttes.
+- **Log:** `braende;tal` skrives nu ved hver aendring af det viste tal, ikke kun
+  naar trinnet holder igen. `;foer=` i `braende;taet` er det viste tal.
+  `braende;baand` og `braende;energi` skrives én gang pr. fyring, fordi maerket
+  nu ligger i indstillingerne og ikke i estimatet.
+- **Ny proeve:** `tools/sim/nyt_fyr.py` koerer `curves/nyt_fyr.csv` med
+  `# anker: -720` og `# fyld: 20` og kraever slippet og det nye anker.
+
 ## 5.74 (bygget 9/12)
 
 **Braendkammeret saetter et loft over det, der er tilbage.** Et fyldt kammer

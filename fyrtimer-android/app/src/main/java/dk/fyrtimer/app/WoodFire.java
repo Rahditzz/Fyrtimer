@@ -493,13 +493,26 @@ final class WoodFire {
                         until - 6 * 3600L);
                 fastAt = riseFromFast(historyTimes, historyValues, from, until);
             }
+            // 5.75: et tryk paa «Fyld Fyldt», der blev sat som «hører til
+            // fyringen, der starter nu», er bevis paa, at den gamle fyring er
+            // slut. 9/12 stod ankeret paa 06:25-fyringen kl. 20.24 - over tolv
+            // timer efter - fordi temperaturen kun var under graensen i tolv
+            // minutter, og slippet nedenfor kraever tres. Trykket bliver ikke
+            // ankeret (5.48); det slipper kun den gamle laas, saa stigningen
+            // kan saette det nye.
+            long tapNew = TimerStore.woodFillTapAnchor(context, now, 60 * 60L);
+            boolean pressedNew = anchorLock > 0 && tapNew > anchorLock
+                    && now - tapNew <= 60 * 60L
+                    && now - anchorLock > 3 * 3600L;
             boolean staleAnchor = anchorLock > 0
-                    && (now - anchorLock > 18 * 3600L || outAt > anchorLock);
+                    && (now - anchorLock > 18 * 3600L || outAt > anchorLock
+                    || pressedNew);
             if (staleAnchor) {
                 TimerStore.setWoodAnchorBurn(context, 0L);
                 TimerStore.setWoodPelletStart(context, 0L);
                 Diag.log(context, "braende;anker;slip;grund="
-                        + (outAt > anchorLock ? "udbraendt" : "gammel")
+                        + (pressedNew ? "nyt_fyr"
+                        : outAt > anchorLock ? "udbraendt" : "gammel")
                         + ";fra=" + anchorLock + ";ude=" + outAt
                         + ";hurtig=" + fastAt
                         + ";temp=" + round(current, 1));
@@ -525,6 +538,7 @@ final class WoodFire {
                         // ligget under graensen i mindst 10 minutter efter starten
                         // (dipSince). Er fyringen virkelig i gang, er svaret nej, og
                         // kun saa maa ankeret laases.
+                        && !pressedNew
                         && !dipSince(historyTimes, historyValues, running, threshold, 10)) {
                     TimerStore.setWoodAnchorBurn(context, running);
                     anchorLock = running;
@@ -823,8 +837,11 @@ final class WoodFire {
             // samme fyring (start 16.54) talt som seks optaendinger, og
             // burn_start endte 3 timer 39 min for sent. Baade laasen og den
             // laerte varighed blev derfor 29 % for kort.
-            boolean dipped = previousStart > 0
-                    && dipSince(historyTimes, historyValues, previousStart, threshold, 10);
+            // 5.75: et tryk paa «Fyld Fyldt» efter en gammel fyring tæller som
+            // det fald, der beviser, at den er slut - ogsaa naar temperaturen
+            // kun var under graensen i faa minutter.
+            boolean dipped = pressedNew || (previousStart > 0
+                    && dipSince(historyTimes, historyValues, previousStart, threshold, 10));
             // Starten maa kun flytte sig, naar det er bevist, at fyret var nede
             // under tom-graensen imellem. Ellers bliver den staaende - ogsaa
             // selv om den udjævnede kurve peger et andet sted hen.
@@ -1377,9 +1394,14 @@ final class WoodFire {
                     minutes = Math.max(5, Math.min(BY_FALL_MINUTES, fall));
                     byFall = true;
                     if (previousEstimate.optInt("taet", 0) == 0) {
+                        // 5.75: «foer» er det viste tal. Foer stod der 0, naar
+                        // estimatet ikke havde feltet `min` (9/12 kl. 20.20:
+                        // foer=0, mens det viste tal var 57).
+                        int foerVist = TimerStore.woodMinBurn(context) == burnStart
+                                ? TimerStore.woodMinValue(context)
+                                : (int) Math.round(previousEstimate.optDouble("min", 0));
                         Diag.log(context, "braende;taet;til=" + Math.round(minutes)
-                                + ";foer=" + Math.round(previousEstimate
-                                        .optDouble("min", 0))
+                                + ";foer=" + foerVist
                                 + ";afstand=" + round(current - threshold, 1)
                                 + ";fald=" + round(trend * 60.0, 1));
                     }
@@ -1489,8 +1511,7 @@ final class WoodFire {
             // springe. Et loft er ikke en haard graense: fyret maa braende
             // videre, men nedtaellingen lover ikke mere, end der er braende til.
             if (!Double.isNaN(energirest) && !Double.isNaN(minutes)) {
-                boolean foer = previousEstimate.optLong("burn_start", -1L) == burnStart
-                        && previousEstimate.optInt("energi", 0) == 1;
+                boolean foer = TimerStore.woodEnergiBurn(context) == burnStart;
                 if (minutes > energirest) {
                     if (!foer) {
                         long from = Math.max(burnStart, lastFillAt);
@@ -1502,9 +1523,8 @@ final class WoodFire {
                                 + ";loft=" + energiMinutter(context));
                     }
                     minutes = Math.max(5, energirest);
-                    foer = true;
+                    TimerStore.setWoodEnergiBurn(context, burnStart);
                 }
-                out.put("energi", foer ? 1 : 0);
             }
             if (burnStart > 0) {
                 long shownFor = TimerStore.woodMinBurn(context);
@@ -1567,7 +1587,10 @@ final class WoodFire {
                         }
                         held = shown < wanted;
                         minutes = shown;
-                        if (shown != wanted) {
+                        // 5.75: ogsaa et skridt, der ligger inden for trinnet,
+                        // skal kunne ses. Foer manglede der linjer for dem, og
+                        // saa kunne loggen ikke bevise hvert trin i tallet.
+                        if (shown != wanted || shown != wasShown) {
                             Diag.log(context, "braende;tal;fra=" + wasShown
                                     + ";onsket=" + wanted + ";til=" + shown
                                     + ";vej=" + (shown > wasShown ? "op" : "ned")
@@ -1656,7 +1679,13 @@ final class WoodFire {
                 hiEdge = Math.max(hiEdge, mid);
                 low = Math.max(1, loEdge);
                 high = Math.max(low + 4, hiEdge);
-                if (previousEstimate.optLong("band_err", 0L) != burnStart) {
+                // 5.75: maerket ligger nu i indstillingerne, ikke i estimatet.
+                // Estimatet bliver skrevet igen ved hvert tjek, ogsaa naar et
+                // tjek slutter tidligt, og saa forsvandt maerket: 9/12 blev
+                // linjen skrevet 39 gange i samme fyring.
+                if (burnStart > 0
+                        && TimerStore.woodBandBurn(context) != burnStart) {
+                    TimerStore.setWoodBandBurn(context, burnStart);
                     Diag.log(context, "braende;baand;grund=fejl;n=" + (int) errBand[2]
                             + ";p20=" + round(errBand[0], 2)
                             + ";p80=" + round(errBand[1], 2)

@@ -1624,6 +1624,24 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("log_reminder_error_at", at));
     }
 
+    /** 5.75: fyringen, hvor baandet sidst blev skrevet i loggen - eller 0. */
+    static long woodBandBurn(Context context) {
+        return prefs(context).getLong("wood_band_burn", 0L);
+    }
+
+    static void setWoodBandBurn(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_band_burn", at));
+    }
+
+    /** 5.75: fyringen, hvor energilinjen sidst blev skrevet - eller 0. */
+    static long woodEnergiBurn(Context context) {
+        return prefs(context).getLong("wood_energi_burn", 0L);
+    }
+
+    static void setWoodEnergiBurn(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_energi_burn", at));
+    }
+
     /** Fyldmaengden praecist for denne start - eller tom. */
     static String woodFillAt(Context context, long start) {
         String raw = prefs(context).getString("wood_fill", "");

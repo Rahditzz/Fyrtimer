@@ -98,6 +98,10 @@ public final class Sim {
         // 5.72: "# anker: 5" laaser et anker 5 minutter inde i kurven, som en
         // aeldre version kunne have gjort det. Bruges af flatfix.py.
         int presetAnchorMin = -1;
+        boolean presetAnchorSet = false;
+        // 5.75: "# fyld: 20" saetter et fyldmaerke 20 minutter inde i kurven,
+        // som MainActivity goer det, naar fyringen ikke er fundet endnu.
+        int presetFillMin = -1;
         // 5.74: "# kammer: h;b;l" saetter braendkammeret i cm, saa loftet fra
         // energibudgettet kan proeves. Uden linjen er kammeret ikke maalt, og
         // loftet er 0 - praecis som paa en telefon uden maalte maal.
@@ -120,8 +124,16 @@ public final class Sim {
                     try {
                         presetAnchorMin = (int) Math.round(Double.parseDouble(
                                 body.substring(6).trim().replace(',', '.')));
+                        presetAnchorSet = true;
                     } catch (NumberFormatException ignored) {
                         // Uden et tal laases intet anker.
+                    }
+                } else if (lower.startsWith("fyld:")) {
+                    try {
+                        presetFillMin = (int) Math.round(Double.parseDouble(
+                                body.substring(5).trim().replace(',', '.')));
+                    } catch (NumberFormatException ignored) {
+                        presetFillMin = -1;
                     }
                 } else if (lower.startsWith("kammer:")) {
                     String[] side = body.substring(7).trim().split("[;x,]");
@@ -182,7 +194,7 @@ public final class Sim {
         if (seed) {
             seeded = seedReal ? seedReal(context) : seed(context, seedExtra);
         }
-        if (presetAnchorMin >= 0) {
+        if (presetAnchorSet) {
             long at = base + presetAnchorMin * 60L;
             TimerStore.setWoodAnchorBurn(context, at);
             TimerStore.setWoodRiseAnchor(context, at);
@@ -195,6 +207,12 @@ public final class Sim {
             TimerStore.setAnchor550Done(context);
             System.out.println("# laast anker forud: min=" + presetAnchorMin
                     + " (" + at + ")");
+        }
+        if (presetFillMin >= 0) {
+            long tap = base + presetFillMin * 60L;
+            TimerStore.setWoodFill(context, tap, "fyldt", tap);
+            System.out.println("# fyldmaerke forud: min=" + presetFillMin
+                    + " (" + tap + ")");
         }
         List<WoodModel.Burn> before = WoodModel.load(context);
 

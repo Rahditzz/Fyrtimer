@@ -68,11 +68,10 @@ def main():
             fejl += 1
     if fejl:
         return 1
-    # Linjen skrives, foerste gang loftet kapper. Staten kan gaa tabt paa et
-    # tjek, hvor tallet er ukendt, saa den maa skrives nogle faa gange - men
-    # ikke ved hvert tjek.
-    if len(linjer) > 3:
-        print("  FEJL braende;energi skrives %d gange, forventede hoejst 3" % len(linjer))
+    # Linjen skrives én gang pr. fyring. Maerket ligger i indstillingerne, saa
+    # det ikke gaa tabt paa et tjek, hvor tallet er ukendt.
+    if len(linjer) != 1:
+        print("  FEJL braende;energi skrives %d gange, forventede 1" % len(linjer))
         fejl += 1
 
     # 48 l x 0,8 x 300 kg/m3 = 11,5 kg. Ved 4,0 kWh/kg og 0,8 naar huset er
