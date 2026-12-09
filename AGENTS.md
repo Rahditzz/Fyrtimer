@@ -325,18 +325,23 @@ kun vaeret under tom-graensen i tolv minutter, og slippet kraever tres, saa den
 nye optaending kunne ikke faa ankeret. Nedtaellingen talte en fyr, der var
 slukket, og den steg 49 -> 74 min efter et taet-spring.
 
-- **Slippet:** et fyldmaerke, der er sat efter laasen og hoejst en time gammelt,
-  slipper laasen, naar den er over tre timer gammel. Trykket bliver ikke
-  ankeret (5.48). Det skrives som `braende;anker;slip;grund=nyt_fyr`, og
-  stigningen saetter det nye anker.
+- **Slippet:** et tryk slipper laasen, naar (a) maerket er sat efter laasen,
+  (b) estimatet har meldt `below`, saa temperaturen var under tom-graensen,
+  (c) laasen er over en halv time gammel, og (d) trykket ikke er brugt foer.
+  Alder alene er ikke nok: en braendefyring varer i median 900 min, og et tryk
+  midt i en levende fyring maa ikke flytte ankeret. Trykket bliver ikke ankeret
+  (5.48). Det skrives som `braende;anker;slip;grund=nyt_fyr`, og stigningen
+  saetter det nye anker.
 - **Faldet:** et saadant tryk tæller som det fald, der beviser, at den gamle
   fyring er slut, saa ankeret kan flyttes.
 - **Log:** `braende;tal` skrives nu ved hver aendring af det viste tal, ikke kun
   naar trinnet holder igen. `;foer=` i `braende;taet` er det viste tal.
   `braende;baand` og `braende;energi` skrives én gang pr. fyring, fordi maerket
   nu ligger i indstillingerne og ikke i estimatet.
-- **Ny proeve:** `tools/sim/nyt_fyr.py` koerer `curves/nyt_fyr.csv` med
-  `# anker: -720` og `# fyld: 20` og kraever slippet og det nye anker.
+- **Ny proeve:** `tools/sim/nyt_fyr.py` koerer to kurver. `curves/nyt_fyr.csv`
+  (`# anker: -720`, `# fyld: 20`) kraever slippet og det nye anker.
+  `curves/nyt_fyr_live.csv` (`# anker: 0`, `# fyld: 240`) kraever det modsatte:
+  et tryk midt i en levende fyring maa ikke flytte ankeret.
 
 ## 5.74 (bygget 9/12)
 

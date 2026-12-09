@@ -500,16 +500,32 @@ final class WoodFire {
             // minutter, og slippet nedenfor kraever tres. Trykket bliver ikke
             // ankeret (5.48); det slipper kun den gamle laas, saa stigningen
             // kan saette det nye.
-            long tapNew = TimerStore.woodFillTapAnchor(context, now, 60 * 60L);
+            // Alder alene er ikke nok: en braendefyring varer i median 900 min,
+            // saa et tryk midt i en levende fyring maa ikke flytte ankeret.
+            // Slippet kraever derfor, at estimatet har meldt «below» - altsaa at
+            // temperaturen var under tom-graensen - og at trykket er brugt én
+            // gang.
+            long tapNew = TimerStore.woodFillTapAnchor(context, now, 6 * 3600L);
+            boolean wasBelow = "below".equals(
+                    TimerStore.woodEstimateJson(context).optString("reason", ""));
             boolean pressedNew = anchorLock > 0 && tapNew > anchorLock
-                    && now - tapNew <= 60 * 60L
-                    && now - anchorLock > 3 * 3600L;
+                    && wasBelow
+                    && now - anchorLock > 30 * 60L
+                    && TimerStore.woodFillTapUsed(context) != tapNew;
+            if (pressedNew) {
+                TimerStore.setWoodFillTapUsed(context, tapNew);
+            }
             boolean staleAnchor = anchorLock > 0
                     && (now - anchorLock > 18 * 3600L || outAt > anchorLock
                     || pressedNew);
             if (staleAnchor) {
                 TimerStore.setWoodAnchorBurn(context, 0L);
-                TimerStore.setWoodPelletStart(context, 0L);
+                if (!pressedNew) {
+                    // 5.75: en maalt pille-start er det sikreste tidspunkt, der
+                    // findes. Den maa ikke smides vaek, naar det er et tryk -
+                    // ikke en udbraending - der slipper laasen.
+                    TimerStore.setWoodPelletStart(context, 0L);
+                }
                 Diag.log(context, "braende;anker;slip;grund="
                         + (pressedNew ? "nyt_fyr"
                         : outAt > anchorLock ? "udbraendt" : "gammel")
@@ -1574,6 +1590,7 @@ final class WoodFire {
                         if (shown > wasShown + trin) {
                             shown = wasShown + trin;
                         }
+                        boolean talSkrevet = false;
                         if (shown < wasShown - trin) {
                             if (byFall) {
                                 // Et spring mod graensen maa falde frit,
@@ -1581,6 +1598,7 @@ final class WoodFire {
                                 Diag.log(context, "braende;tal;fra=" + wasShown
                                         + ";onsket=" + wanted + ";til=" + shown
                                         + ";vej=ned;trin=" + trin + ";grund=taet");
+                                talSkrevet = true;
                             } else {
                                 shown = wasShown - trin;
                             }
@@ -1590,7 +1608,7 @@ final class WoodFire {
                         // 5.75: ogsaa et skridt, der ligger inden for trinnet,
                         // skal kunne ses. Foer manglede der linjer for dem, og
                         // saa kunne loggen ikke bevise hvert trin i tallet.
-                        if (shown != wanted || shown != wasShown) {
+                        if (!talSkrevet && (shown != wanted || shown != wasShown)) {
                             Diag.log(context, "braende;tal;fra=" + wasShown
                                     + ";onsket=" + wanted + ";til=" + shown
                                     + ";vej=" + (shown > wasShown ? "op" : "ned")

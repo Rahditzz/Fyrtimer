@@ -1624,6 +1624,15 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("log_reminder_error_at", at));
     }
 
+    /** 5.75: hvilket fyldtryk der sidst har sluppet en laas - eller 0. */
+    static long woodFillTapUsed(Context context) {
+        return prefs(context).getLong("wood_fill_tap_used", 0L);
+    }
+
+    static void setWoodFillTapUsed(Context context, long tap) {
+        saveNow(prefs(context).edit().putLong("wood_fill_tap_used", tap));
+    }
+
     /** 5.75: fyringen, hvor baandet sidst blev skrevet i loggen - eller 0. */
     static long woodBandBurn(Context context) {
         return prefs(context).getLong("wood_band_burn", 0L);
