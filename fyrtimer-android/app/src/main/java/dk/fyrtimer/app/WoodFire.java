@@ -75,10 +75,11 @@ final class WoodFire {
      * kubikmeter er det ca. 27 kg, og ved 4,0 kWh pr. kg ca. 109 kWh i
      * braendet. 0,8 af det naar huset: ca. 87 kWh.
      *
-     * Ved 5,0 kW bliver det ca. 1050 minutter. Det ligger mellem medianen for
-     * de 16 maalte fyringer (903 min) og den laengste (1129 min), saa loftet
-     * ikke kapper en normal fyring. Loftet foelger kammeret: bliver kammeret
-     * maalt om, flytter loftet sig med.
+     * Ved 5,0 kW bliver det ca. 1050 minutter. Det ligger over medianen for de
+     * 16 maalte fyringer (ca. 900 min) og under det loft paa 1129 min, som
+     * fremskrivningen i 5.70 selv bruger (laengste maalte fyring x 1,1), saa
+     * loftet ikke kapper en normal fyring. Loftet foelger kammeret: bliver
+     * kammeret maalt om, flytter loftet sig med.
      */
     private static final double ENERGI_KG_M3 = 300.0;
     private static final double ENERGI_KWH_KG = 4.0;
@@ -101,6 +102,25 @@ final class WoodFire {
     private static int energiMinutter(Context context) {
         double kwh = energiKwh(context);
         return kwh <= 0 ? 0 : (int) Math.round(kwh / ENERGI_KW * 60.0);
+    }
+
+    /**
+     * 5.74: hvor mange minutter der er tilbage af energibudgettet.
+     *
+     * Loftet gaelder fra fyringens start, men fra den sidste paafyldning, naar
+     * der er fyldt paa: en paafyldning giver et nyt kammer braende. Der taelles
+     * ikke byrder, saa samme fyldning ikke kan komme med to gange. NaN betyder,
+     * at kammeret ikke er maalt, eller at der ikke er en fyring.
+     */
+    private static double energiRest(Context context, long burnStart, long lastFillAt,
+                                     long now) {
+        int loft = energiMinutter(context);
+        if (loft <= 0 || burnStart <= 0) {
+            return Double.NaN;
+        }
+        long from = Math.max(burnStart, lastFillAt);
+        double brugt = Math.max(0, (now - from) / 60.0);
+        return loft - brugt;
     }
     /**
      * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
@@ -1081,18 +1101,17 @@ final class WoodFire {
                 total = Double.NaN;
             }
             // 5.74: energibudgettet er ogsaa et loft over, hvor lang fyringen kan
-            // blive. Det saettes her, foer byDuration regnes, saa baade
-            // varigheden og det viste tal holder sig under det. Loftet kapper
-            // kun - fyret maa braende videre, men nedtaellingen lover ikke mere,
-            // end der er braende i kammeret til.
-            int energiloft = energiMinutter(context);
-            if (energiloft > 0 && burnStart > 0 && !Double.isNaN(total)
-                    && total > energiloft) {
-                if (Math.round(total) != energiloft) {
-                    Diag.log(context, "braende;total;fra=" + Math.round(total)
-                            + ";til=" + energiloft + ";grund=energi");
+            // blive. Det er resten af tiden, der er loftet - ikke den samlede
+            // fyring - saa en fyring, der har braendt laenge, ikke faar lov at
+            // love timer igen. Loftet kapper kun: fyret maa braende videre, men
+            // nedtaellingen lover ikke mere, end der er braende i kammeret til.
+            double energirest = energiRest(context, burnStart, lastFillAt, now);
+            if (!Double.isNaN(energirest) && !Double.isNaN(total)) {
+                double brugt = (now - burnStart) / 60.0;
+                double maal = brugt + Math.max(5, energirest);
+                if (total > maal) {
+                    total = maal;
                 }
-                total = energiloft;
             }
             double elapsed = burnStart > 0 ? (now - burnStart) / 60.0 : Double.NaN;
             double byDuration = !Double.isNaN(total) && !Double.isNaN(elapsed)
@@ -1251,12 +1270,6 @@ final class WoodFire {
                 if (projected > total + 5) {
                     double before = total;
                     total = Math.min(projected, total + 60);
-                    // 5.74: energibudgettet er ogsaa et loft over, hvor lang
-                    // fyringen kan blive. Det kapper kun; det standser intet.
-                    int loft = energiMinutter(context);
-                    if (loft > 0 && total > loft) {
-                        total = loft;
-                    }
                     byDuration = Math.max(1, total - elapsed);
                     // 5.32: vaeksten var den ene aendring af tallet, der ikke
                     // stod i loggen. Nu goer den.
@@ -1470,26 +1483,25 @@ final class WoodFire {
             // tallet skrives, saa hverken laasens vaekst, share-blandingen eller et
             // foreloebigt bud kan haeve det. Loftet og op-daempningen er slettet i 5.30;
             // tilbage er paafyldningen, den ene stigning der maa ske.
-            // 5.74: energibudgettet. Braendkammeret saetter et loft over, hvor
-            // laenge fyringen kan vare. Loftet kapper tallet, og klampen
-            // nedenfor sørger for, at det viste tal stadig kun flytter sig et
-            // lille trin. Et loft er ikke en haard graense: fyret maa braende
+            // 5.74: energibudgettet kapper det viste tal mod resten af tiden.
+            // Klampen nedenfor sørger derefter for, at tallet kun flytter sig
+            // et lille trin, saa loftet ikke kan faa nedtaellingen til at
+            // springe. Et loft er ikke en haard graense: fyret maa braende
             // videre, men nedtaellingen lover ikke mere, end der er braende til.
-            int loftMin = energiMinutter(context);
-            if (loftMin > 0 && burnStart > 0 && !Double.isNaN(minutes)) {
+            if (!Double.isNaN(energirest) && !Double.isNaN(minutes)) {
                 boolean foer = previousEstimate.optLong("burn_start", -1L) == burnStart
                         && previousEstimate.optInt("energi", 0) == 1;
-                if (minutes > loftMin) {
+                if (minutes > energirest) {
                     if (!foer) {
-                        int brugt = Double.isNaN(elapsed) ? 0 : (int) Math.round(elapsed);
+                        long from = Math.max(burnStart, lastFillAt);
                         Diag.log(context, "braende;energi;kg="
                                 + round(energiKg(context), 1)
                                 + ";kwh=" + round(energiKwh(context), 1)
-                                + ";brugt=" + brugt
-                                + ";rest=" + Math.max(0, loftMin - brugt)
-                                + ";loft=" + loftMin);
+                                + ";brugt=" + Math.round((now - from) / 60.0)
+                                + ";rest=" + Math.max(0, Math.round(energirest))
+                                + ";loft=" + energiMinutter(context));
                     }
-                    minutes = loftMin;
+                    minutes = Math.max(5, energirest);
                     foer = true;
                 }
                 out.put("energi", foer ? 1 : 0);

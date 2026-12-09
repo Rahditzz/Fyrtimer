@@ -319,26 +319,30 @@ anker og taeller ikke med i samme stikproeve.
 
 ## 5.74 (bygget 9/12)
 
-**Braendkammeret saetter et loft.** Et fyldt kammer kan ikke give mere varme,
-end der er braende i det. Loftet regnes fra kammeret og bruges som en oevre
-graense for `total` og for det viste tal - ikke som et haardt stop.
+**Braendkammeret saetter et loft over det, der er tilbage.** Et fyldt kammer
+kan ikke give mere varme, end der er braende i det. Loftet kappes mod resten af
+tiden - ikke mod den samlede fyring - saa tallet ikke lover mere, end kammeret
+kan holde til.
 
 - **Regnestykket:** 114 l x 0,8 = 91 l stablet braende. 300 kg/m3 giver ca.
   27 kg, og 4,0 kWh/kg giver ca. 109 kWh i braendet. 0,8 af det naar huset:
   ca. 87 kWh.
-- **Kalibrering:** ved 5,0 kW bliver loftet ca. 1050 min. Det ligger mellem
-  medianen for de 16 fyringer (903 min) og den laengste (1129 min), saa loftet
-  ikke kapper en normal fyring.
+- **Kalibrering:** ved 5,0 kW bliver loftet ca. 1050 min. Det ligger over
+  medianen for de 16 maalte fyringer (ca. 900 min) og under det loft paa
+  1129 min, som fremskrivningen selv bruger i 5.70 (laengste maalte fyring x
+  1,1), saa loftet ikke kapper en normal fyring.
+- **Resten af tiden:** loftet regnes fra fyringens start, men fra den sidste
+  paafyldning, naar der er fyldt paa. En paafyldning giver altsaa et nyt
+  kammer braende, uden at der taelles byrder.
 - **Log:** `braende;energi;kg=;kwh=;brugt=;rest=;loft=` skrives én gang pr.
-  fyring, foerste gang loftet roerer tallet. `braende;total` viser stadig hver
-  aendring.
+  fyring, foerste gang loftet kapper tallet.
 - **Roligt tal:** loftet kapper tallet foer klampen, saa 5.73's trin stadig
   gaelder. Det viste tal kan derfor ikke springe, selv om loftet er meget
-  lavere.
-- **Ny proeve:** `tools/sim/energi.py` koerer kurven `curves/kammer.csv`, hvor
-  der staar `# kammer: 40;30;40` (48 l). Den kraever, at `braende;energi`
-  skrives med kg, kWh og loft, og at det viste tal ikke kommer over loftet.
-  Kurven er kort med vilje, saa loftet rammer. Proeven koeres af `backup.sh`.
+  lavere. Prisen er, at tallet gaar ned i trin mod loftet i stedet for i ét
+  spring.
+- **Ny proeve:** `tools/sim/energi.py` koerer `curves/kammer.csv` med
+  `# kammer: 40;30;40` (48 l). Den kraever, at `braende;energi` skrives, og at
+  det viste tal er kommet under loftet, inden fyringen slutter.
 
 ## 5.73 (bygget 9/12)
 

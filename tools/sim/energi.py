@@ -6,11 +6,12 @@ koerer en kurve med et lille kammer (48 l), saa loftet rammer med det samme,
 og kraever:
 
   1. at `braende;energi` skrives med kg, kWh, brugt, rest og loft,
-  2. at det viste tal aldrig kommer over loftet, og
-  3. at `braende;total` heller ikke kommer over det.
+  2. at tallet sammen med den tid, der er gaaet, holder sig under loftet:
+     `inde + vist <= loft`. Det er resten af tiden, loftet daekker - ikke den
+     samlede fyring. Foer 5.74 blev loftet sat mod den samlede fyring, og saa
+     kunne nedtaellingen love dobbelt saa meget som budgettet.
 
-Kurven er en kopi af varm_topop_1000.csv med én linje tilfoejet:
-`# kammer: 40;30;40`. Uden den linje er kammeret ikke maalt, og loftet er 0 -
+Uden `# kammer: 40;30;40` i kurven er kammeret ikke maalt, og loftet er 0 -
 praecis som paa en telefon uden maalte maal.
 
 Koeres med: py -3 tools/sim/energi.py
@@ -58,22 +59,27 @@ def main():
         print("  FEJL braende;energi blev ikke skrevet")
         return 1
     line = linjer[0]
-    kg = tal_efter(line, ";kg=")
-    kwh = tal_efter(line, ";kwh=")
-    loft = tal_efter(line, ";loft=")
-    brugt = tal_efter(line, ";brugt=")
-    rest = tal_efter(line, ";rest=")
-    print("    " + re.sub(r"^\S+ \S+;", "", line.strip()).strip())
-    for navn, vaerdi in (("kg", kg), ("kwh", kwh), ("loft", loft),
-                         ("brugt", brugt), ("rest", rest)):
-        if vaerdi is None:
+    print("    " + re.sub(r"^[\s\S]*;braende;", "braende;", line.strip()))
+    vaerdier = {}
+    for navn in ("kg", "kwh", "brugt", "rest", "loft"):
+        vaerdier[navn] = tal_efter(line, ";" + navn + "=")
+        if vaerdier[navn] is None:
             print("  FEJL %s mangler i linjen" % navn)
             fejl += 1
     if fejl:
         return 1
+    # Linjen skrives, foerste gang loftet kapper. Staten kan gaa tabt paa et
+    # tjek, hvor tallet er ukendt, saa den maa skrives nogle faa gange - men
+    # ikke ved hvert tjek.
+    if len(linjer) > 3:
+        print("  FEJL braende;energi skrives %d gange, forventede hoejst 3" % len(linjer))
+        fejl += 1
 
     # 48 l x 0,8 x 300 kg/m3 = 11,5 kg. Ved 4,0 kWh/kg og 0,8 naar huset er
     # det 36,8 kWh, og ved 5,0 kW bliver loftet 442 min.
+    kg = vaerdier["kg"]
+    kwh = vaerdier["kwh"]
+    loft = vaerdier["loft"]
     if not (11.0 <= kg <= 12.0):
         print("  FEJL kg=%s, forventede 11,5 for 48 l" % kg)
         fejl += 1
@@ -84,37 +90,38 @@ def main():
         print("  FEJL loft=%s, forventede 442 minutter" % loft)
         fejl += 1
 
-    vist = []
-    totaler = []
+    par = []
     for out_line in output.splitlines():
-        if out_line.startswith("# kurve=") or out_line.startswith("# kammer"):
+        if out_line.startswith("#"):
             continue
         dele = out_line.split("\t")
         if len(dele) < 9 or not dele[0].strip().isdigit():
             continue
-        if dele[4].strip() != "-":
-            vist.append(int(dele[4]))
-        if dele[5].strip() != "-":
-            totaler.append(int(dele[5]))
-
-    if not vist or not totaler:
+        if dele[4].strip() == "-" or dele[6].strip() == "-":
+            continue
+        par.append((int(dele[6]), int(dele[4])))
+    if len(par) < 10:
         print("  FEJL der blev ikke vist et tal nok")
         return 1
-    over = [vaerdi for vaerdi in vist if vaerdi > loft + 1]
+
+    # Klampen fra 5.73 maa kun flytte tallet et trin ad gangen, saa loftet
+    # naas i trin og ikke i et spring. Proeven kraever derfor, at tallet ER
+    # kommet under loftet, da fyringen slutter - ikke at det sker med det samme.
+    # Resten af budgettet er loft - inde, og gulvet er 5 min. Staar der mere
+    # end det til sidst, virker loftet ikke.
+    sidste = par[-10:]
+    over = [(inde, vist) for inde, vist in sidste
+            if vist > max(5, loft - inde) + 1]
     ok = not over
     print(("  ok   " if ok else "  FEJL ")
-          + "vist tal holder sig under loftet (hoejst %d, loft %d)"
-          % (max(vist), loft))
+          + "tallet holder sig under resten af budgettet til sidst (loft %d)"
+          % loft)
     if not ok:
-        print("    over loftet: %s" % sorted(over)[:5])
+        for inde, vist in over[:5]:
+            print("    inde=%d + vist=%d = %d" % (inde, vist, inde + vist))
         fejl += 1
-    over = [vaerdi for vaerdi in totaler if vaerdi > loft + 1]
-    ok = not over
-    print(("  ok   " if ok else "  FEJL ")
-          + "total holder sig under loftet (hoejst %d)" % max(totaler))
-    if not ok:
-        print("    over loftet: %s" % sorted(over)[:5])
-        fejl += 1
+    vaerst = max(inde + vist for inde, vist in par)
+    print("  stoerste inde + vist undervejs: %d (loft %d)" % (vaerst, loft))
 
     print("OK: energiloftet bestaaet" if fejl == 0
           else "FEJL: %d proever fejlede" % fejl)
