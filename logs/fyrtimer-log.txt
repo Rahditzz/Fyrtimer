@@ -1443,4 +1443,13 @@
 2026-12-09 20:23:56;braende;naeste;min=5;sikring=30;exact=ja
 2026-12-09 20:23:56;start;version=5.74;android=37
 2026-12-09 20:23:57;app;version=5.74;kode=214;burns=16;fyld=16
-2026-12-09 20:23:57;log;vist=24t;linjer=1445;udeladt=6982
+2026-12-09 20:23:57;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-09 20:23:57;status;temp=66.2;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-30.0;hopper24=1.8;diff=5;over=10;maalinger=284;aaldste=1437min;braende={"threshold":60,"now":66.2,"trend":-4.9,"margin":6.2,"stigning25":-8.7,"amp":2.3,"samples":37,"kw":0,"state":"state_9","pct":0,"hopper":-30,"hopper24":1.8,"swing":1.045,"out":5.3,"wind":2.3,"burn":858,"burn_avg":903,"measured_since":1796844013,"measured":false,"share":1,"burn_start":1796792752,"taet":0,"jaevn":82,"hits":5,"tries":10,"ok":true,"decline":172,"band_err":1796792752,"low":62,"high":104,"min":69,"clock":1796848373,"burns":16,"complete":16,"learned":1,"peak":79.5,"draws":0,"fill_at":1796796570,"bias":0.25,"cooling":7.965912227518857E-4,"fc_low":-2.6,"fc_high":5.5,"rise":34.9,"start":44.6,"drift":-8.4,"total":963,"by":131,"proj":95,"steady":0,"jump":49,"conf":"foreløbigt","updated":1796844233}
+2026-12-09 20:23:57;graf;offset=60min;brugt=ja;raa=3548s
+2026-12-09 20:24:00;log;github;sendt;linjer=1446;kB=319;sti=logs/fyrtimer-log.txt
+2026-12-09 20:24:00;app;sendt;version=5.74;linjer=1446
+2026-12-09 20:24:47;braende;total;fra=964;til=974;maal=974
+2026-12-09 20:24:47;braende;tal;fra=69;onsket=92;til=74;vej=op;trin=5
+2026-12-09 20:24:47;status;temp=67.1;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-30.0;hopper24=1.8;diff=5;over=10;maalinger=285;aaldste=1438min;braende={"threshold":60,"now":67.1,"trend":-4.9,"margin":7.1,"stigning25":-3,"amp":2.3,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":-30,"hopper24":1.8,"swing":1.053,"out":5.3,"wind":2.3,"burn":859,"burn_avg":903,"measured_since":1796844013,"measured":false,"share":1,"burn_start":1796792752,"taet":0,"jaevn":91.9,"hits":5,"tries":10,"ok":true,"decline":173,"energi":0,"low":67,"high":111,"min":74,"clock":1796848727,"burns":16,"complete":16,"learned":1,"peak":79.5,"draws":0,"fill_at":1796796570,"bias":0.25,"cooling":7.933067390695214E-4,"fc_low":-2.6,"fc_high":5.5,"rise":34.9,"start":44.6,"drift":-7.9,"total":974,"by":115,"proj":115,"steady":0,"jump":49,"conf":"foreløbigt","updated":1796844287}
+2026-12-09 20:24:56;tryk Send log til GitHub
+2026-12-09 20:24:56;log;vist=24t;linjer=1454;udeladt=6982
