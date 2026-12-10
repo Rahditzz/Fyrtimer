@@ -1,18 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Proever loftet fra energibudgettet (5.74).
+"""Proever loftet fra brændkammeret (5.76).
 
-Braendkammeret saetter et loft over, hvor lang en fyring kan blive. Proeven
-koerer en kurve med et lille kammer (48 l), saa loftet rammer med det samme,
-og kraever:
+Loftet er ét tal, `MAKS_MINUTTER = 1050`, med regnestykket i kommentaren. Det
+skal skrives én gang pr. fyring, og det viste tal maa ikke love mere end
+resten af budgettet.
 
-  1. at `braende;energi` skrives med kg, kWh, brugt, rest og loft,
-  2. at tallet sammen med den tid, der er gaaet, holder sig under loftet:
-     `inde + vist <= loft`. Det er resten af tiden, loftet daekker - ikke den
-     samlede fyring. Foer 5.74 blev loftet sat mod den samlede fyring, og saa
-     kunne nedtaellingen love dobbelt saa meget som budgettet.
+Proeven kraever:
 
-Uden `# kammer: 40;30;40` i kurven er kammeret ikke maalt, og loftet er 0 -
-praecis som paa en telefon uden maalte maal.
+  1. at `braende;loft;til=1050;grund=kammer` skrives praecis én gang,
+  2. at `inde + vist <= loft` i de sidste maalinger.
 
 Koeres med: py -3 tools/sim/energi.py
 """
@@ -23,6 +19,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CURVE = "kammer.csv"
+LOFT = 1050
 
 
 def run_sim(curve):
@@ -38,56 +35,25 @@ def run_sim(curve):
     return result.stdout
 
 
-def tal_efter(line, marker):
-    at = line.find(marker)
-    if at < 0:
-        return None
-    rest = line[at + len(marker):]
-    match = re.match(r"-?\d+(\.\d+)?", rest)
-    return float(match.group(0)) if match else None
-
-
 def main():
     output = run_sim(CURVE)
     if output is None:
         return 1
     fejl = 0
 
-    linjer = [line for line in output.splitlines() if ";braende;energi;" in line]
+    linjer = [line for line in output.splitlines() if ";braende;loft;" in line]
     print("  kurve: %s" % CURVE)
-    if not linjer:
-        print("  FEJL braende;energi blev ikke skrevet")
+    ok = len(linjer) == 1
+    print(("  ok   " if ok else "  FEJL ")
+          + "braende;loft skrives én gang pr. fyring (%d)" % len(linjer))
+    if not ok:
         return 1
     line = linjer[0]
-    print("    " + re.sub(r"^[\s\S]*;braende;", "braende;", line.strip()))
-    vaerdier = {}
-    for navn in ("kg", "kwh", "brugt", "rest", "loft"):
-        vaerdier[navn] = tal_efter(line, ";" + navn + "=")
-        if vaerdier[navn] is None:
-            print("  FEJL %s mangler i linjen" % navn)
-            fejl += 1
-    if fejl:
-        return 1
-    # Linjen skrives én gang pr. fyring. Maerket ligger i indstillingerne, saa
-    # det ikke gaa tabt paa et tjek, hvor tallet er ukendt.
-    if len(linjer) != 1:
-        print("  FEJL braende;energi skrives %d gange, forventede 1" % len(linjer))
-        fejl += 1
-
-    # 48 l x 0,8 x 300 kg/m3 = 11,5 kg. Ved 4,0 kWh/kg og 0,8 naar huset er
-    # det 36,8 kWh, og ved 5,0 kW bliver loftet 442 min.
-    kg = vaerdier["kg"]
-    kwh = vaerdier["kwh"]
-    loft = vaerdier["loft"]
-    if not (11.0 <= kg <= 12.0):
-        print("  FEJL kg=%s, forventede 11,5 for 48 l" % kg)
-        fejl += 1
-    if not (36.0 <= kwh <= 37.5):
-        print("  FEJL kwh=%s, forventede 36,8 for 48 l" % kwh)
-        fejl += 1
-    if not (440 <= loft <= 445):
-        print("  FEJL loft=%s, forventede 442 minutter" % loft)
-        fejl += 1
+    match = re.search(r"braende;loft;til=(\d+);grund=(\w+)", line)
+    ok = bool(match) and int(match.group(1)) == LOFT and match.group(2) == "kammer"
+    print(("  ok   " if ok else "  FEJL ")
+          + "loftet er %d minutter fra kammeret (%s)" % (LOFT, line.strip()[-40:]))
+    fejl += 0 if ok else 1
 
     par = []
     for out_line in output.splitlines():
@@ -103,24 +69,15 @@ def main():
         print("  FEJL der blev ikke vist et tal nok")
         return 1
 
-    # Klampen fra 5.73 maa kun flytte tallet et trin ad gangen, saa loftet
-    # naas i trin og ikke i et spring. Proeven kraever derfor, at tallet ER
-    # kommet under loftet, da fyringen slutter - ikke at det sker med det samme.
-    # Resten af budgettet er loft - inde, og gulvet er 5 min. Staar der mere
-    # end det til sidst, virker loftet ikke.
-    sidste = par[-10:]
-    over = [(inde, vist) for inde, vist in sidste
-            if vist > max(5, loft - inde) + 1]
+    over = [(inde, vist) for inde, vist in par
+            if inde + vist > LOFT + 1]
     ok = not over
     print(("  ok   " if ok else "  FEJL ")
-          + "tallet holder sig under resten af budgettet til sidst (loft %d)"
-          % loft)
+          + "tallet lover ikke mere end resten af budgettet")
     if not ok:
         for inde, vist in over[:5]:
             print("    inde=%d + vist=%d = %d" % (inde, vist, inde + vist))
         fejl += 1
-    vaerst = max(inde + vist for inde, vist in par)
-    print("  stoerste inde + vist undervejs: %d (loft %d)" % (vaerst, loft))
 
     print("OK: energiloftet bestaaet" if fejl == 0
           else "FEJL: %d proever fejlede" % fejl)

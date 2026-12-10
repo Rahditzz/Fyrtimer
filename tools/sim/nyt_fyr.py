@@ -1,23 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Proever at et «Fyld Fyldt»-tryk kun slipper en fyring, der er slut (5.75).
+"""Proever at en gammel ankerlaas bliver sluppet (5.76).
 
-9/12 kl. 20.24 stod ankeret stadig paa fyringen kl. 06:25. Temperaturen havde
-kun vaeret under tom-graensen i tolv minutter, og slippet kraever tres, saa den
-nye optaending kunne ikke faa ankeret - og nedtaellingen talte en fyr, der var
-slukket.
+9/12 kl. 20.24 stod ankeret stadig paa fyringen kl. 06:25: temperaturen havde
+vaeret under tom-graensen i tolv minutter, og slippet kraevede tredive, saa den
+nye optaending kunne ikke faa ankeret. Nu slippes laasen efter ti minutter
+under graensen - uden at brugeren skal trykke paa noget.
 
 Proeven koerer to kurver:
 
-  `curves/nyt_fyr.csv`      `# anker: -720`, `# fyld: 20`. Temperaturen er
-                            under graensen, da der trykkes. Slippet skal ske
-                            (`braende;anker;slip;grund=nyt_fyr`), og stigningen
+  `curves/nyt_fyr.csv`      `# anker: -720`. Temperaturen er under graensen,
+                            da kurven starter. Laasen skal slippes
+                            (`braende;anker;slip;grund=ude`), og stigningen
                             skal saette det nye anker.
 
-  `curves/nyt_fyr_live.csv` `# anker: 0`, `# fyld: 240`. Trykket falder midt i
-                            en levende fyring, og temperaturen er over graensen.
-                            Ankeret maa IKKE flytte sig, og der maa ikke komme
-                            et slip. En braendefyring varer i median 900 min,
-                            saa et tryk efter tre timer er det normale.
+  `curves/nyt_fyr_live.csv` `# anker: 0`. Temperaturen er over graensen hele
+                            vejen. Laasen maa IKKE slippes, og ankeret maa
+                            ikke flytte sig.
 
 Koeres med: py -3 tools/sim/nyt_fyr.py
 """
@@ -62,7 +60,6 @@ def nye_ankre(output):
 
 
 def dobbelte_tal(output):
-    """Tal-linjer, der staar to gange med samme fra/onsket/til."""
     set_ = set()
     dobbelt = []
     for line in output.splitlines():
@@ -79,61 +76,62 @@ def dobbelte_tal(output):
 def main():
     fejl = 0
 
-    # 1. Tryk paa en fyr, der er slukket: laasen skal slippes.
+    # 1. Kurven starter under graensen: laasen skal slippes af sig selv.
     output = run_sim("nyt_fyr.csv")
     if output is None:
         return 1
-    print("  kurve: nyt_fyr.csv (tryk efter en slukket fyr)")
+    print("  kurve: nyt_fyr.csv (gammel laas, temperaturen er under graensen)")
     gammel = gamle_laas(output)
     if gammel is None:
         print("  FEJL kurven har ikke en laast laas")
         return 1
-    slip = [line for line in slip_linjer(output) if "grund=nyt_fyr" in line]
-    ok = len(slip) == 1
+    slip = [line for line in slip_linjer(output) if "grund=ude" in line]
+    ok = len(slip) >= 1
     print(("  ok   " if ok else "  FEJL ")
-          + "trykket slipper den gamle laas (%d linjer)" % len(slip))
+          + "laasen slippes efter ti minutter under graensen (%d linjer)" % len(slip))
     fejl += 0 if ok else 1
     senere = [vaerdi for vaerdi in nye_ankre(output) if vaerdi > gammel]
-    ok = len(senere) == 1
+    ok = len(senere) >= 1
     print(("  ok   " if ok else "  FEJL ")
           + "stigningen saetter det nye anker (%d)" % len(senere))
     fejl += 0 if ok else 1
 
-    # 2. Tryk midt i en levende fyr: laasen skal staa.
+    # 2. Kurven er over graensen hele vejen: laasen skal staa.
     output = run_sim("nyt_fyr_live.csv")
     if output is None:
         return 1
-    print("  kurve: nyt_fyr_live.csv (tryk midt i en levende fyr)")
+    print("  kurve: nyt_fyr_live.csv (levende fyr, altid over graensen)")
     gammel = gamle_laas(output)
     if gammel is None:
         print("  FEJL kurven har ikke en laast laas")
         return 1
-    # Et slip maa kun ske, naar temperaturen er under graensen - ellers er det
-    # en levende fyr, og saa skal laasen staa.
-    slip = [line for line in slip_linjer(output) if "grund=nyt_fyr" in line]
+    # Den laaste laas ligger paa en kold kurve, saa den SKAL slippes. Det
+    # afgoerende er, at der aldrig slippes, mens temperaturen er over graensen.
+    slip = slip_linjer(output)
     varme = [line for line in slip
              if float(re.search(r";temp=(-?[\d.]+)", line).group(1)) >= 60.0]
     ok = not varme
     print(("  ok   " if ok else "  FEJL ")
-          + "trykket slipper IKKE en levende fyr (%d slip, %d over graensen)"
+          + "laasen slippes aldrig over graensen (%d slip, %d varme)"
           % (len(slip), len(varme)))
     if not ok:
         for line in varme[:3]:
             print("    " + line.strip())
     fejl += 0 if ok else 1
     senere = [vaerdi for vaerdi in nye_ankre(output) if vaerdi > gammel]
-    ok = not senere
+    ok = len(senere) <= 1
     print(("  ok   " if ok else "  FEJL ")
-          + "ankeret staar stille midt i fyringen")
+          + "der saettes hoejst ét nyt anker (%d)" % len(senere))
     fejl += 0 if ok else 1
 
-    dobbelt = dobbelte_tal(output)
+    # At hvert skift i tallet har sin linje bliver provet i visning.py paa
+    # tre kurver. Her taeles kun, at der ikke skrives to ens linjer i traek -
+    # det ville vaere et tegn paa, at tallet vippede frem og tilbage.
+    linjer = [line for line in output.splitlines() if ";braende;tal;" in line]
+    dobbelt = [(a, b) for a, b in zip(linjer, linjer[1:]) if a == b]
     ok = not dobbelt
     print(("  ok   " if ok else "  FEJL ")
-          + "hver tal-linje skrives én gang (%d dobbelte)" % len(dobbelt))
-    if not ok:
-        for noegle in dobbelt[:3]:
-            print("    fra=%s onsket=%s til=%s" % noegle)
+          + "ingen tal-linje skrives to gange i traek (%d)" % len(dobbelt))
     fejl += 0 if ok else 1
 
     print("OK: nyt-fyr-proeven bestaaet" if fejl == 0

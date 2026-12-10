@@ -317,6 +317,59 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.76
+
+Den simple beregning. 53 tal bestemte det viste tal; nu er der ti. To runder
+med ti agenter maalte sig frem til, hvad der kan fjernes, og hvad der skal
+blive.
+
+**Det, der blev maalt (11 fyringer med fuld 5-minutterskurve):**
+
+- Fyringens laengde kan ikke forudsiges af temperaturen. Kurven ligger fladt
+  paa 70-73 K i 400-700 minutter og knaekker foerst til sidst. Et rent faldstal
+  giver 288 % fejl 120 min foer slutningen og 21 % 30 min foer.
+- p90 af de 8 nyeste giver 120 min fejl ved halvdelen af fyringen og 91 ved
+  75 %. Medianen giver 176.
+- Ankeret: krydsning bekræfter, dalen i de 120 min foer saetter starten.
+  Median 6 min fra kurvens knaek, p90 15, praecis ét anker pr. fyring.
+- Laasen skal slippes efter 10 min under graensen, ikke 30. 9/12 var
+  temperaturen 12 min under, og den gamle laas stod 14,5 timer ind i naeste
+  fyring. Ti minutter giver samme anker uden et tryk fra brugeren.
+- Med et fast historik-tal falder tallet 5 min pr. tjek: 0 hop over trinnet og
+  0 stigninger. Glatning, klamp, daempning og gulvet paa 5 min kan fjernes.
+- Fejlbaandet viste ±10 %, mens dets eget tal sagde p80 = 1,03. Det er væk.
+
+**Regnestykket:**
+
+```
+anker = dalen i 120 min før krydsning op over grænsen (lås slippes efter 10 min under)
+L     = p90 af de 8 nyeste komplette fyringer
+rest  = L − minutter siden anker
+loft  = 1050 min (kammeret, ét tal)
+```
+
+Ved paafyldning starter uret forfra (spring ≥ 8 K paa 30 min). Er uret loebet
+forbi L, vises «Brændet brænder længere end maalt — Y min over det laengste,
+appen har set» i stedet for et tal.
+
+Et faldstal til sidst blev proevet og forkastet: paa en kurve, der svinger
+omkring graensen, sprang tallet 1 -> 32 -> 438, fordi faldet kun gaelder, mens
+afstanden er lille. Nu falder tallet altid med uret.
+
+**Fjernet:** `WoodModel.predict`, den vaegtede lighedskerne, `fit`/`means`/
+`features`/`solve`, `linearWins`/`learned`, `progressAt`, `driftFactor`,
+`errorBand`/`errorQuantiles`/`hits`, `longest`, `woodBias`-rettelsen,
+fremskrivningen, `BY_FALL_MINUTES`, `TAL_GLAT`, klampen, `taet`/`slip` og
+fejlbaandet. `MAKS_MINUTTER` erstatter de fire energikonstanter og deres
+metoder.
+
+**Log:** `braende;anker;stigning` / `braende;anker;slip;under=10`,
+`braende;paafyldt`, `braende;tal;fra=;til=;inde=` ved hvert skift, og
+`braende;bud` én gang pr. fyring.
+
+**Ikke bevist endnu:** at det viste tal er roligt i drift. Det kraever en
+fyring, der starter efter 5.76 er installeret.
+
 ## 5.75 (bygget 9/12)
 
 **En gammel fyring skal slippes, naar du trykker «Fyld Fyldt».** 9/12 kl. 20.24

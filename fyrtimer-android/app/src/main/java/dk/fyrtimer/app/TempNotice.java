@@ -123,6 +123,12 @@ final class TempNotice {
         if (!estimate.optBoolean("ok", false)) {
             return null;
         }
+        // 5.76: er uret loebet forbi det maalte, er der intet tal at give.
+        long over = Math.max(0, estimate.optInt("over", 0));
+        if (over > 0) {
+            return "Br\u00e6ndet br\u00e6nder l\u00e6ngere end m\u00e5lt - " + over
+                    + " min over det l\u00e6ngste, appen har set.";
+        }
         long minutes = Math.max(1, Math.round(estimate.optDouble("min", 0)));
         long clock = estimate.optLong("clock", 0L);
         String span = span(minutes);

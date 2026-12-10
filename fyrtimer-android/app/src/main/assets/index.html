@@ -278,7 +278,7 @@
       <input type="text" id="woodStartAt" inputmode="numeric" maxlength="5" placeholder="22.30" style="width:92px" />
       <button class="btn ghost" id="woodStartSave" style="padding:6px 14px;font-size:13px">Gem</button>
     </div>
-    <div class="hint hidden" id="woodStartHelp">Skriv klokkeslættet for optændingen og tryk Gem. Hver rettelse lærer appen, hvor starten plejer at ligge.</div>
+    <div class="hint hidden" id="woodStartHelp">Skriv klokkeslættet for optændingen og tryk Gem. Rettelsen flytter starten for den fyring, der brænder nu.</div>
     <div class="hint" id="woodCount">–</div>
     <div class="hint hidden" id="woodFill" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span>Fyldte du?</span>
@@ -1245,10 +1245,16 @@ function renderWood(config) {
     /* 5.71: klokkeslaettet for baandets to kanter skrives kun, naar baandet
        er hoejst fire timer bredt. Er det bredere, staar der to klokkeslaet
        seks timer fra hinanden, og det er svaerere at laese end en varighed. */
-    if (woodHasBand(est) && Number(est.high) - Number(est.low) <= 240) {
+    if (!(Number(est.over) > 0) && woodHasBand(est)
+        && Number(est.high) - Number(est.low) <= 240) {
       line.textContent = "Brændet er brugt mellem kl. "
         + fmtHourMinute(woodClock(est, est.low))
         + " og kl. " + fmtHourMinute(woodClock(est, est.high));
+    } else if (Number(est.over) > 0) {
+      /* 5.76: uret er løbet forbi det målte. Så lyver et tal: «om 1 min» ville
+         stå der i timer, mens der stadig er ild i fyret. */
+      line.textContent = "Brændet brænder længere end målt — " + est.over
+        + " min over det længste, appen har set.";
     } else {
       line.textContent = "Brændet er brugt om " + minutesLeft(est.min)
         + (est.clock ? " — kl. " + fmtHourMinute(est.clock) : "");
