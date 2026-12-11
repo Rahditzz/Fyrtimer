@@ -326,9 +326,10 @@ appen 702 min for meget. Der var tre grunde, og alle tre er rettet.
 
 - **Ankeret var 17 timer gammelt.** Kl. 10.55 blev krydsningen fra kl. 17.32
 dagen foer valgt som anker, fordi den var den sidste krydsning i doegnet.
-Fyringen var startet, mens pillefyret koerte, og der blev derfor ikke sat et
-anker dengang. Nu skal krydsningen ligge EFTER det sidste punkt paa eller under
-graensen (`lastBelowAt`); er den aeldre, bruges det sidste punkt under graensen
+Fyringen var startet, mens pillefyret koerte. Det skete igen kl. 23.04, da en
+ny fyring blev taendt: ankeret blev den forrige fyrings start kl. 10.15, og
+appens tal viste 1011 i stedet for den nye fyrings 940. Nu skal krydsningen
+ligge EFTER det sidste punkt paa eller under graensen (`lastBelowAt`); er den aeldre, bruges det sidste punkt under graensen
 som optaending. Et anker, der er aeldre end kammerets 1050 minutter, afvises,
 og det samme anker kan ikke vaelges igen, naar laasen er sluppet.
 - **Syv falske paafyldninger.** Fyret svingede selv 6-8 K paa under et minut
