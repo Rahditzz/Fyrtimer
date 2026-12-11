@@ -43,9 +43,10 @@ public final class Sim {
     };
 
     /**
-     * Syntetiske, aeldre fyringer til forsoeget med 15+ komplette, hvor den
-     * lineære model i WoodModel.predict kan tage over (LEARN_COUNT = 15).
-     * Vaerdierne er typiske for loggens fyringer; de er IKKE maalte.
+     * Syntetiske, aeldere fyringer. 5.76 fjernede den lineaere model, saa de
+     * bruges ikke laengere; de staar kun tilbage, fordi simuleringen kan seede
+     * med dem (--seed-extra). Vaerdierne er typiske for loggens fyringer, men
+     * de er IKKE maalte.
      */
     private static final int[] EXTRA_MINUTES = {780, 640, 850};
 

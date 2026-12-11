@@ -317,6 +317,58 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.77 (bygget 12/12)
+
+**Tre fejl, der hver isaer kostede timer.** Fyringen 11. dec viste 299 min
+tilbage kl. 21.38, mens temperaturen var 62,0 og faldt mod graensen 60. Den
+ramte graensen kl. 22.22 - ca. 30 minutter senere. Fire timer tidligere viste
+appen 702 min for meget. Der var tre grunde, og alle tre er rettet.
+
+- **Ankeret var 17 timer gammelt.** Kl. 10.55 blev krydsningen fra kl. 17.32
+dagen foer valgt som anker, fordi den var den sidste krydsning i doegnet.
+Fyringen var startet, mens pillefyret koerte, og der blev derfor ikke sat et
+anker dengang. Nu skal krydsningen ligge EFTER det sidste punkt paa eller under
+graensen (`lastBelowAt`); er den aeldre, bruges det sidste punkt under graensen
+som optaending. Et anker, der er aeldre end kammerets 1050 minutter, afvises,
+og det samme anker kan ikke vaelges igen, naar laasen er sluppet.
+- **Syv falske paafyldninger.** Fyret svingede selv 6-8 K paa under et minut
+(maalt: 10,8 K over en hel cyklus paa 40 min). Den gamle regel (8 K over det
+laveste i 30 min) gav derfor syv fyld paa én fyring, hver med et spring paa op
+til 1000 min i det viste tal. Nu kraeves fire ting: dalen ligger mindst 90 min
+efter antaendingen, springet er stoerre end fyrets eget sving (p75 af 60-min
+udswing, mindst 8 K), alle punkter 15-45 min efter dalen ligger over halve
+springet, og niveauet er mindst 3 K hoejere end de 15 min foer dalen.
+- **Et dyk paa atten minutter blev laest som en ny fyring.** Tallet sprang 18 ->
+978. Kommer temperaturen op igen inden for to timer efter et slip, og fyret
+har braendt for nylig, fortsaetter uret fra det gamle anker.
+- **Slutningen kan maales.** Er fyret inden for 12 K af graensen, falder det og
+staar ved det laveste i to timer, saa er tiden tilbage afstand divideret med
+faldet. Det bruges kun som loft: 11. dec gik 702 min til 41 min en halv time
+foer slutningen. Loftet maa kun saenke tallet.
+
+**Maalt** paa 12 kurver, hvert 5. minut, mod den rigtige slutning (begge
+rigtige fyringer fra 10. og 11. dec med):
+
+| | 5.76 | 5.77 |
+|---|---|---|
+| middel absolut fejl | 238 min | 142 min |
+| p90 af fejlen | 568 min | 242 min |
+| punkter over 240 min fejl | 42 % | 10 % |
+| falske paafyldninger, 11. dec | 10 | 0 |
+| median fejl, 11. dec | +464 min | +191 min |
+
+Grundtallet er ikke aendret: p90 af de 8 nyeste er stadig det bedste af de
+proevede (MAE 158 min mod 171 for p75 og 196 for median af 5; forskellene er
+de i stojen). Skævheden paa +94 min bliver staaende, fordi to-tre korte fyringer
+driver den. Loesningen ligger i ankeret, paafyldningen og slutningen.
+
+**Proever:** `tools/sim/backup.sh` er groen i alle otte grupper. `nyt_fyr.py`
+kan nu laese ankerlinjen, der har faaet `;under=`. `tmp-prove/maal.py` koerer
+alle kurver gennem den rigtige kode og skriver fejlen pr. kurve.
+
+**Ikke bevist endnu:** at det viste tal holder i drift. Det kraever en fyring,
+der starter efter 5.77 er installeret.
+
 ## 5.76
 
 Den simple beregning. 53 tal bestemte det viste tal; nu er der ti. To runder

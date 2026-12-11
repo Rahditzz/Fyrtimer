@@ -53,7 +53,7 @@ def slip_linjer(output):
 def nye_ankre(output):
     vaerdier = []
     for line in output.splitlines():
-        match = re.search(r"braende;anker;stigning=\d+;krydsning=\d+;valgt=(\d+)", line)
+        match = re.search(r"braende;anker;stigning=\d+;krydsning=\d+(?:;under=\d+)?;valgt=(\d+)", line)
         if match:
             vaerdier.append(int(match.group(1)))
     return vaerdier

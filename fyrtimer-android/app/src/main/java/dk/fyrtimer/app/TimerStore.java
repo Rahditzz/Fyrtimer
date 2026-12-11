@@ -637,10 +637,27 @@ final class TimerStore {
         return prefs(context).getInt("wood_min_value", 0);
     }
 
+    /** 5.77: hvornaar tallet sidst blev vist. Et gammelt tal hoerer til en
+     * fyring, der er slut, og maa ikke holde den naeste nede. */
+    static long woodMinAt(Context context) {
+        return prefs(context).getLong("wood_min_at", 0L);
+    }
+
+    /** 5.77: hvornaar laasen sidst blev sluppet. Kommer temperaturen op igen
+     * lige efter, er det samme fyr og ikke en ny fyring. */
+    static long woodEndAt(Context context) {
+        return prefs(context).getLong("wood_end_at", 0L);
+    }
+
+    static void setWoodEndAt(Context context, long at) {
+        saveNow(prefs(context).edit().putLong("wood_end_at", at));
+    }
+
     static void setWoodMin(Context context, long burn, int minutes) {
         saveNow(prefs(context).edit()
                 .putLong("wood_min_burn", burn)
-                .putInt("wood_min_value", Math.max(0, minutes)));
+                .putInt("wood_min_value", Math.max(0, minutes))
+                .putLong("wood_min_at", System.currentTimeMillis() / 1000L));
     }
 
     /**

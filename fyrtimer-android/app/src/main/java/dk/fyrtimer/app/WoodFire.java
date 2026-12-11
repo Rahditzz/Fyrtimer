@@ -267,30 +267,78 @@ final class WoodFire {
             boolean under = anchor > 0 && now - anchor >= 60 * 60L
                     && current <= threshold
                     && belowWindow(historyTimes, historyValues, threshold, 10);
+            long released = 0L;
             if (anchor > 0 && (away || under)) {
                 TimerStore.setWoodAnchorBurn(context, 0L);
                 Diag.log(context, "braende;anker;slip;fra=" + anchor
                         + ";grund=" + (away ? "gammel" : "ude")
                         + ";under=10;temp=" + round(current, 1));
+                released = anchor;
                 anchor = 0;
+                // Kun et slip, fordi temperaturen gik under graensen,
+                // maa give en fortsaettelse. Et anker, der er for gammelt,
+                // skal vaek for altid - ellers blev det valgt igen og igen.
+                // Fyret skal have braendt for nylig: ellers var der ingen
+                // fyring at fortsaette, og et gammelt anker blev genoplivet.
+                boolean varm = anyAbove(historyTimes, historyValues, threshold, 120);
+                TimerStore.setWoodEndAt(context, away || !varm ? 0L : now);
             }
-            if (anchor <= 0 && current > threshold && lastUp > 0) {
-                // Krydsningen bekræfter fyringen; starten er dalen foer den.
-                long chosen = lowestBefore(historyTimes, historySmooth, lastUp, 120 * 60L);
-                if (chosen <= 0) {
-                    chosen = lastUp;
+            if (anchor <= 0 && current > threshold) {
+                // 5.77: krydsningen skal vaere fra DENNE fyring. Foer blev den
+                // sidste krydsning i doegnet brugt, ogsaa naar den laa for en
+                // fyring, der for laengst var slut: 11. dec kl. 10.55 blev
+                // kl. 17.32 dagen foer valgt som anker, 1093 minutter inde i
+                // den forrige fyring, og uret viste 991 min i stedet for 940.
+                // Laa der et punkt paa eller under graensen EFTER krydsningen,
+                // er krydsningen ikke starten paa en fyring, der braender nu.
+                long belowAt = lastBelowAt(historyTimes, historySmooth, threshold);
+                long up = lastUp > 0 && lastUp >= belowAt ? lastUp : belowAt;
+                if (up > 0) {
+                    // Starten er dalen foer krydsningen, ikke krydsningen selv.
+                    long chosen = lowestBefore(historyTimes, historySmooth, up, 120 * 60L);
+                    if (chosen <= 0) {
+                        chosen = up;
+                    }
+                    if (chosen > now) {
+                        chosen = now;
+                    }
+                    // Et anker, der er aeldre end det laengste, et kammer kan
+                    // braende, kan ikke vaere starten paa en fyring, der er i
+                    // gang. Uden kravet blev det samme gamle anker valgt igen
+                    // og igen, hver gang laasen blev sluppet.
+                    boolean fresh = now - chosen <= (MAKS_MINUTTER + 120) * 60L
+                            && chosen > released;
+                    if (fresh) {
+                        // 5.77: kom temperaturen op igen inden for to timer
+                        // efter et slip, er det samme fyr, der blev ved med at
+                        // braende. Uret fortsaetter fra det gamle anker, saa
+                        // tallet ikke springer op. Et rigtigt nyt fyr kommer
+                        // senere og begynder forfra.
+                        long ended = TimerStore.woodEndAt(context);
+                        long before = TimerStore.woodRiseAnchor(context);
+                        if (ended > 0 && now - ended <= 2 * 3600L
+                                && before > 0 && before < chosen
+                                && now - before <= (MAKS_MINUTTER + 120) * 60L) {
+                            Diag.log(context, "braende;anker;fortsaet;fra=" + before
+                                    + ";i=stedet=" + chosen + ";sluppet=" + ended);
+                            chosen = before;
+                        }
+                        TimerStore.setWoodEndAt(context, 0L);
+                        anchor = chosen;
+                        TimerStore.setWoodAnchorBurn(context, chosen);
+                        TimerStore.setWoodRefillAt(context, 0L);
+                        // Laeringen bruger samme start som visningen.
+                        TimerStore.setWoodRiseAnchor(context, chosen);
+                        Diag.log(context, "braende;anker;stigning=" + chosen
+                                + ";krydsning=" + lastUp + ";under=" + belowAt
+                                + ";valgt=" + chosen + ";vindue=120"
+                                + ";temp=" + round(current, 1));
+                    } else {
+                        Diag.log(context, "braende;anker;nej;valgt=" + chosen
+                                + ";krydsning=" + lastUp + ";under=" + belowAt
+                                + ";sluppet=" + released + ";temp=" + round(current, 1));
+                    }
                 }
-                if (chosen > now) {
-                    chosen = now;
-                }
-                anchor = chosen;
-                TimerStore.setWoodAnchorBurn(context, chosen);
-                TimerStore.setWoodRefillAt(context, 0L);
-                // Laeringen bruger samme start som visningen.
-                TimerStore.setWoodRiseAnchor(context, chosen);
-                Diag.log(context, "braende;anker;stigning=" + chosen
-                        + ";krydsning=" + lastUp + ";valgt=" + chosen + ";vindue=120"
-                        + ";temp=" + round(current, 1));
             }
             if (anchor > 0) {
                 out.put("burn_start", anchor);
@@ -329,9 +377,11 @@ final class WoodFire {
                 savedFill = 0L;
             }
             long from = Math.max(anchor, savedFill);
-            long fillAt = fillJumpAt(historyTimes, historyValues, 30 * 60L, 8.0);
-            if (fillAt > anchor + 60 * 60L && now - fillAt > 5 * 60L
-                    && fillAt != savedFill) {
+            boolean refilled = false;
+            long fillAt = fillJumpAt(historyTimes, historyValues, now, anchor,
+                    threshold, savedFill);
+            if (fillAt > anchor + 60 * 60L && fillAt != savedFill) {
+                refilled = true;
                 // Én linje pr. paafyldning: springet staar i vinduet ved hvert
                 // tjek, saa uden spærren blev samme fyldning skrevet atten gange.
                 TimerStore.setWoodRefillAt(context, fillAt);
@@ -351,13 +401,38 @@ final class WoodFire {
             // «laengere end maalt» tager over, naar uret lober forbi laengden.
             // Loftet fra kammeret gaelder fra den sidste paafyldning.
             rest = Math.min(rest, MAKS_MINUTTER - elapsed);
+            // 5.77: til sidst kan fyrets egen kurve se slutningen. Staar det
+            // inden for 12 K af graensen, falder det, og det staar ved det
+            // laveste i to timer, saa er tiden til graensen maalbar: afstand
+            // divideret med faldet. Loftet maa kun saenke tallet - det er
+            // stadig historikken, der baerer det. 11. dec viste appen 702 min
+            // tilbage 30 min foer slutningen; loftet giver 41.
+            double hale = endGameCap(historyTimes, historyValues, historySmooth,
+                    current, threshold, (now - anchor) / 60.0);
+            if (!Double.isNaN(hale) && hale < rest) {
+                if (rest - hale >= 5) {
+                    Diag.log(context, "braende;hale;loft=" + Math.round(hale)
+                            + ";fra=" + Math.round(rest) + ";margin="
+                            + round(margin, 1) + ";inde=" + Math.round(elapsed) + "min");
+                }
+                rest = Math.max(10.0, hale);
+            }
             if (rest < 0) {
                 rest = 0;
             }
             int shown = (int) Math.max(1, Math.round(rest));
             // Tallet maa ikke stige midt i en fyring. Et dyk under graensen
-            // kunne ellers saette et nyt anker og springe tallet op igen.
-            if (TimerStore.woodMinBurn(context) == from) {
+            // kunne ellers saette et nyt anker og springe tallet op igen - 11.
+            // dec sprang det 18 -> 978 minutter efter et dyk paa atten minutter.
+            // Et nyt fyld maa gerne loefte tallet, og en ny fyring maa starte
+            // forfra: derfor taelles der kun videre, naar det sidste tal er
+            // ungt, og den forrige nedtaelling startede lige foer denne.
+            long minBurn = TimerStore.woodMinBurn(context);
+            long minAt = TimerStore.woodMinAt(context);
+            boolean ung = minAt > 0 && now - minAt <= 60 * 60L;
+            boolean near = minBurn > 0 && from >= minBurn
+                    && from - minBurn <= 3 * 3600L;
+            if (!refilled && (minBurn == from || (ung && near))) {
                 shown = Math.min(shown, TimerStore.woodMinValue(context));
             }
             int over = rest < 1 ? (int) Math.round(elapsed - total) : 0;
@@ -597,6 +672,119 @@ final class WoodFire {
      * optaendingen faktisk begyndte. Maalt paa 11 fyringer: median 6 minutter
      * fra kurvens knaek, p90 15.
      */
+    /** Sidste punkt, hvor den udjævnede kurve laa paa eller under graensen. */
+    private static long lastBelowAt(List<Long> times, double[] values, int threshold) {
+        for (int i = values.length - 1; i >= 0; i--) {
+            if (values[i] <= threshold) {
+                return times.get(i);
+            }
+        }
+        return 0L;
+    }
+
+    /** Sand hvis der er mindst ét punkt over graensen inden for de sidste minutter. */
+    private static boolean anyAbove(List<Long> times, List<Double> values,
+            double level, long minutes) {
+        if (times.isEmpty()) {
+            return false;
+        }
+        long since = times.get(times.size() - 1) - minutes * 60L;
+        for (int i = times.size() - 1; i >= 0 && times.get(i) >= since; i--) {
+            if (values.get(i) > level) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Det laveste punkt efter `from`, eller NaN hvis der ikke er noget. */
+    private static double lowestValue(List<Long> times, List<Double> values, long from) {
+        double low = Double.MAX_VALUE;
+        for (int i = times.size() - 1; i >= 0 && times.get(i) >= from; i--) {
+            if (!Double.isNaN(values.get(i))) {
+                low = Math.min(low, values.get(i));
+            }
+        }
+        return low == Double.MAX_VALUE ? Double.NaN : low;
+    }
+
+    /**
+     * 5.77: hvor meget fyret selv svinger - p75 af (top - dal) i 60-minutters
+     * vinduer, kun over graensen og kun efter optaendingen. Et fyld skal vaere
+     * stoerre end fyrets egen boelge, ellers bliver en helt almindelig cyklus
+     * laest som paafyldning. 11. dec svingede fyret 6-8 K paa under et minut,
+     * og de syv falske fyld havde praecis den stoerrelse.
+     */
+    private static double ownSwing(List<Long> times, List<Double> values,
+            long after, int threshold) {
+        List<Double> ranges = new ArrayList<>();
+        for (int i = 0; i < times.size(); i++) {
+            if (times.get(i) < after || values.get(i) <= threshold) {
+                continue;
+            }
+            double high = values.get(i);
+            double low = values.get(i);
+            for (int j = i; j >= 0 && times.get(i) - times.get(j) <= 60 * 60L; j--) {
+                double value = values.get(j);
+                if (times.get(j) < after || value <= threshold) {
+                    break;
+                }
+                high = Math.max(high, value);
+                low = Math.min(low, value);
+            }
+            ranges.add(high - low);
+        }
+        if (ranges.size() < 3) {
+            return 0.0;
+        }
+        java.util.Collections.sort(ranges);
+        return ranges.get((int) Math.round(0.75 * (ranges.size() - 1)));
+    }
+
+    /**
+     * 5.77: slutningen kan maales, naar fyret er taet paa graensen og paa vej
+     * ned. Afstanden til graensen divideret med faldet er tiden tilbage; det
+     * er det samme, som naar man ser paa et termometer, der falder.
+     *
+     * Maalt paa 11 kurver er fejlen median +7 min en halv time foer
+     * slutningen. Reglen bruges derfor kun som LOFT, aldrig som tallet selv:
+     * hverken niveauet eller faldet kan se, at et fyr staar fladt i timer og
+     * foerst falder til sidst.
+     */
+    private static double endGameCap(List<Long> times, List<Double> values, double[] smooth,
+            double current, int threshold, double burnMinutes) {
+        double margin = current - threshold;
+        if (burnMinutes < 120 || margin <= 0 || margin > 12 || times.size() < 3) {
+            return Double.NaN;
+        }
+        int last = times.size() - 1;
+        int before = -1;
+        for (int i = last; i >= 0; i--) {
+            if (times.get(last) - times.get(i) >= 60 * 60L) {
+                before = i;
+                break;
+            }
+        }
+        if (before < 0) {
+            return Double.NaN;
+        }
+        double slope = (smooth[last] - smooth[before]) / 60.0;
+        if (slope > -0.03) {
+            return Double.NaN;
+        }
+        double low120 = lowestValue(times, values, times.get(last) - 120 * 60L);
+        double low30 = lowestValue(times, values, times.get(last) - 30 * 60L);
+        if (Double.isNaN(low120) || Double.isNaN(low30)) {
+            return Double.NaN;
+        }
+        // Et nyt lavpunkt er et fald, ikke en varmtvandstapning, der er ved at
+        // komme tilbage. Uden kravet laaste et tap loftet for lavt.
+        if (current > low120 + 0.5 || current - low30 > 2.0) {
+            return Double.NaN;
+        }
+        return margin / Math.max(-slope, 0.02) + 15.0;
+    }
+
     private static long lowestBefore(List<Long> times, double[] values, long upto, long window) {
         long from = upto - window;
         double low = Double.MAX_VALUE;
@@ -634,34 +822,99 @@ final class WoodFire {
     }
 
     /**
-     * 5.76: naar et spring i kurven begyndte, hvis det loeftede fyret mindst
-     * `degrees` grader inden for vinduet. Et fyldt kammer loefter 8-19 K; et
-     * sving i et braendefyr goer ikke. Bruges til at starte uret forfra efter
-     * en paafyldning.
+     * 5.77: naar et fyldt kammer begyndte - altsaa dalen FOER springet.
+     *
+     * Et spring alene kan ikke skelne et fyld fra fyrets egen boelge: fyret
+     * 11. dec gik 6-8 K op og ned hvert 40. minut, og den gamle regel (8 K
+     * over det laveste i 30 min) gav derfor syv falske paafyldninger paa én
+     * fyring. Det, der kan skelne dem, er, at et sving falder tilbage til sit
+     * eget niveau, mens et fyld BLIVER liggende. Derfor kraeves alle fire:
+     *
+     *   1. dalen ligger mindst 90 min efter antaendingen,
+     *   2. springet er stoerre end fyrets eget sving (dog mindst 8 K),
+     *   3. alle punkter 15-45 min efter dalen ligger over halve springet,
+     *   4. niveauet er mindst 3 K hoejere end de 15 min foer dalen.
+     *
+     * Tiden, der returneres, er dalen - ikke den tid, det tog at bekraefte -
+     * saa uret ikke mister 20-45 minutter.
      */
-    private static long fillJumpAt(List<Long> times, List<Double> values, long window,
-            double degrees) {
-        if (times.size() < 3) {
+    private static long fillJumpAt(List<Long> times, List<Double> values, long now,
+            long anchor, int threshold, long lastFill) {
+        if (anchor <= 0 || times.size() < 6) {
             return 0L;
         }
-        long now = times.get(times.size() - 1);
-        int first = 0;
-        while (first < times.size() && times.get(first) < now - window) {
-            first++;
-        }
-        if (first >= times.size()) {
-            return 0L;
-        }
-        double low = Double.MAX_VALUE;
-        long at = 0L;
-        for (int i = first; i < times.size(); i++) {
-            if (!Double.isNaN(values.get(i)) && values.get(i) < low) {
-                low = values.get(i);
-                at = times.get(i);
+        long after = anchor + 90 * 60L;
+        double swing = ownSwing(times, values, after, threshold);
+        double need = Math.max(8.0, Math.min(14.0, swing));
+        long back = Math.max(after, now - 180 * 60L);
+        for (int j = times.size() - 2; j >= 0; j--) {
+            long at = times.get(j);
+            if (at < back) {
+                break;
             }
+            if (lastFill > 0 && at < lastFill + 60 * 60L) {
+                continue;
+            }
+            double low = values.get(j);
+            if (Double.isNaN(low) || low <= threshold) {
+                continue;
+            }
+            int last = j;
+            double high = low;
+            for (int k = j; k < values.size() && times.get(k) - at <= 45 * 60L; k++) {
+                double value = values.get(k);
+                if (Double.isNaN(value)) {
+                    continue;
+                }
+                high = Math.max(high, value);
+                last = k;
+            }
+            double jump = high - low;
+            if (jump < need || times.get(last) - at < 40 * 60L) {
+                continue;
+            }
+            // 3: niveauet holder hele vejen gennem vinduet.
+            boolean holds = true;
+            double lateSum = 0;
+            int lateCount = 0;
+            for (int k = j; k <= last; k++) {
+                if (times.get(k) - at < 15 * 60L) {
+                    continue;
+                }
+                double value = values.get(k);
+                if (Double.isNaN(value)) {
+                    continue;
+                }
+                if (value < low + 0.5 * jump) {
+                    holds = false;
+                    break;
+                }
+                lateSum += value;
+                lateCount++;
+            }
+            if (!holds || lateCount < 2) {
+                continue;
+            }
+            // 4: hele kurven er loeftet, ikke bare et sving.
+            double earlySum = 0;
+            int earlyCount = 0;
+            for (int k = j; k >= 0 && at - times.get(k) <= 15 * 60L; k--) {
+                double value = values.get(k);
+                if (Double.isNaN(value)) {
+                    continue;
+                }
+                earlySum += value;
+                earlyCount++;
+            }
+            if (earlyCount < 1) {
+                continue;
+            }
+            if (lateSum / lateCount - earlySum / earlyCount < 3.0) {
+                continue;
+            }
+            return at;
         }
-        double high = values.get(times.size() - 1);
-        return !Double.isNaN(high) && high - low >= degrees ? at : 0L;
+        return 0L;
     }
 
     /**
