@@ -1,8 +1,4 @@
 ,"complete":11,"learned":0,"peak":75.8,"draws":0,"fill_at":1796508587,"bias":0.08,"cooling":6.082156323827803E-4,"fc_low":-2,"fc_high":7.8,"fill_rise":10.9,"fill_jump":10,"fill_range":6,"rise":38.3,"start":37.5,"drift":-6.8,"total":1127,"by":352,"proj":5,"steady":0,"jump":124,"conf":"foreløbigt","updated":1796558109}
-2026-12-11 21:18:15;braende;historik;foer=359;efter=358
-2026-12-11 21:18:15;braende;tal;fra=737;onsket=732;til=732;inde=279min
-2026-12-11 21:18:15;baggrund;temp=63;kw=0;hopper=-44.0;braende={"threshold":60,"now":63.4,"trend":-3.3,"margin":3.4,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":-44,"hopper24":5.3,"out":0.3,"wind":1.6,"burn_start":1796978120,"burns":18,"complete":18,"ok":true,"min":732,"over":0,"clock":1797064214,"total":1011,"burn":279,"fill_at":1797003554,"measured":true,"learned":true,"updated":1797020295,"conf":"historik","low":403,"high":625}
-2026-12-11 21:18:15;indstilling;wood_min_value=737→732
 2026-12-11 21:23:16;braende;historik;foer=358;efter=357
 2026-12-11 21:23:16;braende;tal;fra=732;onsket=727;til=727;inde=284min
 2026-12-11 21:23:17;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
@@ -1730,4 +1726,24 @@
 2026-12-12 21:15:46;braende;naeste;min=5;sikring=30;exact=ja
 2026-12-12 21:15:46;start;version=5.78;android=37
 2026-12-12 21:15:46;app;version=5.78;kode=218;burns=20;fyld=20
-2026-12-12 21:15:47;log;vist=24t;linjer=1732;udeladt=8258
+2026-12-12 21:15:47;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-12 21:15:47;status;temp=68.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-44.0;hopper24=0.0;diff=5;over=10;maalinger=338;aaldste=1437min;braende={"threshold":60,"now":68.7,"trend":-0.1,"margin":8.7,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":-44,"hopper24":0,"out":-5,"wind":0.5,"burn_start":1797082784,"burns":20,"complete":20,"ok":true,"min":170,"over":0,"clock":1797143444,"total":1011,"burn":396,"measured":true,"learned":true,"updated":1797106535,"conf":"historik","low":297,"high":505,"fill_at":1797083385}
+2026-12-12 21:15:48;graf;offset=60min;brugt=ja;raa=3553s
+2026-12-12 21:15:50;log;github;sendt;linjer=1733;kB=278;sti=logs/fyrtimer-log.txt
+2026-12-12 21:15:50;app;sendt;version=5.78;linjer=1733
+2026-12-12 21:20:47;baggrund;temp=69;kw=0;hopper=-44.0;braende={"threshold":60,"now":69.3,"trend":0,"margin":9.3,"samples":36,"kw":0,"state":"state_9","pct":0,"hopper":-44,"hopper24":0,"out":-5,"wind":0.5,"burn_start":1797082784,"burns":20,"complete":20,"ok":true,"min":170,"over":0,"clock":1797117047,"total":1011,"burn":401,"measured":true,"learned":true,"updated":1797106847,"conf":"historik","low":292,"high":500,"fill_at":1797083385}
+2026-12-12 21:20:47;pille;noegler=connected,running,alarm,state_code,state,boiler_temp,boiler_temp_wanted,dhw_temp,dhw_temp_wanted,hopper,output_kw,output_pct,hopper_consumption_24h,diff_under,diff_over,pump
+2026-12-12 21:20:48;pille;anlaeg;diff_under=5;diff_over=10;navne=boiler.diff_under,boiler.diff_over
+2026-12-12 21:20:48;batteri;undtaget=ja;fabrikant=Google;model=Pixel 10;sdk=37;stromspare=nej;alarmer=praecise
+2026-12-12 21:20:48;indstilling;app_version_announced=5.77→5.78
+2026-12-12 21:20:48;indstilling;battery_logged_version=5.77→5.78
+2026-12-12 21:20:48;indstilling;known_diff_over_at=1797103849→1797106549
+2026-12-12 21:20:48;indstilling;wood_min_at=1797106256→1797106847
+2026-12-12 21:20:48;indstilling;wood_slip_burn=1796792752→1797082784
+2026-12-12 21:20:48;indstilling;wood_slip_since=0→1797106847
+2026-12-12 21:23:10;status;temp=68.9;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-44.0;hopper24=0.0;diff=5;over=10;maalinger=339;aaldste=1439min;braende={"threshold":60,"now":68.9,"trend":0.1,"margin":8.9,"samples":37,"kw":0,"state":"state_9","pct":0,"hopper":-44,"hopper24":0,"out":-5,"wind":0.5,"burn_start":1797082784,"burns":20,"complete":20,"ok":true,"min":170,"over":0,"clock":1797117190,"total":1011,"burn":403,"measured":true,"learned":true,"updated":1797106990,"conf":"historik","low":289,"high":497,"fill_at":1797083385}
+2026-12-12 21:23:13;tryk Opdater til nyeste version
+2026-12-12 21:23:15;braende;naeste;min=5;sikring=30;exact=ja
+2026-12-12 21:23:15;start;version=5.80;android=37
+2026-12-12 21:23:15;app;version=5.80;kode=220;burns=20;fyld=20
+2026-12-12 21:23:16;log;vist=24t;linjer=1748;udeladt=8262
