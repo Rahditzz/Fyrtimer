@@ -432,15 +432,42 @@ final class WoodFire {
             boolean ung = minAt > 0 && now - minAt <= 60 * 60L;
             boolean near = minBurn > 0 && from >= minBurn
                     && from - minBurn <= 3 * 3600L;
-            if (!refilled && (minBurn == from || (ung && near))) {
-                shown = Math.min(shown, TimerStore.woodMinValue(context));
+            // 5.78: et gemt nul betyder «ingen vaerdi» - det maa ikke klemme
+            // tallet ned paa nul.
+            int lastMin = TimerStore.woodMinValue(context);
+            boolean hold = !refilled && lastMin > 0
+                    && (minBurn == from || (ung && near));
+            if (hold) {
+                shown = Math.min(shown, lastMin);
+            }
+            // 5.78: klampen skal slippe igen. Foer stod tallet fast, naar det
+            // foerst var klemt: 12. dec viste kortet 170 min i timevis, mens
+            // uret - regnet paa det uklemte tal - stod paa 07.30. Holder et
+            // hoejere tal ved i en halv time, rettes tallet op efter det.
+            if (hold && rest - shown >= 30) {
+                long slipBurn = TimerStore.woodSlipBurn(context);
+                long slipSince = TimerStore.woodSlipSince(context);
+                if (slipBurn != from || slipSince <= 0) {
+                    TimerStore.setWoodSlip(context, from, now);
+                } else if (now - slipSince >= 30 * 60L) {
+                    Diag.log(context, "braende;slip;fra=" + shown + ";til="
+                            + Math.round(rest) + ";holdt="
+                            + Math.round((now - slipSince) / 60.0) + "min");
+                    shown = (int) Math.max(1, Math.round(rest));
+                    TimerStore.setWoodSlip(context, 0L, 0L);
+                }
+            } else if (hold) {
+                TimerStore.setWoodSlip(context, 0L, 0L);
             }
             int over = rest < 1 ? (int) Math.round(elapsed - total) : 0;
 
             out.put("ok", true);
             out.put("min", shown);
             out.put("over", Math.max(0, over));
-            out.put("clock", now + Math.round(rest * 60.0));
+            // 5.78: klokkeslaettet hoerer til det tal, der VISES. Foer blev det
+            // regnet af det uklemte tal, saa de to dele af samme linje sagde
+            // hver sit: «2 t 50 min - kl. 07.30».
+            out.put("clock", now + Math.round(shown * 60.0));
             out.put("total", total);
             out.put("burn", Math.round(elapsed));
             // Uret paa skaermen hoerer til fyringen, ikke til paafyldningen.

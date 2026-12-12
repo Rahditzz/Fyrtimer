@@ -317,6 +317,36 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.78 (bygget 12/12)
+
+**Klokkeslaettet passede ikke til tallet.** Kortet stod paa «Braendet er brugt
+om ca. 2 t 50 min - kl. 07.30», mens klokken var 20.31 og fyringen havde
+braendt i 5 t 51 min. 20.31 + 2.50 er 23.21, ikke 07.30. Der var to fejl i
+samme linje:
+
+- **To tal, to regnestykker.** `min` blev klemt af reglen «tallet maa ikke
+stige» (`wood_min_value`), mens `clock` blev regnet af det UKLEMTE tal. Nu
+regnes klokkeslaettet af det tal, der vises: `out.put("clock", now +
+Math.round(shown * 60.0))`.
+- **Klampen stod fast for altid.** `setWoodMin` skrev `wood_min_at` ved hvert
+  tjek, saa «et ungt tal» aldrig blev gammelt, og var tallet foerst klemt, blev
+  det staaende i timer: 12. dec 170 min, mens det uklemte tal var 659. Nu
+  slipper klampen, naar et hoejere tal har holdt ved i 30 minutter
+  (`braende;slip;fra=..;til=..`), og et gemt nul klemmer ikke laengere. Slippet
+  staar i loggen, saa `visning.py` og `tal.py` stadig kan se, at hvert hop har
+  en grund.
+
+**Maalt** paa de 12 kurver, hvert 5. minut (1221 punkter):
+
+| | 5.77 | 5.78 |
+|---|---|---|
+| middel absolut fejl | 142 min | 143 min |
+| p90 af fejlen | 242 min | 218 min |
+| punkter over 240 min fejl | 10 % | 9 % |
+
+Middelfejlen staar stille (1 min), mens halen bliver 24 min kortere. En vaerdi,
+der staar fast i timer, er vaerre end et hop, der staar i loggen.
+
 ## 5.77 (bygget 12/12)
 
 **Tre fejl, der hver isaer kostede timer.** Fyringen 11. dec viste 299 min

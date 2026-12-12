@@ -95,6 +95,9 @@ def main():
             match = re.search(r"braende;tal;fra=(\d+);onsket=\d+;til=(\d+)", line)
             if not match:
                 match = re.search(r"braende;tal_op;fra=(\d+);til=(\d+)", line)
+            # 5.78: klampen slipper, naar et hoejere tal har holdt ved.
+            if not match:
+                match = re.search(r"braende;slip;fra=(\d+);til=(\d+)", line)
             if match:
                 logged.add((int(match.group(1)), int(match.group(2))))
         biggest = 0
