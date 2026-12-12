@@ -317,6 +317,31 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.80 (bygget 12/12)
+
+**Slutningsloftet tog for meget.** Loggen fra 5.77/5.78 viser fyringen 12. dec
+(taendt 14.39): kl. 17.45, 185 min inde, satte `braende;hale;loft=200` tallet fra
+831 til 200 - 631 minutter vaek. Temperaturen laa paa 67 K og steg igen senere;
+fyringen var ikke slut. Kl. 19.55 og 20.11 loftede det igen (199 og 170), og
+det er praecis det tal, skaermbilledet kl. 20.31 viste.
+
+Loftet maa nu hoejst tage halvdelen af den tid, der staar tilbage:
+`rest = min(rest, max(max(10, rest * 0.5), hale))`.
+
+**Maalt** paa de 12 kurver (1221 punkter), 5.80 mod 5.79:
+
+| | 5.78/5.79 | 5.80 |
+|---|---|---|
+| middel absolut fejl | 143 min | 137 min |
+| p90 af fejlen | 218 min | 218 min |
+| punkter over 240 min fejl | 9 % | 9 % |
+| vaerste fejl, 11. dec | 243 min | 191 min |
+| vaerste fejl, tapning midt | 343 min | 158 min |
+
+40 % af tiden gav 139 min, 60 % gav 138 min og p90 245. Halvdelen er bedst.
+Fyringen 12. dec er IKKE en kurve endnu - den brandt stadig, da loggen blev
+sendt (temp 68.7 kl. 21.15), saa dens rigtige slutning kendes ikke.
+
 ## 5.79 (bygget 12/12)
 
 **Grundlaget for en laert model.** Appen gemte kun 40 fyringer, og de tal, en

@@ -415,7 +415,12 @@ final class WoodFire {
                             + ";fra=" + Math.round(rest) + ";margin="
                             + round(margin, 1) + ";inde=" + Math.round(elapsed) + "min");
                 }
-                rest = Math.max(10.0, hale);
+                // 5.80: loftet maa hoejst tage halvdelen af den tid, der
+                // staar tilbage. 12. dec kl. 17.45 tog det 631 min af 831,
+                // 185 min inde i en fyring, der ikke var slut: temperaturen
+                // laa paa 67 K og steg igen senere. Halvdelen er maalt bedre
+                // end baade 40 % og 60 % (middelfejl 137 mod 139 og 138).
+                rest = Math.min(rest, Math.max(Math.max(10.0, rest * 0.5), hale));
             }
             if (rest < 0) {
                 rest = 0;
