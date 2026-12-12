@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fyrtimer – prøveside</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; padding: 16px; background: #05070a; color: #e8eef5;
+    font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+  }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; color: #93a1b1; font-size: 12.5px; max-width: 720px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  button {
+    padding: 9px 13px; border-radius: 10px; border: 1px solid #2b3644;
+    background: #141a21; color: #e8eef5; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: #ff8a3d; }
+  #ramme {
+    width: 430px; height: 900px; border: 1px solid #2b3644; border-radius: 20px;
+    background: #0b0e12; display: block;
+  }
+  #svar {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: #10161d; border: 1px solid #2b3644; font-size: 12.5px;
+    white-space: pre-wrap; max-width: 720px; color: #b9c6d4;
+  }
+</style>
+</head>
+<body>
+<h1>Fyrtimer – prøveside uden telefon</h1>
+<p>Den rigtige <code>index.html</code> kører her i en ramme, med en falsk bro i stedet for Android.
+Siden er den samme fil, som ligger i APK'en, så knapper, felter og tekster kan ses og trykkes på.
+Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
+
+<div class="row">
+  <button data-kort="status">Åbn Status</button>
+  <button data-kort="temperaturalarm">Åbn Temperaturalarm</button>
+  <button id="vaelgVibration">Vælg «Lydløs — kun vibration» og gem</button>
+  <button id="vaelgLyd">Vælg «Lyd og vibration» og gem</button>
+  <button id="gorRinger">Lad alarmen ringe</button>
+  <button id="gorAfvist">Afvis alarmen</button>
+</div>
+
+<iframe id="ramme" title="Fyrtimer"></iframe>
+<div id="svar">Klar.</div>
+
+<script type="text/plain" id="bro">
+(function () {
+  var ramme = window;
+  var tilstand = { sound: "lyd", ringing: false, snooze: 0 };
+  var NU = Math.floor(Date.now() / 1000);
+  var START = NU - 351 * 60;          // fyringen startede for 5 t 51 min siden
+
+  function config() {
+    return {
+      configured: true,
+      user: "thomas",
+      temp_alarm: true,
+      temp_threshold: 60,
+      temp_check_minutes: 5,
+      temp_ringing: tilstand.ringing,
+      temp_snooze_until: tilstand.snooze,
+      temp_quiet: false,
+      temp_quiet_from: 22 * 60,
+      temp_quiet_to: 7 * 60,
+      temp_sound: tilstand.sound,
+      alarm_tone: "Systemets alarmtone",
+      alarm_volume: 7,
+      version: "5.81",
+      watch_on: true,
+      watch_minutes: 10,
+      notice_on: true,
+      notice_state: "Beskeden er slået til.",
+      wood_on: true,
+      wood_empty: 60,
+      wood_lat: 55.86,
+      wood_lon: 9.85,
+      wood_notify: true,
+      wood_fill: "",
+      wood_estimate: {
+        ok: true, threshold: 60, now: 67.6, trend: 12.0, margin: 7.6,
+        samples: 53, kw: 0, state: "state_9", pct: 0, hopper: -44,
+        hopper24: 5.3, out: -2.3, wind: 1.8,
+        burn_start: START, burns: 20, complete: 20,
+        min: 660, over: 0, clock: NU + 660 * 60, total: 1011, burn: 351,
+        measured: true, learned: true, updated: NU, conf: "historik",
+        low: 540, high: 840
+      }
+    };
+  }
+
+  function status() {
+    return {
+      ok: true,
+      error: null,
+      controller: {
+        connected: true, running: false, state: "Stoppet – temperaturen er opnået",
+        state_code: "state_9", boiler_temp: 67.6, boiler_temp_wanted: 50,
+        output_kw: 0, output_pct: 0, hopper_consumption_24h: 0
+      },
+      timer: {
+        active: false, mode: "timer", manual: false, stop_at: 0, last_error: null,
+        events: [
+          { at: NU - 300, message: "Temperaturalarmen blev afvist" },
+          { at: NU - 900, message: "Lav temperatur: 57 °C" }
+        ]
+      },
+      config: config(),
+      exact_alarm: true,
+      battery_ok: true,
+      battery_manufacturer: "Samsung",
+      battery_model: "SM-G991B",
+      battery_sdk: 34,
+      battery_power_save: false,
+      log_lines: 1733,
+      log_bytes: 348799
+    };
+  }
+
+  function svar(navn, args) {
+    if (navn === "status") {
+      return status();
+    }
+    if (navn === "saveTempAlarm") {
+      // (enabled, threshold, minutes, quiet, quietFrom, quietTo, sound)
+      tilstand.sound = args[6] === "vibration" ? "vibration" : "lyd";
+      if (window.__proevLog) {
+        window.__proevLog("saveTempAlarm(" + JSON.stringify(args) + ")");
+      }
+      return status();
+    }
+    if (navn === "snoozeTempAlarm") {
+      tilstand.snooze = Math.floor(Date.now() / 1000) + (Number(args[0]) || 15) * 60;
+      return status();
+    }
+    if (navn === "dismissTempAlarm") {
+      tilstand.ringing = false;
+      return status();
+    }
+    if (navn === "pickAlarmTone") {
+      return { cancelled: true };
+    }
+    if (navn === "settings") {
+      return { ok: true, values: {}, updated: 0 };
+    }
+    return { ok: true };
+  }
+
+  window.Native = new Proxy({}, {
+    get: function (_, navn) {
+      return function (id) {
+        var args = Array.prototype.slice.call(arguments, 1);
+        var answer = svar(navn, args);
+        setTimeout(function () { window.onNative(id, answer); }, 20);
+      };
+    }
+  });
+
+  // Bruges af knapperne ovenover.
+  window.__proev = {
+    ring: function () { tilstand.ringing = true; window.onResume(); },
+    afvis: function () { tilstand.ringing = false; window.onResume(); },
+    tilstand: tilstand
+  };
+})();
+</script>
+
+<script>
+const ramme = document.getElementById("ramme");
+const svarBoks = document.getElementById("svar");
+const KILDE = "../../fyrtimer-android/app/src/main/assets/index.html";
+
+function skriv(tekst) {
+  svarBoks.textContent = tekst;
+}
+
+async function byg() {
+  const res = await fetch(KILDE + "?v=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) {
+    skriv("Kunne ikke hente " + KILDE + " (" + res.status + ")");
+    return;
+  }
+  let html = await res.text();
+  const bro = document.getElementById("bro").textContent;
+  html = html.replace("</head>", "<script>" + bro + "<\/script></head>");
+  // Log linjer fra siden til boksen nedenunder.
+  html = html.replace("</head>", "<script>window.__proevLog=function(t){"
+    + "try{parent.document.getElementById('svar').textContent=t}catch(e){}};<\/script></head>");
+  ramme.srcdoc = html;
+  skriv("Siden er indlæst fra " + KILDE + " med en falsk bro.");
+}
+
+document.querySelectorAll("[data-kort]").forEach((knap) => {
+  knap.addEventListener("click", () => {
+    const kort = ramme.contentDocument.querySelector(
+      '[data-card="' + knap.dataset.kort + '"]');
+    if (!kort) { skriv("Kortet findes ikke."); return; }
+    kort.open = true;
+    kort.scrollIntoView({ block: "start" });
+  });
+});
+
+document.getElementById("vaelgVibration").addEventListener("click", () => {
+  const doc = ramme.contentDocument;
+  doc.querySelector('[data-card="temperaturalarm"]').open = true;
+  doc.getElementById("tempSound").value = "vibration";
+  doc.getElementById("saveTemp").click();
+  skriv("Trykkede Gem alarm med «kun vibration». Se teksten i kortet.");
+});
+
+document.getElementById("vaelgLyd").addEventListener("click", () => {
+  const doc = ramme.contentDocument;
+  doc.querySelector('[data-card="temperaturalarm"]').open = true;
+  doc.getElementById("tempSound").value = "lyd";
+  doc.getElementById("saveTemp").click();
+  skriv("Trykkede Gem alarm med «lyd og vibration».");
+});
+
+document.getElementById("gorRinger").addEventListener("click", () => {
+  ramme.contentWindow.__proev.ring();
+  skriv("Alarmen ringer nu (falsk).");
+});
+
+document.getElementById("gorAfvist").addEventListener("click", () => {
+  ramme.contentWindow.__proev.afvis();
+  skriv("Alarmen er afvist (falsk).");
+});
+
+byg();
+</script>
+</body>
+</html>

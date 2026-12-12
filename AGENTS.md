@@ -317,6 +317,24 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## Prøveside uden telefon (12/12)
+
+`tools/ui/proev.html` viser appens EGEN `index.html` i en ramme i browseren, med
+en falsk Android-bro i stedet for `window.Native`. Siden er den samme fil, som
+ligger i APK'en, så knapper, felter og tekster kan ses og trykkes på uden en
+telefon.
+
+```
+py -3 -m http.server 8781 --bind 127.0.0.1     (fra repo-roden)
+åbn http://127.0.0.1:8781/tools/ui/proev.html
+```
+
+Broen svarer med faste tal (67,6 °C, grænse 60, brændet om 660 min) og gemmer
+`saveTempAlarm`, så valget «kun vibration» kan ses i kortet. Den kan IKKE vise
+noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
+StokerCloud. Til det skal en emulator til, og den er ikke installerede i
+`.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
+
 ## 5.81 (bygget 12/12)
 
 **Temperaturalarmen kan vaere lydloes med vibration.** Nyt valg i kortet
