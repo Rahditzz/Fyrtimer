@@ -400,6 +400,21 @@ final class TimerStore {
                 .apply();
     }
 
+    /**
+     * 5.81: hvordan alarmen skal hoeres. «lyd» er lyd og vibration som foer;
+     * «vibration» er lydloes, hvor telefonen vibrerer i stedet.
+     */
+    static String tempSound(Context context) {
+        String mode = prefs(context).getString("temp_sound", "lyd");
+        return "vibration".equals(mode) ? "vibration" : "lyd";
+    }
+
+    static void setTempSound(Context context, String mode) {
+        prefs(context).edit()
+                .putString("temp_sound", "vibration".equals(mode) ? "vibration" : "lyd")
+                .apply();
+    }
+
     /** Om der allerede er skrevet om dette dyk i stille-tiden. */
     static boolean tempQuietLogged(Context context) {
         return prefs(context).getBoolean("temp_quiet_logged", false);

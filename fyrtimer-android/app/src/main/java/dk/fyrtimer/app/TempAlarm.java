@@ -46,7 +46,8 @@ final class TempAlarm {
             if (!TimerStore.tempRinging(context)) {
                 // Alarmen skal kunne findes i loggen bagefter, ogsaa naar den ringer om natten.
                 Diag.log(context, "alarm;ring;grund=lav;temp=" + Math.round(boilerTemp)
-                        + ";graense=" + threshold);
+                        + ";graense=" + threshold
+                        + ";lyd=" + TimerStore.tempSound(context));
                 TimerStore.addEvent(context, "Lav temperatur: " + Math.round(boilerTemp) + " \u00b0C");
                 ring(context, "Lav fyr-temperature",
                         "Kedeltemperaturen er " + Math.round(boilerTemp)

@@ -40,9 +40,42 @@ public class AlarmSoundService extends Service {
         } catch (RuntimeException exc) {
             // Android afviste starten (fx naar appen staar i baggrunden).
             // Beskeden vises, og lyden spilles her fra i stedet, saa alarmen
-            // ikke bliver lydloes.
+            // ikke bliver lydloes. 5.81: er alarmen sat til lydloes, vibrerer
+            // telefonen i stedet.
             Notify.showRinging(context, title, text);
-            AlarmTone.start(context);
+            if (silentOnly(context)) {
+                vibrateOnce(context);
+            } else {
+                AlarmTone.start(context);
+            }
+        }
+    }
+
+    /** 5.81: sand naar alarmen skal vibrere uden at sige noget. */
+    static boolean silentOnly(Context context) {
+        return "vibration".equals(TimerStore.tempSound(context));
+    }
+
+    /**
+     * 5.81: en kortere vibration, naar servicen ikke maatte starte. Den
+     * gentager sig ikke; beskeden bliver liggende, saa alarmen kan stadig ses
+     * og afvises.
+     */
+    @SuppressWarnings("deprecation")
+    private static void vibrateOnce(Context context) {
+        try {
+            Vibrator vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) {
+                return;
+            }
+            long[] pattern = {0L, 800L, 500L, 800L, 500L, 800L};
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1));
+            } else {
+                vibrator.vibrate(pattern, -1);
+            }
+        } catch (RuntimeException ignored) {
+            // Vibration er en hjaelp, ikke et krav.
         }
     }
 
@@ -86,6 +119,11 @@ public class AlarmSoundService extends Service {
 
     private void startSound() {
         startVibration();
+        if (silentOnly(this)) {
+            // 5.81: valget er lydloest - telefonen vibrerer, og tonen spilles
+            // ikke. Beskeden bliver liggende med Afvis og Snooze.
+            return;
+        }
         // Lyden spilles af AlarmTone, som selv proever flere afspillere.
         AlarmTone.start(this);
     }

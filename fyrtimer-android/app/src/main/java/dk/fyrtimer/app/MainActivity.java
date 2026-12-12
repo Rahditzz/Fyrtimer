@@ -352,9 +352,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void saveTempAlarm(int id, boolean enabled, int threshold, int minutes,
-                                  boolean quiet, String quietFrom, String quietTo) {
+                                  boolean quiet, String quietFrom, String quietTo,
+                                  String sound) {
             background(id, () -> saveTempAlarmSettings(enabled, threshold, minutes,
-                    quiet, quietFrom, quietTo));
+                    quiet, quietFrom, quietTo, sound));
         }
 
         @JavascriptInterface
@@ -830,6 +831,7 @@ public class MainActivity extends Activity {
             config.put("temp_quiet", TimerStore.tempQuiet(this));
             config.put("temp_quiet_from", TimerStore.tempQuietFrom(this));
             config.put("temp_quiet_to", TimerStore.tempQuietTo(this));
+            config.put("temp_sound", TimerStore.tempSound(this));
             config.put("alarm_tone", AlarmTone.name(this));
             // Staar telefonens alarmstyrke paa nul, kan alarmen ikke hoeres.
             AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -1918,13 +1920,16 @@ public class MainActivity extends Activity {
     }
 
     private JSONObject saveTempAlarmSettings(boolean enabled, int threshold, int minutes,
-                                             boolean quiet, String quietFrom, String quietTo) {
+                                             boolean quiet, String quietFrom, String quietTo,
+                                             String sound) {
         int limit = Math.max(20, Math.min(95, threshold));
         int interval = Math.max(5, Math.min(120, minutes));
         int from = clockMinutes(quietFrom, 22 * 60);
         int to = clockMinutes(quietTo, 7 * 60);
         TimerStore.setTempAlarmSettings(this, enabled, limit, interval);
         TimerStore.setTempQuietSettings(this, quiet, from, to);
+        // 5.81: lyd eller lydloes med vibration.
+        TimerStore.setTempSound(this, sound);
         if (!enabled) {
             // Slås alarmen fra, skal en alarm der ringer lige nu, stoppe med det samme.
             TempAlarm.clearAll(this);
@@ -1939,6 +1944,9 @@ public class MainActivity extends Activity {
                 : "Temp-alarm slaaet fra");
         if (enabled && quiet) {
             text.append(" - lydloes ").append(hhmm(from)).append("-").append(hhmm(to));
+        }
+        if (enabled && "vibration".equals(TimerStore.tempSound(this))) {
+            text.append(" - kun vibration");
         }
         TimerStore.addEvent(this, text.toString());
         return status();

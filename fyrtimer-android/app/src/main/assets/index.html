@@ -451,6 +451,12 @@ ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. Der
       <input type="checkbox" id="tempAlarmOn" style="width:22px;height:22px;accent-color:var(--accent);padding:0" />
       Slå alarmen til
     </label>
+    <label for="tempSound" style="margin-top:14px">Alarmens lyd</label>
+    <select id="tempSound">
+      <option value="lyd">Lyd og vibration</option>
+      <option value="vibration">Lydløs — kun vibration</option>
+    </select>
+    <div class="hint">Vælger du «kun vibration», siger alarmen ingen lyd: telefonen vibrerer i stedet, og beskeden bliver liggende i notifikationslisten, til du afviser eller snoozer den. Telefonens alarmstyrke og den valgte alarmtone har ingen betydning i den tilstand.</div>
     <label style="margin-top:14px">Alarmtone</label>
     <div class="grid2">
       <button class="btn ghost" id="alarmTonePick">Vælg alarmtone</button>
@@ -997,14 +1003,17 @@ function renderTempAlarm(config) {
   if (!config) return;
   renderTempAlarmState(config);
   const tone = config.alarm_tone || "Systemets alarmtone";
-  $("alarmToneState").textContent = Number(config.alarm_volume) === 0
-    ? tone + " — men telefonens alarmstyrke står på 0, så alarmen kan ikke høres."
-    : tone;
+  $("alarmToneState").textContent = config.temp_sound === "vibration"
+    ? tone + " — men alarmen er sat til lydløs, så tonen bruges ikke. Telefonen vibrerer i stedet."
+    : Number(config.alarm_volume) === 0
+      ? tone + " — men telefonens alarmstyrke står på 0, så alarmen kan ikke høres."
+      : tone;
   if (tempPrefilled) return;
   $("tempAlarmOn").checked = !!config.temp_alarm;
   $("tempThreshold").value = config.temp_threshold || 55;
   $("tempCheck").value = String(config.temp_check_minutes || 15);
   $("tempQuietOn").checked = !!config.temp_quiet;
+  $("tempSound").value = config.temp_sound === "vibration" ? "vibration" : "lyd";
   setClockTime("tempQuietFrom", config.temp_quiet_from, 22 * 60);
   setClockTime("tempQuietTo", config.temp_quiet_to, 7 * 60);
   tempPrefilled = true;
@@ -1028,8 +1037,10 @@ function renderTempAlarmState(config) {
       ? " Mellem " + hhmm(config.temp_quiet_from, "22:00") + " og "
         + hhmm(config.temp_quiet_to, "07:00") + " er den lydløs og giver kun en stille besked."
       : "";
-    $("tempAlarmState").textContent =
-      "Alarmen ringer med lyd og vibration, indtil du afviser den eller snoozer den." + quiet;
+    const sound = config.temp_sound === "vibration"
+      ? "Alarmen ringer lydløst og vibrerer, indtil du afviser den eller snoozer den."
+      : "Alarmen ringer med lyd og vibration, indtil du afviser den eller snoozer den.";
+    $("tempAlarmState").textContent = sound + quiet;
   }
 }
 
@@ -2916,8 +2927,10 @@ $("saveTemp").addEventListener("click", async () => {
   const threshold = Number($("tempThreshold").value) || 55;
   const minutes = Number($("tempCheck").value) || 15;
   const quiet = $("tempQuietOn").checked;
+  const sound = $("tempSound").value === "vibration" ? "vibration" : "lyd";
   const result = await call("saveTempAlarm", enabled, threshold, minutes,
-    quiet, getClockTime("tempQuietFrom", "22:00"), getClockTime("tempQuietTo", "07:00"));
+    quiet, getClockTime("tempQuietFrom", "22:00"), getClockTime("tempQuietTo", "07:00"),
+    sound);
   tempPrefilled = false;
   render(result);
 });

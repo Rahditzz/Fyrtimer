@@ -317,6 +317,26 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.81 (bygget 12/12)
+
+**Temperaturalarmen kan vaere lydloes med vibration.** Nyt valg i kortet
+«Temperaturalarm», under «Slå alarmen til»: «Lyd og vibration» (som foer) eller
+«Lydløs — kun vibration».
+
+- `TimerStore.tempSound` / `setTempSound` gemmer valget (`temp_sound`), og det
+  sendes til siden som `temp_sound`, saa kortet viser det rigtige.
+- `AlarmSoundService.startSound` springer `AlarmTone.start` over, naar valget er
+  «vibration»; telefonen vibrerer i stedet (moenster 800 ms vibration, 500 ms
+  pause). Beskeden bliver liggende med Afvis og Snooze som foer, og
+  `TempAlarm.silence` stopper vibrationen paa samme maade som lyden.
+- Maatte servicen ikke starte, vibrerer `vibrateOnce` tre gange i stedet for at
+  spille tonen.
+- Loggen skriver valget: `alarm;ring;...;lyd=lyd` eller `;lyd=vibration`, og
+  hændelsen «kun vibration».
+
+Ikke proevet paa en telefon: baade lyd, vibration og den lydloese vej kraever et
+rigtigt dyk under graensen.
+
 ## 5.80 (bygget 12/12)
 
 **Slutningsloftet tog for meget.** Loggen fra 5.77/5.78 viser fyringen 12. dec
