@@ -59,8 +59,12 @@ final class WoodModel {
         final double[] progress = new double[9];
     }
 
-    /** Så mange optændinger huskes. */
-    private static final int KEEP = 40;
+    /**
+     * Så mange optændinger huskes. 5.79: hævet fra 40 til 200, så der kan
+     * samles nok fyringer til at træne en model på. En fyring fylder ca. 120
+     * tegn, så 200 er ca. 24 kB.
+     */
+    private static final int KEEP = 200;
     /** Så mange komplette optændinger kræver den lærte model. */
     static final int LEARN_COUNT = 15;
     private WoodModel() {
@@ -271,7 +275,7 @@ final class WoodModel {
         if (keep == 0) {
             return Double.NaN;
         }
-        // De nyeste findes med en simpel udvælgelse: der er højst 40 at
+        // De nyeste findes med en simpel udvælgelse: der er højst 200 at
         // vælge imellem, så en sortering er ikke værd at indføre.
         double[] values = new double[keep];
         boolean[] used = new boolean[usable.size()];

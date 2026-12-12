@@ -317,6 +317,34 @@ anker og taeller ikke med i samme stikproeve.
 - Buffy siger til, naar kriteriet er opfyldt — paa fem fyringer i traek, ikke paa
   én god aften.
 
+## 5.79 (bygget 12/12)
+
+**Grundlaget for en laert model.** Appen gemte kun 40 fyringer, og de tal, en
+model kan laere af (udetemperatur, vind, top, starttemperatur, stigning, fald,
+aftapninger, fyld), stod spredt i flere loglinjer - udetemperatur og vind blev
+slet ikke skrevet sammen med fyringen.
+
+- `WoodModel.KEEP` er hævet fra 40 til 200. En fyring fylder ca. 120 tegn, saa
+  200 er ca. 24 kB i indstillingerne.
+- Hver fyring, der gemmes, skriver nu én linje: `braende;traen;at=..;min=..;`
+  `top=..;ude=..;vind=..;starttemp=..;stigning=..;fald1t=..;aftap=..;`
+  `fyldhast=..;fyld=..;ro=..;bud=..;flad=..`. Den skrives fra den kode, der
+  ogsaa regner estimatet, saa tallene ikke er en efterregning.
+- `tools/ml/traen.py` laeser linjen og proever en lille ridgeregression paa hver
+  fyring, den ikke har set (leave-one-out), mod appens egen regel - p90 af de
+  otte nyeste. To modeller: `start` (kun tal ved optaendingen) og `midt` (ogsaa
+  top, stigning og fald). Der er ingen tredjepart; baade standardisering og
+  regression er skrevet ud i scriptet.
+
+**Ikke maalt paa rigtige fyringer endnu.** Linjen findes foerst fra 5.79, og
+der er 0 fyringer med den i loggen. Paa 120 falske fyringer (hvor sandheden er
+lineaer med vilje) vinder modellen stort - 44 mod 162 min - men det viser kun,
+at roeret virker, ikke at appen bliver bedre.
+
+**Vejen frem:** saml 40+ fyringer, koer `py -3 tools/ml/traen.py`, og skriv kun
+en model ind i appen, hvis den vinder paa fyringer, den ikke har set. Foerst da
+kommer TensorFlow Lite (eller en haandskrevet model) i APK'en.
+
 ## 5.78 (bygget 12/12)
 
 **Klokkeslaettet passede ikke til tallet.** Kortet stod paa «Braendet er brugt

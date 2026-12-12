@@ -1250,6 +1250,31 @@ final class WoodFire {
             // +25 %, saa min=1071 og total=903 stod i samme loglinje, og det
             // viste tal passede ikke med den laengde, der blev laert.
             WoodModel.add(context, burn);
+            // 5.79: én linje pr. fyring med alle de tal, en model kan laere
+            // af. Foer laa tallene spredt i flere linjer, og udetemperatur og
+            // vind blev slet ikke skrevet sammen med fyringen. Linjen er
+            // grundlaget for tools/ml/traen.py.
+            Diag.log(context, "braende;traen;at=" + burn.at
+                    + ";min=" + Math.round(burn.minutes)
+                    + ";top=" + Math.round(burn.peak)
+                    + ";ude=" + (Double.isNaN(burn.outdoor) ? "?"
+                            : String.valueOf(round(burn.outdoor, 1)))
+                    + ";vind=" + (Double.isNaN(burn.wind) ? "?"
+                            : String.valueOf(round(burn.wind, 1)))
+                    + ";starttemp=" + (Double.isNaN(burn.start) ? "?"
+                            : String.valueOf(round(burn.start, 1)))
+                    + ";stigning=" + (Double.isNaN(burn.rise) ? "?"
+                            : String.valueOf(round(burn.rise, 1)))
+                    + ";fald1t=" + (Double.isNaN(burn.drift) ? "?"
+                            : String.valueOf(round(burn.drift, 1)))
+                    + ";aftap=" + burn.draws
+                    + ";fyldhast=" + (Double.isNaN(burn.fill) ? "?"
+                            : String.valueOf(round(burn.fill, 3)))
+                    + ";fyld=" + TimerStore.woodFillNear(context, burn.at)
+                    + ";ro=" + (Double.isNaN(burn.ro) ? "?"
+                            : String.valueOf(Math.round(burn.ro)))
+                    + ";bud=" + Math.round(burn.predicted)
+                    + ";flad=" + (burn.flat ? 1 : 0));
             // 5.49: fyringen er en fyldning - den taeles uden et tryk.
             countFillAuto(context, burn.at, "optaending");
             known.add(burn);
