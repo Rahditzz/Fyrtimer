@@ -345,19 +345,46 @@ final class WoodFire {
                     boolean fresh = now - chosen <= (MAKS_MINUTTER + 120) * 60L
                             && chosen > released;
                     if (fresh) {
-                        // 5.77: kom temperaturen op igen inden for to timer
-                        // efter et slip, er det samme fyr, der blev ved med at
-                        // braende. Uret fortsaetter fra det gamle anker, saa
-                        // tallet ikke springer op. Et rigtigt nyt fyr kommer
-                        // senere og begynder forfra.
+                        // 5.77: kom temperaturen op igen lige efter et slip,
+                        // er det samme fyr, der blev ved med at braende. Uret
+                        // fortsaetter fra det gamle anker, saa tallet ikke
+                        // springer op. Et nyt fyr taendes senere og begynder
+                        // forfra - hvor sent er strammet i 5.87 nedenfor.
                         long ended = TimerStore.woodEndAt(context);
                         long before = TimerStore.woodRiseAnchor(context);
-                        if (ended > 0 && now - ended <= 2 * 3600L
+                        // 5.87: en NY fyring skal altid kunne ses. Et dyk maa
+                        // kun give en fortsaettelse, naar det er kort og lavt:
+                        // inden for en halv time efter slutningen, og uden at
+                        // kedlen faldt mere end 5 K under graensen. 13. dec
+                        // blev der taendt igen halvanden time efter en fyring,
+                        // der var slut, og den gamle regel (to timer) ville
+                        // have talt videre paa den gamle fyring: tallet ville
+                        // staa timevis for lavt, og den nye fyring ville aldrig
+                        // blive maalt. Et rigtigt dyk - som 5.77's atten
+                        // minutter - er baade kort og lavt og taeller stadig
+                        // som samme fyr.
+                        // Dybden maales paa den udjaevnede kurve: et enkelt
+                        // stoejpunkt paa 50 K maa ikke goere et rigtigt dyk
+                        // til en ny fyring.
+                        double lav = ended > 0
+                                ? lowestSmooth(historyTimes, historySmooth, ended)
+                                : Double.NaN;
+                        boolean dyk = ended > 0 && now - ended <= 30 * 60L
                                 && before > 0 && before < chosen
-                                && now - before <= (MAKS_MINUTTER + 120) * 60L) {
+                                && now - before <= (MAKS_MINUTTER + 120) * 60L
+                                && (Double.isNaN(lav) || lav >= threshold - 5);
+                        if (dyk) {
                             Diag.log(context, "braende;anker;fortsaet;fra=" + before
                                     + ";i=stedet=" + chosen + ";sluppet=" + ended);
                             chosen = before;
+                        } else if (ended > 0) {
+                            // 5.87: baade alderen og dybden skrives, saa graensen
+                            // kan justeres efter maalte tilfaelde i stedet for gæt.
+                            Diag.log(context, "braende;anker;nyt_fyr;slukket=" + ended
+                                    + ";siden=" + Math.round((now - ended) / 60.0) + "min"
+                                    + ";dybde=" + (Double.isNaN(lav) ? "?"
+                                            : String.valueOf(round(threshold - lav, 1)))
+                                    + ";fra=" + before + ";temp=" + round(current, 1));
                         }
                         TimerStore.setWoodEndAt(context, 0L);
                         anchor = chosen;
@@ -793,6 +820,17 @@ final class WoodFire {
             }
         }
         return false;
+    }
+
+    /** Det laveste udjaevnede punkt efter `from`, eller NaN hvis der ikke er noget. */
+    private static double lowestSmooth(List<Long> times, double[] smooth, long from) {
+        double low = Double.MAX_VALUE;
+        for (int i = times.size() - 1; i >= 0 && times.get(i) >= from; i--) {
+            if (!Double.isNaN(smooth[i])) {
+                low = Math.min(low, smooth[i]);
+            }
+        }
+        return low == Double.MAX_VALUE ? Double.NaN : low;
     }
 
     /** Det laveste punkt efter `from`, eller NaN hvis der ikke er noget. */

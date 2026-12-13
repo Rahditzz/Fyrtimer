@@ -341,6 +341,34 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.87 (bygget 13/12)
+
+**En ny fyring skal altid kunne ses.** 5.77 indførte en regel om at fortsætte
+den gamle fyring, når temperaturen kom op igen inden for **to timer** efter
+slutningen. Reglen løste et rigtigt problem (et dyk på atten minutter gav
+18 → 978 min), men den gjorde også en ægte ny fyring usynlig: 13. dec sluttede
+fyringen 19.15, og et nyt fyr før 21.15 ville blive talt videre på det gamle ur
+— timevis for lavt, og den nye fyring ville aldrig blive målt.
+
+Et dyk, der må give en fortsættelse, er både **kort** og **lavt**:
+
+- slutningen er højst **30 minutter** gammel, og
+- kedlen faldt højst **5 K** under grænsen efter slutningen.
+
+Ellers starter en ny fyring med sit eget anker, og linjen
+`braende;anker;nyt_fyr;slukket=;siden=;temp=` skrives.
+
+**Prisen, med vilje:** et dyk, der varer over en halv time eller går mere end
+5 K under grænsen, bliver nu en ny fyring og giver et spring i tallet. Det er
+byttet: hellere et spring end at skjule en rigtig fyring. Dybden måles på den
+udjævnede kurve, så et enkelt støjpunkt ikke tæller.
+
+Proevet i simmen: `curves/prove_nyt_fyr_efter_slut.csv` (13. dec-fyringen,
+igen tændt 79 min efter slutningen) giver `braende;anker;nyt_fyr;siden=79min`
+og et nyt anker med `inde=1min`. `curves/prove_kort_dyk.csv` (17 minutter under
+60 midt i en levende fyring) giver stadig `braende;anker;fortsaet`.
+`maal.py` og `mine.py` er uændrede.
+
 ## 5.86 (bygget 13/12)
 
 **Grundtallet var for hoejt, og nu er det maalt paa alle fyringer.** Indtil nu
@@ -589,9 +617,10 @@ til 1000 min i det viste tal. Nu kraeves fire ting: dalen ligger mindst 90 min
 efter antaendingen, springet er stoerre end fyrets eget sving (p75 af 60-min
 udswing, mindst 8 K), alle punkter 15-45 min efter dalen ligger over halve
 springet, og niveauet er mindst 3 K hoejere end de 15 min foer dalen.
-- **Et dyk paa atten minutter blev laest som en ny fyring.** Tallet sprang 18 ->
-978. Kommer temperaturen op igen inden for to timer efter et slip, og fyret
-har braendt for nylig, fortsaetter uret fra det gamle anker.
+- **Et dyk paa atten minutter blev laest som en ny fyring.** Tallet sprang
+  18 -> 978. Kommer temperaturen op igen inden for to timer efter et slip, og
+  fyret har braendt for nylig, fortsaetter uret fra det gamle anker.
+  (5.87 har strammet vinduet til en halv time og 5 K - se 5.87.)
 - **Slutningen kan maales.** Er fyret inden for 12 K af graensen, falder det og
 staar ved det laveste i to timer, saa er tiden tilbage afstand divideret med
 faldet. Det bruges kun som loft: 11. dec gik 702 min til 41 min en halv time
