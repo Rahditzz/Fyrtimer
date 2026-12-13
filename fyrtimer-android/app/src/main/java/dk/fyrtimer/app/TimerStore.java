@@ -1468,6 +1468,36 @@ final class TimerStore {
         return true;
     }
 
+    /** 5.83: taelleren bygges om én gang efter den nye regel. */
+    static int woodAutoRebuild(Context context) {
+        return prefs(context).getInt("wood_auto_rebuild", 0);
+    }
+
+    static void setWoodAutoRebuild(Context context, int version) {
+        saveNow(prefs(context).edit().putInt("wood_auto_rebuild", version));
+    }
+
+    static void clearWoodFillAuto(Context context) {
+        saveNow(prefs(context).edit()
+                .remove("wood_auto_year")
+                .remove("wood_auto_day")
+                .remove("wood_auto_at"));
+    }
+
+    /** Taeller en fyldning, der allerede er godkendt af reglen. */
+    static void addWoodFillAuto(Context context, long at) {
+        if (at <= 0) {
+            return;
+        }
+        String years = trimYears(bump(prefs(context).getString("wood_auto_year", ""),
+                yearText(at)));
+        String days = bump(prefs(context).getString("wood_auto_day", ""), dayText(at));
+        saveNow(prefs(context).edit()
+                .putLong("wood_auto_at", at)
+                .putString("wood_auto_year", years)
+                .putString("wood_auto_day", days));
+    }
+
     static int woodAutoFillsDay(Context context, String day) {
         String raw = prefs(context).getString("wood_auto_day", "");
         if (raw != null) {

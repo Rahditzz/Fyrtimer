@@ -335,6 +335,17 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.83 (bygget 13/12)
+
+- Fyldknapperne («Fyldte du?» Lille/Normal/Fyldt) er fjernet fra Status, og
+  forbruget viser ikke laengere «Fyldknapperne» eller «Automatisk (kurven)» - kun
+  én taelling: I dag, Sidste 7 dage og aar. Koeen af tryk og koden bag dem er
+  ogsaa fjernet. `setWoodFill` i Java ligger uroert til gamle installationer.
+- En fyldning taeles nu kun, naar fyringen begyndte under graensen + 2 K. 11.
+  dec blev et falsk spring midt i en varm fyring (kl. 23.06) laert som en ny
+  fyring, saa tallet sagde to for én fyring. Taellerne bygges om én gang fra
+  historikken (`fyld;ombygget;antal=`), saa den gamle fejl forsvinder.
+
 ## 5.82 (bygget 13/13)
 
 **Magasinet ses der altid bort fra.** `hopper` staar paa -44/-49 kg, og «Forbrug

@@ -8,6 +8,8 @@ import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
@@ -1071,6 +1073,31 @@ final class WoodFire {
      * siden af den, trykket giver, saa de kan holdes op mod hinanden. Den rører
      * hverken anker, estimat, nedtaelling eller dom.
      */
+    private static void rebuildFillAuto(Context context, int threshold) {
+        if (TimerStore.woodAutoRebuild(context) >= 583) {
+            return;
+        }
+        List<WoodModel.Burn> burns = WoodModel.load(context);
+        // Fra aeldst til nyest, saa det nyeste tidspunkt bliver det sidste.
+        Collections.sort(burns, new Comparator<WoodModel.Burn>() {
+            @Override
+            public int compare(WoodModel.Burn a, WoodModel.Burn b) {
+                return a.at == b.at ? 0 : (a.at < b.at ? -1 : 1);
+            }
+        });
+        TimerStore.clearWoodFillAuto(context);
+        int antal = 0;
+        for (WoodModel.Burn burn : burns) {
+            if (!Double.isNaN(burn.start) && burn.start >= threshold + 2) {
+                continue;
+            }
+            TimerStore.addWoodFillAuto(context, burn.at);
+            antal++;
+        }
+        TimerStore.setWoodAutoRebuild(context, 583);
+        Diag.log(context, "fyld;ombygget;antal=" + antal + ";taerskel=" + threshold);
+    }
+
     private static void countFillAuto(Context context, long at, String grund) {
         try {
             if (at <= 0 || System.currentTimeMillis() / 1000L - at > 24 * 3600L) {
@@ -1090,6 +1117,7 @@ final class WoodFire {
 
     private static int learnHistory(Context context, List<Long> times, List<Double> values,
             int threshold, double outdoor, double wind, boolean prediction) {
+        rebuildFillAuto(context, threshold);
         int added = 0;
         // En fyring, der bliver maalt igen og erstatter den gamle, er ikke en
         // ny fyring. Den taelles for sig, ellers ser det ud som om historikken
@@ -1287,7 +1315,13 @@ final class WoodFire {
                     + ";bud=" + Math.round(burn.predicted)
                     + ";flad=" + (burn.flat ? 1 : 0));
             // 5.49: fyringen er en fyldning - den taeles uden et tryk.
-            countFillAuto(context, burn.at, "optaending");
+            // 5.83: kun en KOLD start er en optaending. 11. dec blev et falsk
+            // spring midt i en varm fyring (kl. 23.06) laert som en ny
+            // fyring, og saa talte fyldningerne to for én fyring. En rigtig
+            // optaending begynder under graensen; en paafyldning varm.
+            if (Double.isNaN(burn.start) || burn.start < threshold + 2) {
+                countFillAuto(context, burn.at, "optaending");
+            }
             known.add(burn);
             if (retook) {
                 replaced++;
