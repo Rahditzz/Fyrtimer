@@ -341,9 +341,9 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
-## 5.88 (bygget 13/12)
+## 5.89 (bygget 13/12)
 
-**Estimatet tager nu højde for udetemperaturen.** Kortet viste samme bud
+**Estimatet tager nu højde for vejret: udetemperatur og vind.** Kortet viste samme bud
 under frost som i plusgrader, fordi længden var p75 af de 8 nyeste fyringer
 og intet andet. Vejret blev hentet og gemt sammen med hver fyring, men det
 blev ikke brugt.
@@ -359,24 +359,43 @@ er kendt (middelfejl i minutter, median, skævhed):
 | uden vejr | 122 | 156 | +116 |
 | ude som målt | 140 | 183 | +131 |
 | vind som målt | 145 | 172 | +113 |
-| **ude, fysisk fortegn** | **108** | **128** | **+97** |
+| **ude, fysisk fortegn** | 108 | 128 | +97 |
 | vind + ude | 123 | 158 | +96 |
+| **vindchill 1 m/s = 0,5 K** | **106** | 130 | +99 |
+| vindchill 1 m/s = 1,0 K | 108 | 135 | +101 |
 
-Valgt: udetemperaturen med fysisk fortegn og hældningen fra den målte linje.
-Vind er ikke med, for den gjorde buddet dårligere.
+Fire agenter målte derefter på samme data med hver sin vinkel (dagsniveau,
+flerfaktor-fit, opdeling i læs, og om der findes mere historik). Resultatet:
 
-Reglen flytter hver af de 8 nyeste fyringer fra sin egen udetemperatur til
-den, der gælder nu:
+- 13 døgn har 1-2 fyringer i døgnet — aldrig 3. Mønstret «1 mod 3 gange i
+døgnet» findes ikke i en periode med ude fra -3,7 til +7,2 °C.
+- Minutter over 60 °C pr. døgn følger kulden med r = -0,40. Retningen er
+rigtig, styrken er svag.
+- Vind og kulde kan ikke skilles i disse døgn (r = 0,61): de blæsende dage var
+de milde. Et frit vindled vendte temperaturens fortegn, når det blev fittet på
+de 8 første fyringer, så koefficienterne er fastlåst, ikke fittede.
+- Kulden mangler helt: **nul fyringer under -5 °C**, én under -4 °C.
 
-    faktor = (737 + 5,8 * ude_nu) / (737 + 5,8 * ude_fyring)
+Valgt: udetemperaturen med fysisk fortegn plus vinden som vindchill — 1 m/s
+tæller som en halv grad koldere. Det er den bedst målte regel (106 mod 108
+min) og det eneste vindled, der ikke overtilpasser.
+
+Reglen flytter hver af de 8 nyeste fyringer fra sit eget vejr til det, der
+gælder nu:
+
+    foelt = ude - 0,5 * vind
+    faktor = (737 + 5,8 * foelt_nu) / (737 + 5,8 * foelt_fyring)
 
 Faktoren klippes til 0,85-1,15, så en fejl i DMI ikke kan vælte tallet. Er
 udetemperaturen ukendt, er tallet præcis som før. `braende;bud` har fået
-`;raa=` (grundtal uden vejr) og `;ude=`, og båndet (p25-p75) klemmer nu om
+`;raa=` (grundtal uden vejr), `;ude=` og `;vind=`, og båndet (p25-p75) klemmer nu om
 det viste tal, fordi båndet ikke bliver flyttet med vejret.
 
-**Grænse:** kun én fyring er målt under -6 °C. Effekten skal måles igen, når
-der er fyringer i streng frost. `maal.py` og `mine.py` er uændrede, fordi
+**Grænse:** nul fyringer er målt under -5 °C. Effekten skal måles igen, når
+der er fyringer i streng frost — og gerne både stille og blæsende frost, ellers
+kan vindleddet ikke tjekkes. Den ældre log (`fyrtimer-log.1.txt`) bliver
+liggende på telefonen og uploades ikke; den rummer de døgn, der ligger før den
+nuværende log. `maal.py` og `mine.py` er uændrede, fordi
 simmen ikke har vejr (`Sim.java` sender ingen udetemperatur): 129 og 134 min
  er tal uden vejr.
 

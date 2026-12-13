@@ -450,8 +450,9 @@ final class WoodFire {
                 return reason(out, "learning");
             }
             // 5.88: vejret flytter laengden, saa et koldt doegn giver et
-            // kortere bud. Uden en maalt udetemperatur er tallet som foer.
-            double length = WoodModel.weatherQuantile(burns, 0.75, outdoor);
+            // kortere bud. 5.89: vinden er med som vindchill. Uden en maalt
+            // udetemperatur er tallet som foer.
+            double length = WoodModel.weatherQuantile(burns, 0.75, outdoor, wind);
             if (Double.isNaN(length)) {
                 length = raa;
             }
@@ -612,7 +613,9 @@ final class WoodFire {
                         + ";total=" + total + ";inde=" + Math.round(elapsed) + "min"
                         + ";raa=" + Math.round(raa) + ";ude="
                         + (Double.isNaN(outdoor) ? "?"
-                                : String.valueOf(round(outdoor, 1))));
+                                : String.valueOf(round(outdoor, 1)))
+                        + ";vind=" + (Double.isNaN(wind) ? "?"
+                                : String.valueOf(round(wind, 1))));
             }
             return out;
         } catch (JSONException ignored) {

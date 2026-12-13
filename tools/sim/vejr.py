@@ -104,11 +104,64 @@ def linje(xs, ys):
     return my - b * mx, b
 
 
+def skriv_serie(punkter):
+    """Skriver hele serien og fyringerne som CSV, saa andre kan maale paa
+    dem uden at koere git igen (tmp-prove/ er ikke med i repoet)."""
+    ud = os.path.join(REPO, "tmp-prove")
+    os.makedirs(ud, exist_ok=True)
+    with open(os.path.join(ud, "vejr-serie.csv"), "w", encoding="utf-8",
+              newline="\n") as f:
+        f.write("tid;minut;kedel;ude;vind\n")
+        for m in sorted(punkter):
+            kedel, ude, vind = punkter[m]
+            f.write("%s;%d;%.1f;%s;%s\n"
+                    % (datetime.fromtimestamp(m * 60).strftime("%Y-%m-%d %H:%M"),
+                       m, kedel,
+                       "" if ude is None else "%.1f" % ude,
+                       "" if vind is None else "%.1f" % vind))
+    return len(punkter)
+
+
+def skriv_fyringer(kedel, punkter, fyringer):
+    ud = os.path.join(REPO, "tmp-prove")
+    os.makedirs(ud, exist_ok=True)
+    sti = os.path.join(ud, "fyringer.csv")
+    with open(sti, "w", encoding="utf-8", newline="\n") as f:
+        f.write("nr;taendt;slut;min;ude_gns;ude_min;ude_maks;vind_gns;vind_min;vind_maks\n")
+        for nummer, (start, slut) in enumerate(fyringer, 1):
+            fra, til = kedel[start][0], kedel[slut][0]
+            ude = [punkter[m][1] for m in sorted(punkter)
+                   if fra <= m <= til and punkter[m][1] is not None]
+            vind = [punkter[m][2] for m in sorted(punkter)
+                    if fra <= m <= til and punkter[m][2] is not None]
+            f.write("%d;%s;%s;%d;%s;%s;%s;%s;%s;%s\n"
+                    % (nummer,
+                       datetime.fromtimestamp(fra * 60).strftime("%Y-%m-%d %H:%M"),
+                       datetime.fromtimestamp(til * 60).strftime("%Y-%m-%d %H:%M"),
+                       til - fra,
+                       "" if not ude else "%.1f" % gennemsnit(ude),
+                       "" if not ude else "%.1f" % min(ude),
+                       "" if not ude else "%.1f" % max(ude),
+                       "" if not vind else "%.1f" % gennemsnit(vind),
+                       "" if not vind else "%.1f" % min(vind),
+                       "" if not vind else "%.1f" % max(vind)))
+    return sti
+
+
 def main():
     punkter = saml()
     if not punkter:
         print("FEJL: ingen punkter i loggens historik")
         return 1
+    if "--skriv" in sys.argv:
+        antal = skriv_serie(punkter)
+        minutter = sorted(punkter)
+        kedel = [(m, punkter[m][0]) for m in minutter]
+        fyringer = mine.find_fyringer(kedel)
+        sti = skriv_fyringer(kedel, punkter, fyringer)
+        print("skrev tmp-prove/vejr-serie.csv (%d minutter) og %s (%d fyringer)"
+              % (antal, os.path.relpath(sti, REPO), len(fyringer)))
+        return 0
     minutter = sorted(punkter)
     kedel = [(m, punkter[m][0]) for m in minutter]
     fyringer = mine.find_fyringer(kedel)

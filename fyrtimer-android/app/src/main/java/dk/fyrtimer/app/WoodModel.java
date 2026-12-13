@@ -324,12 +324,17 @@ final class WoodModel {
      * Haeldningen er maalt paa 15 rigtige fyringer (tools/sim/vejr.py), men
      * fortegnet er den fysiske vej: koldere udenfor giver kortere fyring.
      * Proevet paa de 7 fyringer, hvor de 8 forrige er kendt, faldt middelfejlen
-     * fra 122 til 108 minutter og skaevheden fra +116 til +97. Den raa maalte linje havde omvendt
-     * fortegn (koldere gav laengere) og gjorde fejlen stoerre, 122 til 140.
-     * Vind blev ogsaa maalt, men gjorde det vaerre (122 til 145), saa den er
-     * ikke med.
+     * fra 122 til 108 minutter og skaevheden fra +116 til +97. Den raa maalte
+     * linje havde omvendt fortegn (koldere gav laengere) og gjorde fejlen
+     * stoerre, 122 til 140.
+     *
+     * 5.89: vinden er med som vindchill. Otte kombinerede regler blev proevet
+     * af en agent. 1 m/s som en halv grad koldere gav 106 minutter - bedst af
+     * alle - og er et fast led i stedet for et fit, for et frit vindled vendte
+     * temperaturens fortegn, naar det blev fittet paa de 8 foerste fyringer.
      */
-    static double weatherQuantile(List<Burn> burns, double share, double outdoor) {
+    static double weatherQuantile(List<Burn> burns, double share, double outdoor,
+            double wind) {
         if (Double.isNaN(outdoor)) {
             return recentQuantile(burns, share);
         }
@@ -340,7 +345,8 @@ final class WoodModel {
         double[] values = new double[newest.size()];
         for (int i = 0; i < values.length; i++) {
             Burn burn = newest.get(i);
-            values[i] = burn.minutes * weatherFactor(burn.outdoor, outdoor);
+            values[i] = burn.minutes
+                    * weatherFactor(burn.outdoor, burn.wind, outdoor, wind);
         }
         Arrays.sort(values);
         return percentile(values, share);
@@ -349,11 +355,28 @@ final class WoodModel {
     /** Minutter ved 0 grader, og hvor meget en grad flytter laengden. */
     private static final double VEJR_A = 737.0;
     private static final double VEJR_B = 5.8;
+    /** 5.89: hvor meget en meter vind vejer i grader. Maalt: 1 m/s = 0,5 K
+     * koldere. Vind og udetemperatur kan ikke skilles i 13 doegn (r = 0,61),
+     * og to frie koefficienter vendte temperaturens fortegn, naar de blev
+     * fittet paa de 8 foerste fyringer. Derfor et fast led, ikke et fit. */
+    private static final double VEJR_VIND = 0.5;
     /** Et enkelt vejr maa hoejst flytte buddet 15 %, saa en fejl i DMI ikke
      * kan vaelte tallet. */
     private static final double VEJR_LOFT = 0.15;
 
-    private static double weatherFactor(double fra, double nu) {
+    /** Vejret som én temperatur: udetemperatur, minus lidt for vinden. En
+     * negativ vind fra DMI maa ikke virke som varme, saa den taeles som nul. */
+    private static double foelt(double ude, double vind) {
+        if (Double.isNaN(ude)) {
+            return Double.NaN;
+        }
+        return ude - VEJR_VIND * (Double.isNaN(vind) ? 0.0 : Math.max(0.0, vind));
+    }
+
+    private static double weatherFactor(double fraUde, double fraVind,
+            double nuUde, double nuVind) {
+        double fra = foelt(fraUde, fraVind);
+        double nu = foelt(nuUde, nuVind);
         if (Double.isNaN(fra) || Double.isNaN(nu)) {
             return 1.0;
         }
