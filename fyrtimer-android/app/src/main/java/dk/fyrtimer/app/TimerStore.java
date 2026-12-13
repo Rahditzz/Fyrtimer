@@ -583,6 +583,19 @@ final class TimerStore {
         prefs(context).edit().putBoolean("temp_alarm_armed", armed).apply();
     }
 
+    /**
+     * 5.85: foerste gang temperaturen blev set under graensen. Alarmen og
+     * braendefyret venter, til den har ligget der i ti minutter, saa et
+     * stroemsvigt paa fem minutter ikke bliver til en kold kedel.
+     */
+    static long tempBelowAt(Context context) {
+        return prefs(context).getLong("temp_below_at", 0L);
+    }
+
+    static void setTempBelowAt(Context context, long atMillis) {
+        prefs(context).edit().putLong("temp_below_at", atMillis).apply();
+    }
+
     /** Sand mens alarmen ringer - den bliver ved, til den afvises eller snoozes. */
     static boolean tempRinging(Context context) {
         return prefs(context).getBoolean("temp_ringing", false);

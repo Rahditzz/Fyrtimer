@@ -20,6 +20,14 @@ import java.util.Locale;
 final class TempAlarm {
 
     private static final int HYSTERESE = 2;
+    /**
+     * 5.85: hvor laenge temperaturen skal ligge under graensen, foer alarmen
+     * maa ringe. 13. dec kl. 10.52 stod kedlen paa 59,7 K, fordi stroemmen var
+     * vaek - fem minutter senere var den 66 K igen, og alarmen havde ringet
+     * til ingen nytte. Et aegte koldt fyr ringer derfor ti minutter senere end
+     * foer; et stroemsvigt ringer slet ikke.
+     */
+    private static final int DWELL_MINUTES = 10;
 
     private TempAlarm() {
     }
@@ -36,6 +44,26 @@ final class TempAlarm {
             // alarmen bliver sat til at ringe igen, naar vinduet er slut.
             silence(context);
             armed = TimerStore.tempAlarmArmed(context);
+        }
+        if (boilerTemp < threshold) {
+            // 5.85: klokken startes ved den foerste maaling under graensen, og
+            // alarmen venter, til den har holdt i DWELL_MINUTES.
+            long now = System.currentTimeMillis();
+            long since = TimerStore.tempBelowAt(context);
+            if (since <= 0 || since > now) {
+                TimerStore.setTempBelowAt(context, now);
+                Diag.log(context, "alarm;dyk;temp=" + Math.round(boilerTemp)
+                        + ";graense=" + threshold + ";venter=" + DWELL_MINUTES + "min");
+                return;
+            }
+            if (now - since < DWELL_MINUTES * 60000L) {
+                return;
+            }
+        } else if (TimerStore.tempBelowAt(context) != 0) {
+            // Temperaturen er over graensen igen: dykket var ikke en kold kedel.
+            TimerStore.setTempBelowAt(context, 0L);
+            Diag.log(context, "alarm;dyk;slut;temp=" + Math.round(boilerTemp)
+                    + ";graense=" + threshold);
         }
         if (boilerTemp < threshold && armed) {
             if (quiet) {

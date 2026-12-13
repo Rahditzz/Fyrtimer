@@ -38,7 +38,7 @@ final class SettingsLog {
             "log_", "app_version_logged", "announced_version",
             "plant_logged_version", "day_summary_date", "wood_fills_year",
             "wood_fills_day", "wood_auto_", "wood_anchor_550",
-            "wood_chamber_", "settings", "temp_ringing",
+            "wood_chamber_", "settings", "temp_ringing", "temp_below_at",
             "snooze_until", "ignored_burn", "temp_notice", "watch_",
     };
 

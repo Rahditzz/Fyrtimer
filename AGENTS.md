@@ -341,6 +341,33 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.85 (bygget 13/12)
+
+**Et dyk paa faa minutter er ikke et tomt kammer.** 13. dec kl. 10.41 forsvandt
+stroemmen til hele huset. Temperaturen faldt fra 75 grader kl. 10.42 til 59,7
+kl. 10.52 og var 66 igen kl. 10.57. Appen skrev `braende;tilstand=below`, skjulte
+uret og lod temperaturalarmen ringe kl. 10.54 - men braendet braendte hele tiden.
+
+Retningen: temperaturen skal ligge under graensen i ti minutter, foer fyringen
+regnes for slut. Det er samme vindue, som ankerlaasen bruger.
+
+- `WoodFire`: `current <= threshold` giver kun `grund=below`, naar
+  `belowWindow(historyTimes, historyValues, threshold, DIP_MINUTES)` er sand.
+  Ellers regnes der videre paa den udjaevnede kurve, og den maalte temperatur
+  staar stadig i `now`. Linjen `braende;dyk;temp=;kurve=;graense=` skrives
+  hoejst hvert femte minut.
+- `TempAlarm`: den foerste maaling under graensen gemmes i `temp_below_at`
+  (ny i `TimerStore`). Alarmen venter `DWELL_MINUTES` (ti minutter) og ringer
+  ellers som foer. `alarm;dyk;temp=;graense=;venter=10min` skrives ved dykket,
+  og `alarm;dyk;slut` naar temperaturen er over graensen igen.
+
+Proevet paa `tools/sim/curves/prove_stroem.csv` (13. dec kl. 07.57-14.00 trukket
+ud af loggen med `tmp-prove/kurve_stroem.py`, 67 punkter). Minut 175 gav
+`59,7  nej  below  -  978` foer og `59,7  ja  -  833` efter, altsaa et tal hele
+dykket igennem. `maal.py`: 136 min i middel, p90 218, 9 % over 240, n=1238 mod
+1221 foer - de 17 ekstra punkter er dyk, der nu beholder et tal i stedet for at
+falde ud af maalingen.
+
 ## 5.84 (bygget 13/12)
 
 **Ankeret maa ikke ligge under pilledrift.** 13. dec blev braendet taendt kl.

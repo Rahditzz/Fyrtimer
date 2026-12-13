@@ -38,6 +38,15 @@ final class WoodFire {
     /** 5.66: saa laenge skal temperaturen blive under graensen, foer en
      * raa krydsning gaelder som fyringens slutning. */
     private static final int END_HOLD_MINUTES = 30;
+    /**
+     * 5.85: saa laenge skal temperaturen ligge under graensen, foer et dyk
+     * gaelder som et tomt kammer. 13. dec kl. 10.41 forsvandt stroemmen til
+     * hele huset: temperaturen faldt fra 75 til 60 K paa ti minutter og var
+     * 66 K igen fem minutter senere. Appen skrev alligevel «under graensen»,
+     * skjulte uret og lod alarmen ringe. Ti minutter er samme vindue, som
+     * ankerlaasen bruger, saa de to regler ikke kan komme i utakt.
+     */
+    private static final int DIP_MINUTES = 10;
     /** Hældningen til visning regnes over de sidste par timer. */
     private static final int TREND_MINUTES = 120;
     private static final long KEEP_SECONDS = 24L * 3600L;
@@ -55,6 +64,9 @@ final class WoodFire {
      * 1026 minutter, og den er selv ca. 145 minutter for lang.
      */
     private static final int MAKS_MINUTTER = 1050;
+
+    /** Saa et dyk ikke skrives i loggen ved hvert eneste tjek. */
+    private static long dipLoggedAt;
 
     /**
      * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
@@ -367,7 +379,26 @@ final class WoodFire {
                 out.put("burn_start", anchor);
             }
             if (current <= threshold) {
-                return reason(out, "below");
+                // 5.85: se DIP_MINUTES. Har temperaturen kun ligget under
+                // graensen i et par minutter, er det stroemmen, pumpen eller
+                // et pillefyr - ikke et kammer, der er braendt ud. Saa regnes
+                // der videre paa den udjaevnede kurve, og den maalte
+                // temperatur staar stadig i «now».
+                if (!belowWindow(historyTimes, historyValues, threshold, DIP_MINUTES)) {
+                    double curve = historySmooth[historySmooth.length - 1];
+                    if (now - dipLoggedAt >= 300) {
+                        dipLoggedAt = now;
+                        Diag.log(context, "braende;dyk;temp=" + round(current, 1)
+                                + ";kurve=" + round(curve, 1)
+                                + ";graense=" + threshold);
+                    }
+                    if (curve > threshold) {
+                        current = curve;
+                    }
+                }
+                if (current <= threshold) {
+                    return reason(out, "below");
+                }
             }
             if (anchor <= 0) {
                 // Over graensen uden en krydsning i dognet: der er ingen fyring
