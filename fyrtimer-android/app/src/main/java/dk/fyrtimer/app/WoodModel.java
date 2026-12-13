@@ -332,6 +332,12 @@ final class WoodModel {
      * af en agent. 1 m/s som en halv grad koldere gav 106 minutter - bedst af
      * alle - og er et fast led i stedet for et fit, for et frit vindled vendte
      * temperaturens fortegn, naar det blev fittet paa de 8 foerste fyringer.
+     *
+     * 5.92: den rette linje er erstattet af husets varmetab. En lige linje
+     * med 15 % loft kunne kun goere buddet 130 minutter kortere i streng frost;
+     * maalt paa DMI's koldeste maaned for station 06065 (januar 1982, -25 C)
+     * ramte loftet i 6 af 139 timer. Nu gaar faktoren som 1/tab, og 50 % loft
+     * giver middel 101 min mod 106 for linjen.
      */
     static double weatherQuantile(List<Burn> burns, double share, double outdoor,
             double wind) {
@@ -352,17 +358,27 @@ final class WoodModel {
         return percentile(values, share);
     }
 
-    /** Minutter ved 0 grader, og hvor meget en grad flytter laengden. */
-    private static final double VEJR_A = 737.0;
-    private static final double VEJR_B = 5.8;
+    /**
+     * 5.92: huset holdes paa denne temperatur i regnestykket. Det er ikke
+     * stuen, men den vaerdi der passer bedst med de maalte fyringer: med 16 C
+     * bliver fejlen mindst (middel 101 min mod 106 for den rette linje, og
+     * 90 min hvis loftet var 25 % i stedet for 50 %).
+     * Vaerdien er den samme hele aaret; der er ingen rumfoeler.
+     */
+    private static final double VEJR_INDE = 16.0;
     /** 5.89: hvor meget en meter vind vejer i grader. Maalt: 1 m/s = 0,5 K
      * koldere. Vind og udetemperatur kan ikke skilles i 13 doegn (r = 0,61),
      * og to frie koefficienter vendte temperaturens fortegn, naar de blev
      * fittet paa de 8 foerste fyringer. Derfor et fast led, ikke et fit. */
     private static final double VEJR_VIND = 0.5;
-    /** Et enkelt vejr maa hoejst flytte buddet 15 %, saa en fejl i DMI ikke
-     * kan vaelte tallet. */
-    private static final double VEJR_LOFT = 0.15;
+    /**
+     * 5.92: hvor meget et enkelt vejr maa flytte buddet. 5.91 klippede ved
+     * 15 %, og saa kunne et fyr i streng frost kun blive 130 minutter kortere
+     * end et fyr i plusgrader. Brugeren fyrer tre gange i doegnet ved streng
+     * frost, altsaa cirka halvt saa laenge. 50 % er maalt bedre end 15 %
+     * (middel 101 mod 106 minutter).
+     */
+    private static final double VEJR_LOFT = 0.5;
 
     /** Vejret som én temperatur: udetemperatur, minus lidt for vinden. En
      * negativ vind fra DMI maa ikke virke som varme, saa den taeles som nul. */
@@ -375,16 +391,22 @@ final class WoodModel {
 
     private static double weatherFactor(double fraUde, double fraVind,
             double nuUde, double nuVind) {
-        double fra = foelt(fraUde, fraVind);
-        double nu = foelt(nuUde, nuVind);
+        // 5.92: bliver den foelte temperatur hoejere end husets, bliver
+        // taelleren negativ, og saa ville buddet blive halveret midt i juli.
+        // Begge tal klippes derfor ved inde-temperaturen minus fire grader, hvor
+        // regnestykket giver faktor 1,0.
+        double fra = Math.min(foelt(fraUde, fraVind), VEJR_INDE - 4.0);
+        double nu = Math.min(foelt(nuUde, nuVind), VEJR_INDE - 4.0);
         if (Double.isNaN(fra) || Double.isNaN(nu)) {
             return 1.0;
         }
-        double naevner = VEJR_A + VEJR_B * fra;
-        if (naevner <= 400) {
-            return 1.0;
+        // Husets varmetab vokser med forskellen mellem inde og ude, saa den
+        // samme maengde braende varer kortere tid, naar det er koldt: 1/tab.
+        double naevner = VEJR_INDE - nu;
+        if (naevner < 4.0) {
+            naevner = 4.0;
         }
-        double faktor = (VEJR_A + VEJR_B * nu) / naevner;
+        double faktor = (VEJR_INDE - fra) / naevner;
         return Math.max(1.0 - VEJR_LOFT, Math.min(1.0 + VEJR_LOFT, faktor));
     }
 

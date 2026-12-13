@@ -341,6 +341,45 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.92 (bygget 13/12)
+
+**Loftet og hældningen var for små.** 5.91 kunne højst gøre buddet 15 %
+kortere, så et fyr i streng frost kun blev 130 minutter kortere end et fyr i
+plusgrader. En simulering på DMI's koldeste måned for station 06065 (januar
+1982, -25,0 °C) viste, at loftet ramte i 6 af 139 timer, og at kortet stadig
+ville vise 12 timer 18 minutter (738 min) i den kulde.
+
+Reglen er nu husets varmetab i stedet for en ret linje: den samme mængde
+brænde varer omvendt så længe som forskellen mellem inde og ude.
+
+    følt = ude - 0,5 * vind
+    faktor = (16 - følt_fra) / (16 - følt_nu)
+
+De 16 °C er ikke stuen — der er ingen rumføler — men den værdi der passer
+bedst med de målte fyringer.
+
+Målt på de samme 15 fyringer og samme rullende prøve som før:
+
+| Regel | Middel | Median | Skævhed |
+|---|---|---|---|
+| Linje, loft 15 % (5.91) | 106 | 130 | +99 |
+| Varmetab, loft 25 % | 90 | 118 | +16 |
+| **Varmetab, loft 50 % (valgt)** | **101** | **119** | **+27** |
+
+25 % måler bedst, men den stopper allerede ved -3,7 °C, så streng frost giver
+intet ekstra. 50 % måler næsten lige så godt og følger brugerens mønster: tre
+fyringer i døgnet ved streng frost.
+
+Med 868 min som grundtal: +6 °C 1263 (kappes af kammerets 1050), +1 °C 868,
+-3,7 °C 671, -8 °C 556, -15 °C 434.
+
+**Varmt vejr:** bliver den følte temperatur højere end de 16 °C, ville
+formlen give en negativ tæller. Begge temperaturer klippes derfor ved 12 °C,
+hvor faktoren er 1,0, så et mildt forår ikke halverer buddet.
+
+**Ikke målt:** ingen fyring har kørt med reglen endnu. Simmen er uændret
+(129 min), fordi den ikke har vejr.
+
 ## 5.91 (bygget 13/12)
 
 **5.90 var en fejl og er rullet tilbage.** Den fjernede pillefyrets stop fra
