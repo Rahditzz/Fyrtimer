@@ -341,6 +341,34 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.97 (bygget 13/12)
+
+**Tænderne og skævheden måles, men tallet røres ikke.** Seks agenter spillede de
+15 rigtige fyringer igennem med appens egen kode, og hver fyring blev vurderet
+af de 14 andre (leave-one-out, n=2626 tjekpunkter):
+
+| Udgave | Middelfejl | p90 | Over 240 |
+|---|---|---|---|
+| 5.95/5.96 som bygget | 126 min | 271 | 11 % |
+| Uden tænder-loft | 115 min | 235 | 9 % |
+| Tænder kun under 400 min tilbage | 120 min | 235 | 10 % |
+
+Tænder-loftet slog til 87-90 min inde med over 700 min tilbage og halverede
+tallet (748 → 374). Det er den samme fejl som 5.80 og 5.90: appen dømmer for
+tidligt. Derfor skrives `braende;tand;forslag=` nu uden at ændre `rest`, og
+`braende;skaevhed;fejl=;forslag=` uden at ændre `length`.
+
+Fund fra de øvrige agenter, som ikke er rettet endnu:
+
+- Loftet på 16 hak binder på alle 15 fyringer, så «første række af tre dybere
+  tænder» ikke er fyringens første. Hæves, når forslaget skal prøves.
+- `measuredCap` er sikkert: én fejlmålt lang fyring hæver det ikke (p95).
+- 1 minut holder kun, når appen er åben (1,2 punkt/min). I lommen: 0,32 punkt
+  og huller op til 5 min. Grafen løfter et lukket døgn til 1,00 og fjerner
+  hullerne. Tændernes dybde har 0,66 K fejl ved 2 min og 1,09 K ved 5 min, så
+  de bør læres af grafens 1-minutsdata.
+- `tools/sim/resultater.md` er forældet siden 5.73 (8 kurver, kolonne «Dæmpet»).
+
 ## 5.96 (bygget 13/12)
 
 **Et punkt i minuttet, og tal, der retter sig selv.** Brugeren spurgte, om appen

@@ -460,19 +460,18 @@ final class WoodFire {
             // maalt - ikke regnestykket fra 5.76. Bliver en fyring laengere
             // end det, foelger loftet med op.
             int loft = Math.max(MAKS_MINUTTER, WoodModel.measuredCap(burns));
-            // 5.96: og rammer appen ved siden af, rettes grundtallet. Kun
-            // naar skaevheden er over 15 % og maalt paa mindst fem fyringer,
-            // og kun med halvdelen - saa ét skaev t doegn ikke vaelter tallet.
+            // 5.97: skaevheden maales og skrives, men tallet roeres ikke endnu.
+            // Paa de 15 rigtige fyringer kunne den ikke maales (ingen af dem
+            // har et gemt bud), saa den skal ses i loggen foerst.
             double skaev = WoodModel.bias(burns);
-            if (!Double.isNaN(skaev) && Math.abs(skaev) >= length * 0.15) {
-                double foer = length;
-                length = Math.max(60, Math.min(length + skaev * 0.5, raa * 1.8));
-                if (TimerStore.woodSkaevBurn(context) != anchor) {
-                    TimerStore.setWoodSkaevBurn(context, anchor);
-                    Diag.log(context, "braende;skaevhed;fejl=" + Math.round(skaev)
-                            + ";fra=" + Math.round(foer) + ";til=" + Math.round(length)
-                            + ";n=" + burns.size());
-                }
+            if (!Double.isNaN(skaev) && Math.abs(skaev) >= length * 0.15
+                    && TimerStore.woodSkaevBurn(context) != anchor) {
+                TimerStore.setWoodSkaevBurn(context, anchor);
+                double forslag = Math.max(60,
+                        Math.min(length + skaev * 0.5, raa * 1.8));
+                Diag.log(context, "braende;skaevhed;fejl=" + Math.round(skaev)
+                        + ";fra=" + Math.round(length) + ";forslag="
+                        + Math.round(forslag) + ";n=" + burns.size());
             }
             int total = (int) Math.round(Math.min(loft, length));
             // Loftet skrives én gang pr. fyring, saa det kan ses, hvad der
@@ -542,22 +541,19 @@ final class WoodFire {
             // stoerre, har tidligere fyringer vist, hvor laenge DE braendte
             // videre fra samme moenster. Svaret er en median og bliver bedre
             // for hver fyring, appen laerer - den er ikke fittet én gang.
+            // 5.97: taenderne maales, og forslaget skrives - men tallet roeres
+            // ikke. Paa de 15 rigtige fyringer gjorde loftet det vaerre: 126
+            // min i middel med det, 115 uden. Moensteret slog til 87-90 min
+            // inde med over 700 min tilbage og halverede tallet. Indsamlingen
+            // fortsaetter, saa forslaget kan proeves paa flere fyringer.
             String taender = WoodModel.teeth(historyTimes, historyValues, anchor, now,
                     threshold);
             double laert = WoodModel.learnedEnd(burns, taender);
-            if (!Double.isNaN(laert) && laert < rest
-                    && TimerStore.woodTandBurn(context) != anchor) {
-                // Moensteret kommer oftest sidst i fyringen, saa svaret er
-                // lille. Loftet maa derfor hoejst tage halvdelen - som 5.80 -
-                // og kun tage beslutningen én gang pr. fyring. Ellers
-                // halverede hvert tjek tallet, og et falsk hak midt i
-                // fyringen satte tallet paa nul.
-                double tandLoft = Math.max(Math.max(10.0, rest * 0.5), laert);
-                Diag.log(context, "braende;tand;laert=" + Math.round(laert)
-                        + ";fra=" + Math.round(rest) + ";til=" + Math.round(tandLoft)
-                        + ";taender=" + taender + ";inde=" + Math.round(elapsed) + "min");
-                rest = tandLoft;
+            if (!Double.isNaN(laert) && TimerStore.woodTandBurn(context) != anchor) {
                 TimerStore.setWoodTandBurn(context, anchor);
+                Diag.log(context, "braende;tand;forslag=" + Math.round(laert)
+                        + ";fra=" + Math.round(rest) + ";taender=" + taender
+                        + ";inde=" + Math.round(elapsed) + "min");
             }
             if (rest < 0) {
                 rest = 0;
