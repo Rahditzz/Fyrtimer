@@ -711,6 +711,18 @@ final class TimerStore {
                 .putLong("wood_slip_since", since));
     }
 
+    /**
+     * 5.84: sidste gang pillefyret drev kedlen. Mens pillen varmer, siger
+     * temperaturen intet om braendet, saa optaendingen kan ikke ligge foer.
+     */
+    static long woodPelletAt(Context context) {
+        return prefs(context).getLong("wood_pellet_at", 0L);
+    }
+
+    static void setWoodPelletAt(Context context, long at) {
+        prefs(context).edit().putLong("wood_pellet_at", at).apply();
+    }
+
     static boolean woodOn(Context context) {
         return prefs(context).getBoolean("wood_on", false);
     }

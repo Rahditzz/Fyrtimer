@@ -240,6 +240,15 @@ final class WoodFire {
             // opgive estimatet - en flad kurve er ikke et pillefyr.
             if (isPelletState(state)
                     || (!Double.isNaN(effectKw) && effectKw > EFFECT_LIMIT)) {
+                // 5.84: mens pillen varmer, siger temperaturen intet om braendet.
+                // Tiden gemmes, for et anker maa ikke ligge foer den sidste gang,
+                // pillen drev fyret. 13. dec blev fyret taendt kl. 08.17, men
+                // ankeret faldt kl. 07.25, fordi hele den flade kurve under
+                // pilledriften laa inden for 1 K af bunden - og saa viste uret
+                // 52 minutter for meget fyringen igennem.
+                if (now - TimerStore.woodPelletAt(context) >= 60) {
+                    TimerStore.setWoodPelletAt(context, now);
+                }
                 return reason(out, "pellet");
             }
 
@@ -303,6 +312,18 @@ final class WoodFire {
                     }
                     if (chosen > now) {
                         chosen = now;
+                    }
+                    // 5.84: laa der pilledrift lige foer, var det pillen, der
+                    // loeftede kurven. Ankeret flyttes frem til den sidste
+                    // maalte pilledrift, saa optaendingen ikke taelles fra en
+                    // kold kurve midt i pillefyringen.
+                    long pelletAt = TimerStore.woodPelletAt(context);
+                    long beforePellet = chosen;
+                    if (pelletAt > chosen
+                            && now - pelletAt <= (MAKS_MINUTTER + 120) * 60L) {
+                        chosen = pelletAt;
+                        Diag.log(context, "braende;anker;pille;fra=" + beforePellet
+                                + ";til=" + chosen + ";temp=" + round(current, 1));
                     }
                     // Et anker, der er aeldre end det laengste, et kammer kan
                     // braende, kan ikke vaere starten paa en fyring, der er i

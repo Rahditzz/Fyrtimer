@@ -341,6 +341,28 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.84 (bygget 13/12)
+
+**Ankeret maa ikke ligge under pilledrift.** 13. dec blev braendet taendt kl.
+08.17, men appen satte optaendingen til kl. 07.25, saa uret viste 874 minutter i
+stedet for cirka 926 - 52 minutter for meget hele fyringen igennem.
+
+Aarsagen: `lowestBefore` tager det sidste punkt, der ligger inden for 1 K af
+bunden i de 120 minutter foer krydsningen. Fra kl. 06.53 til kl. 08.28 holdt
+pillefyret kedlen paa 48-50 grader, saa hele det flade stykke laa inden for 1 K
+af bunden, og valget faldt paa dets sidste punkt. Det var pillerne, der
+loeftede kurven - ikke braendet.
+
+Retningen: naar `isPelletState(state)` eller `effectKw > EFFECT_LIMIT` giver
+`grund=pellet`, gemmes tiden i `wood_pellet_at`. Ankeret flyttes derefter frem
+til den tid, hvis den ligger nyere end det fundne anker. Linjen
+`braende;anker;pille;fra=;til=` skrives, naar flytningen sker.
+
+Proevet paa `tools/sim/curves/prove_pille_foran.csv` (piller 0-50 min, 14 kW,
+braende taendt ved minut 50): ankeret flyttede fra minut 30 til minut 50, som
+er det rigtige. Kurver, der starter med `prove_`, taeller ikke med i `maal.py`,
+saa maalingen er uaendret: 135 min i middel, p90 218, 9 % over 240.
+
 ## 5.83 (bygget 13/12)
 
 - Fyldknapperne («Fyldte du?» Lille/Normal/Fyldt) er fjernet fra Status, og

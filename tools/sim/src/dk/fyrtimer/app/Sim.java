@@ -95,6 +95,11 @@ public final class Sim {
         //   # kw: 11            (dets effekt)
         String state = "state_9";
         double kw = 0.0;
+        // 5.84: "# pille: 0-50 14" lader pillefyret koere fra minut 0 til 50
+        // med 14 kW og slukker det derefter. Uden linjen koerer det som foer.
+        int pilleFra = -1;
+        int pilleTil = -1;
+        double pilleKw = 14.0;
         int facitMin = -1;
         // 5.72: "# anker: 5" laaser et anker 5 minutter inde i kurven, som en
         // aeldre version kunne have gjort det. Bruges af flatfix.py.
@@ -120,6 +125,21 @@ public final class Sim {
                         kw = Double.parseDouble(body.substring(3).trim().replace(',', '.'));
                     } catch (NumberFormatException ignored) {
                         // Behold standarden.
+                    }
+                } else if (lower.startsWith("pille:")) {
+                    String[] dele = body.substring(6).trim().split("[ -]");
+                    if (dele.length >= 2) {
+                        try {
+                            pilleFra = Integer.parseInt(dele[0].trim());
+                            pilleTil = Integer.parseInt(dele[1].trim());
+                            if (dele.length >= 3) {
+                                pilleKw = Double.parseDouble(
+                                        dele[2].trim().replace(',', '.'));
+                            }
+                        } catch (NumberFormatException ignored) {
+                            pilleFra = -1;
+                            pilleTil = -1;
+                        }
                     }
                 } else if (lower.startsWith("anker:")) {
                     try {
@@ -219,6 +239,8 @@ public final class Sim {
 
         System.out.println("# kurve=" + curve.getName() + " punkter=" + mins.size()
                 + " basis=" + base + " state=" + state + " kw=" + kw
+                + (pilleFra >= 0 ? " pille=" + pilleFra + "-" + pilleTil
+                        + "," + pilleKw + "kW" : "")
                 + " seed=" + (seed ? "ja" : "nej")
                 + " fyringer=" + before.size() + " komplet=" + WoodModel.completeCount(before)
                 + " skaevhed=" + String.format(java.util.Locale.US, "%.2f",
@@ -240,7 +262,13 @@ public final class Sim {
             int minute = mins.get(i);
             double temp = temps.get(i);
             Clock.set(base + minute * 60L);
-            JSONObject out = WoodFire.sample(context, temp, false, kw, Double.NaN, state,
+            double kwNu = kw;
+            String stateNu = state;
+            if (pilleFra >= 0 && minute >= pilleFra && minute <= pilleTil) {
+                kwNu = pilleKw;
+                stateNu = "state_5";
+            }
+            JSONObject out = WoodFire.sample(context, temp, false, kwNu, Double.NaN, stateNu,
                     null, null, null);
             threshold = out.optInt("threshold", threshold);
             long start = out.optLong("burn_start", 0L);

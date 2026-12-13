@@ -69,7 +69,10 @@ def rækker(tekst):
 
 
 def main():
-    navne = sorted(n for n in os.listdir(CURVES) if n.endswith(".csv"))
+    # Kurver, der starter med "prove_", er lavet for at proeve en regel og
+    # taeller ikke med i maalingen af det viste tal.
+    navne = sorted(n for n in os.listdir(CURVES)
+                   if n.endswith(".csv") and not n.startswith("prove_"))
     print("%-26s %6s %7s %7s %6s %5s %5s" %
           ("kurve", "facit", "median", "p90", ">240", "max", "fyld"))
     alle = []
