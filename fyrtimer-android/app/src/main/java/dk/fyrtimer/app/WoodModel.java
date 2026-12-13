@@ -337,7 +337,8 @@ final class WoodModel {
      * med 15 % loft kunne kun goere buddet 130 minutter kortere i streng frost;
      * maalt paa DMI's koldeste maaned for station 06065 (januar 1982, -25 C)
      * ramte loftet i 6 af 139 timer. Nu gaar faktoren som 1/tab, og 50 % loft
-     * giver middel 101 min mod 106 for linjen.
+     * giver middel 101 min mod 106 for linjen, og 5.93 fjernede loftet helt
+     * (0,25-1,5), saa streng frost bliver ved med at forkorte buddet.
      */
     static double weatherQuantile(List<Burn> burns, double share, double outdoor,
             double wind) {
@@ -372,13 +373,14 @@ final class WoodModel {
      * fittet paa de 8 foerste fyringer. Derfor et fast led, ikke et fit. */
     private static final double VEJR_VIND = 0.5;
     /**
-     * 5.92: hvor meget et enkelt vejr maa flytte buddet. 5.91 klippede ved
-     * 15 %, og saa kunne et fyr i streng frost kun blive 130 minutter kortere
-     * end et fyr i plusgrader. Brugeren fyrer tre gange i doegnet ved streng
-     * frost, altsaa cirka halvt saa laenge. 50 % er maalt bedre end 15 %
-     * (middel 101 mod 106 minutter).
+     * 5.93: graenserne for, hvor meget vejret maa flytte buddet. 5.92 klippede
+     * ved 50 %, men saa stod tallet stille under -15 grader, hvor varmetabet
+     * ellers bliver ved med at vokse. Nu maa regnestykket gaa til en fjerdedel,
+     * saa streng frost giver et kortere bud hele vejen. Loftet paa 1,5 rammes
+     * kun i mildt vejr og kappes alligevel af kammerets 1050 minutter.
      */
-    private static final double VEJR_LOFT = 0.5;
+    private static final double VEJR_MIN = 0.25;
+    private static final double VEJR_MAKS = 1.5;
 
     /** Vejret som én temperatur: udetemperatur, minus lidt for vinden. En
      * negativ vind fra DMI maa ikke virke som varme, saa den taeles som nul. */
@@ -407,7 +409,7 @@ final class WoodModel {
             naevner = 4.0;
         }
         double faktor = (VEJR_INDE - fra) / naevner;
-        return Math.max(1.0 - VEJR_LOFT, Math.min(1.0 + VEJR_LOFT, faktor));
+        return Math.max(VEJR_MIN, Math.min(VEJR_MAKS, faktor));
     }
 
     /**

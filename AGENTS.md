@@ -341,6 +341,28 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.93 (bygget 13/12)
+
+**Loftet standsede frosten.** 5.92 klippede vejrfaktoren ved 50 %, så kortet
+stod stille på 434 minutter under -15 °C — også ved -25 °C. Et bud, der ikke
+falder i streng frost, er ikke realistisk.
+
+Grænserne er nu 0,25 og 1,5 i stedet for 0,5 og 1,5. Varmetabet må altså gøre
+buddet fire gange kortere, før det stopper.
+
+| Ude (vind 2 m/s) | 5.92 | 5.93 |
+|---|---|---|
+| -15 °C | 434 | 434 |
+| -20 °C | 434 | 375 |
+| -25 °C | 434 | 331 |
+| -30 °C | 434 | 295 |
+
+Målt på de 15 fyringer: middel 104 min mod 101 ved loft 50 % og 106 for den
+rette linje. Forskellen er lille, fordi ingen af de målte fyringer ligger i
+frost — men det er netop frost, reglen skal ramme.
+
+Ved mildt vejr rammer 1,5 loftet, og kammerets 1050 minutter kapper tallet.
+
 ## 5.92 (bygget 13/12)
 
 **Loftet og hældningen var for små.** 5.91 kunne højst gøre buddet 15 %
