@@ -11,13 +11,19 @@
     font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
   }
   h1 { font-size: 16px; margin: 0 0 6px; }
-  p { margin: 0 0 12px; color: #93a1b1; font-size: 12.5px; max-width: 720px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  p { margin: 0 0 12px; color: #93a1b1; font-size: 12.5px; max-width: 760px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
   button {
     padding: 9px 13px; border-radius: 10px; border: 1px solid #2b3644;
     background: #141a21; color: #e8eef5; font: inherit; font-size: 13px; cursor: pointer;
   }
   button:hover { border-color: #ff8a3d; }
+  select, input[type=range] {
+    padding: 8px 10px; border-radius: 10px; border: 1px solid #2b3644;
+    background: #141a21; color: #e8eef5; font: inherit; font-size: 13px;
+  }
+  input[type=range] { width: 260px; padding: 0; }
+  #info { font-size: 12.5px; color: #b9c6d4; }
   #ramme {
     width: 430px; height: 900px; border: 1px solid #2b3644; border-radius: 20px;
     background: #0b0e12; display: block;
@@ -25,15 +31,29 @@
   #svar {
     margin-top: 10px; padding: 10px 12px; border-radius: 10px;
     background: #10161d; border: 1px solid #2b3644; font-size: 12.5px;
-    white-space: pre-wrap; max-width: 720px; color: #b9c6d4;
+    white-space: pre-wrap; max-width: 760px; color: #b9c6d4; min-height: 1.5em;
   }
 </style>
 </head>
 <body>
 <h1>Fyrtimer – prøveside uden telefon</h1>
-<p>Den rigtige <code>index.html</code> kører her i en ramme, med en falsk bro i stedet for Android.
-Siden er den samme fil, som ligger i APK'en, så knapper, felter og tekster kan ses og trykkes på.
-Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
+<p>Den rigtige <code>index.html</code> kører i rammen, med en falsk bro i stedet for Android.
+Afspilningen bruger appens egen beregning (<code>tools/sim</code>), kørt på en kurve fra loggen, så
+temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
+
+<div class="row">
+  <select id="kurve"></select>
+  <button id="spil">Afspil</button>
+  <button id="stop">Pause</button>
+  <select id="fart">
+    <option value="1">1×</option>
+    <option value="10">10×</option>
+    <option value="60" selected>60×</option>
+    <option value="300">300×</option>
+  </select>
+  <input type="range" id="pos" min="0" max="0" value="0" step="1" />
+  <span id="info">–</span>
+</div>
 
 <div class="row">
   <button data-kort="status">Åbn Status</button>
@@ -49,12 +69,25 @@ Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
 
 <script type="text/plain" id="bro">
 (function () {
-  var ramme = window;
   var tilstand = { sound: "lyd", ringing: false, snooze: 0 };
   var NU = Math.floor(Date.now() / 1000);
-  var START = NU - 351 * 60;          // fyringen startede for 5 t 51 min siden
+
+  /* Afspilningen ligger i siderammen: hver linje er ét minut af en kurve,
+     regnet af appens egen kode i tools/sim. */
+  function linje() {
+    var data = null;
+    try { data = window.parent && window.parent.__replay; } catch (e) { data = null; }
+    if (!data || !data.rows || !data.rows.length) return null;
+    var i = Math.min(Math.max(0, data.pos | 0), data.rows.length - 1);
+    return data.rows[i];
+  }
 
   function config() {
+    var r = linje();
+    var temp = r ? r[1] : 67.6;
+    var min = r ? r[2] : 660;
+    var total = r ? r[3] : 1011;
+    var inde = r ? r[4] : 351;
     return {
       configured: true,
       user: "thomas",
@@ -69,7 +102,7 @@ Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
       temp_sound: tilstand.sound,
       alarm_tone: "Systemets alarmtone",
       alarm_volume: 7,
-      version: "5.81",
+      version: "5.83",
       watch_on: true,
       watch_minutes: 10,
       notice_on: true,
@@ -79,35 +112,38 @@ Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
       wood_lat: 55.86,
       wood_lon: 9.85,
       wood_notify: true,
-      wood_fill: "",
-      wood_estimate: {
-        ok: true, threshold: 60, now: 67.6, trend: 12.0, margin: 7.6,
-        samples: 53, kw: 0, state: "state_9", pct: 0, hopper: -44,
-        hopper24: 5.3, out: -2.3, wind: 1.8,
-        burn_start: START, burns: 20, complete: 20,
-        min: 660, over: 0, clock: NU + 660 * 60, total: 1011, burn: 351,
-        measured: true, learned: true, updated: NU, conf: "historik",
-        low: 540, high: 840
-      }
+      wood_auto_fills_today: 0,
+      wood_auto_fills_week: 1,
+      wood_auto_fills_year: "2026:1",
+      wood_chamber_liters: 114,
+      wood_rm_fill: 0.091,
+      /* Foer optaendingen giver appen intet tal, saa kortet skal ikke vise et. */
+      wood_estimate: min > 0 ? {
+        ok: true, threshold: 60, now: temp, trend: 0, margin: temp - 60,
+        samples: 53, kw: 0, state: "state_9", pct: 0,
+        burn_start: NU - inde * 60, burns: 21, complete: 21,
+        min: min, over: 0, clock: NU + min * 60, total: total, burn: inde,
+        measured: true, learned: true, updated: NU, conf: "historik"
+      } : { ok: false, reason: "below", threshold: 60, now: temp }
     };
   }
 
   function status() {
+    var r = linje();
+    var temp = r ? r[1] : 67.6;
+    var oppe = r ? r[2] > 0 : true;
     return {
       ok: true,
       error: null,
       controller: {
-        connected: true, running: false, state: "Stoppet – temperaturen er opnået",
-        state_code: "state_9", boiler_temp: 67.6, boiler_temp_wanted: 50,
-        output_kw: 0, output_pct: 0, hopper_consumption_24h: 0
+        connected: true, running: oppe,
+        state: oppe ? "Drift" : "Stoppet – temperaturen er opnået",
+        state_code: oppe ? "state_5" : "state_9",
+        boiler_temp: temp, boiler_temp_wanted: 50,
+        output_kw: oppe ? 13.5 : 0, output_pct: oppe ? 84 : 0,
+        hopper_consumption_24h: 0
       },
-      timer: {
-        active: false, mode: "timer", manual: false, stop_at: 0, last_error: null,
-        events: [
-          { at: NU - 300, message: "Temperaturalarmen blev afvist" },
-          { at: NU - 900, message: "Lav temperatur: 57 °C" }
-        ]
-      },
+      timer: { active: false, mode: "timer", manual: false, stop_at: 0, last_error: null, events: [] },
       config: config(),
       exact_alarm: true,
       battery_ok: true,
@@ -159,11 +195,9 @@ Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
     }
   });
 
-  // Bruges af knapperne ovenover.
   window.__proev = {
     ring: function () { tilstand.ringing = true; window.onResume(); },
-    afvis: function () { tilstand.ringing = false; window.onResume(); },
-    tilstand: tilstand
+    afvis: function () { tilstand.ringing = false; window.onResume(); }
   };
 })();
 </script>
@@ -171,10 +205,48 @@ Broen svarer med faste tal: 67,6 °C, grænse 60 °C, brændet om 660 min.</p>
 <script>
 const ramme = document.getElementById("ramme");
 const svarBoks = document.getElementById("svar");
+const kurveVaelger = document.getElementById("kurve");
+const fartVaelger = document.getElementById("fart");
+const posSkyder = document.getElementById("pos");
+const info = document.getElementById("info");
 const KILDE = "../../fyrtimer-android/app/src/main/assets/index.html";
+
+let replay = { rows: [], pos: 0 };
+let ur = null;
+window.__replay = replay;
 
 function skriv(tekst) {
   svarBoks.textContent = tekst;
+}
+
+function visInfo() {
+  const rows = replay.rows;
+  if (!rows.length) { info.textContent = "Ingen kurve."; return; }
+  const r = rows[Math.min(replay.pos, rows.length - 1)];
+  info.textContent = "Minut " + r[0] + " · " + String(r[1]).replace(".", ",") + " °C · "
+    + (r[2] ? r[2] + " min tilbage" : "intet tal") + " · " + (replay.pos + 1) + "/" + rows.length;
+}
+
+function visNu() {
+  replay.pos = Math.min(Math.max(0, replay.pos | 0), Math.max(0, replay.rows.length - 1));
+  posSkyder.value = String(replay.pos);
+  visInfo();
+  try { ramme.contentWindow.onResume(); } catch (err) { /* rammen er ikke klar endnu */ }
+}
+
+function stopUr() {
+  if (ur) { clearInterval(ur); ur = null; }
+}
+
+function startUr() {
+  stopUr();
+  const fart = Number(fartVaelger.value) || 60;
+  const pause = Math.max(30, Math.round(60000 / fart));
+  ur = setInterval(() => {
+    if (replay.pos >= replay.rows.length - 1) { stopUr(); return; }
+    replay.pos += 1;
+    visNu();
+  }, pause);
 }
 
 async function byg() {
@@ -185,12 +257,46 @@ async function byg() {
   }
   let html = await res.text();
   const bro = document.getElementById("bro").textContent;
-  html = html.replace("</head>", "<script>" + bro + "<\/script></head>");
-  // Log linjer fra siden til boksen nedenunder.
-  html = html.replace("</head>", "<script>window.__proevLog=function(t){"
-    + "try{parent.document.getElementById('svar').textContent=t}catch(e){}};<\/script></head>");
+  const log = "<script>window.__proevLog=function(t){"
+    + "try{parent.document.getElementById('svar').textContent=t}catch(e){}};<\/script>";
+  html = html.replace("</head>", "<script>" + bro + "<\/script>" + log + "</head>");
   ramme.srcdoc = html;
-  skriv("Siden er indlæst fra " + KILDE + " med en falsk bro.");
+  ramme.addEventListener("load", () => visNu(), { once: true });
+}
+
+async function hentKurver() {
+  try {
+    const res = await fetch("replay.json?v=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) { skriv("Ingen replay.json. Koer: py -3 tools/ui/replay.py"); return; }
+    const data = await res.json();
+    const kurver = (data && data.curves) || [];
+    if (!kurver.length) { skriv("replay.json er tom."); return; }
+    kurveVaelger.innerHTML = "";
+    for (const k of kurver) {
+      const opt = document.createElement("option");
+      opt.value = k.name;
+      opt.textContent = k.name + " (" + k.rows.length + " min)";
+      kurveVaelger.appendChild(opt);
+    }
+    kurveVaelger.dataset.kurver = "klar";
+    window.__kurver = kurver;
+    vaelgKurve(kurver[0].name);
+    skriv("Kurver hentet: " + kurver.length + ".");
+  } catch (err) {
+    skriv("Kunne ikke hente replay.json: " + err);
+  }
+}
+
+function vaelgKurve(navn) {
+  const kurver = window.__kurver || [];
+  const k = kurver.find((x) => x.name === navn) || kurver[0];
+  if (!k) return;
+  stopUr();
+  replay.rows = k.rows;
+  replay.pos = 0;
+  replay.name = k.name;
+  posSkyder.max = String(Math.max(0, k.rows.length - 1));
+  visNu();
 }
 
 document.querySelectorAll("[data-kort]").forEach((knap) => {
@@ -208,7 +314,7 @@ document.getElementById("vaelgVibration").addEventListener("click", () => {
   doc.querySelector('[data-card="temperaturalarm"]').open = true;
   doc.getElementById("tempSound").value = "vibration";
   doc.getElementById("saveTemp").click();
-  skriv("Trykkede Gem alarm med «kun vibration». Se teksten i kortet.");
+  skriv("Trykkede Gem alarm med «kun vibration».");
 });
 
 document.getElementById("vaelgLyd").addEventListener("click", () => {
@@ -229,7 +335,27 @@ document.getElementById("gorAfvist").addEventListener("click", () => {
   skriv("Alarmen er afvist (falsk).");
 });
 
+document.getElementById("spil").addEventListener("click", () => {
+  if (!replay.rows.length) { skriv("Ingen kurve at afspille."); return; }
+  if (replay.pos >= replay.rows.length - 1) { replay.pos = 0; }
+  startUr();
+  skriv("Afspiller " + replay.name + ".");
+});
+
+document.getElementById("stop").addEventListener("click", () => {
+  stopUr();
+  skriv("Sat paa pause ved minut " + (replay.rows[replay.pos] || [0])[0] + ".");
+});
+
+kurveVaelger.addEventListener("change", () => vaelgKurve(kurveVaelger.value));
+fartVaelger.addEventListener("change", () => { if (ur) startUr(); });
+posSkyder.addEventListener("input", () => {
+  replay.pos = Number(posSkyder.value) || 0;
+  visNu();
+});
+
 byg();
+hentKurver();
 </script>
 </body>
 </html>

@@ -330,7 +330,13 @@ py -3 -m http.server 8781 --bind 127.0.0.1     (fra repo-roden)
 ```
 
 Broen svarer med faste tal (67,6 °C, grænse 60, brændet om 660 min) og gemmer
-`saveTempAlarm`, så valget «kun vibration» kan ses i kortet. Den kan IKKE vise
+`saveTempAlarm`, så valget «kun vibration» kan ses i kortet.
+
+`py -3 tools/ui/replay.py` kører kurverne i `tools/sim/curves/` gennem appens
+egen kode og skriver `tools/ui/replay.json`. Prøvesiden afspiller dem i 1×-300×,
+så Status-kortet viser temperatur, tal og ur fra en rigtig fyring i stedet for
+fra StokerCloud. Det er den samme beregning som telefonen laver, ikke en
+efterligning i JavaScript. Den kan IKKE vise
 noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
