@@ -353,17 +353,25 @@ der overhovedet er grænser. Der er tre slags, og kun to har en grund:
 3. **Politik:** vejrfaktorens grænser. 5.92 klippede ved 50 %, 5.93 ved 25 %.
    Begge steder stod tallet stille, når frosten blev hårdere. **De er fjernet.**
 
-Vejrfaktoren er nu ren varmetab og kan i princippet blive både 0 og meget
-stor. Målt på de 15 fyringer giver det 104 min — samme som med grænserne,
-fordi ingen af dem blev ramt i de data.
+Vejrfaktoren er nu ren varmetab. Den kan gå mod 0 i streng frost og op til ca.
+11,5 i mildt vejr, fordi de følte temperaturer klippes ved 12 °C og nævneren
+er mindst 4 K. Den bliver aldrig 0, negativ eller uendelig. Målt på de 15
+fyringer giver det 104 min — samme som med grænserne, fordi ingen af dem blev
+ramt i de data.
 
 I mildt vejr klippes de følte temperaturer stadig ved 12 °C, så tælleren ikke
 bliver negativ, og kammerets 1050 minutter kapper resten.
 
-Tilbage er de regler, der skal hindre spring i tallet midt i en fyring
-(`hold`, `slip` med 120 min ad gangen, halvdels-reglen i `endGameCap` og
-5.87's 30 minutter/5 K). De er ikke grænser for vejret, men for hvordan tallet
-må bevæge sig. De er ikke ændret her.
+Tilbage er de regler, der skal hindre spring i tallet midt i en fyring, og de
+fysiske værn:
+
+- `DIP_MINUTES` (5.85): et dyk skal vare 10 minutter. Anti-støj.
+- `RISE_LIMIT` og ankerets aldersgrænse: fysiske krav til et anker.
+- `hold`/`slip`: 30 minutters ventetid, højst +120 min ad gangen. Smoothing.
+- Halvdels-reglen i `endGameCap`, gulv 10 min. Smoothing, målt.
+- 5.87's 30 minutter og 5 K for en fortsættelse. Politik, målt.
+
+Ingen af dem er ændret her.
 
 ## 5.93 (bygget 13/12)
 
