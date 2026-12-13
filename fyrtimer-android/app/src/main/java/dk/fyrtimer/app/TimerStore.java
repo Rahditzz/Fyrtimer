@@ -1938,6 +1938,15 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("wood_seeded", at));
     }
 
+    /** 5.95: fyringen, hvor tænderne sidst satte et loft på tallet. */
+    static long woodTandBurn(Context context) {
+        return prefs(context).getLong("wood_tand_burn", 0L);
+    }
+
+    static void setWoodTandBurn(Context context, long start) {
+        saveNow(prefs(context).edit().putLong("wood_tand_burn", start));
+    }
+
     /** 5.56: starten på den sidste for lange optænding, der blev sprunget over. */
     static long woodSkipLong(Context context) {
         return prefs(context).getLong("wood_skip_long", 0L);

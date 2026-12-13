@@ -57,6 +57,12 @@ final class WoodModel {
         double ro = Double.NaN;
         /** Temperaturen ved 10, 20 ... 90 % af optændingen, 0-1 af faldet. */
         final double[] progress = new double[9];
+        /**
+         * 5.95: kurvens tænder, "minut:dybde" adskilt af |. Et hak er et
+         * lokalt minimum mindst 1 K under fyringens top indtil da. Det er det
+         * mønster, der viser, at brændet slipper op.
+         */
+        String teeth = "";
     }
 
     /**
@@ -87,10 +93,13 @@ final class WoodModel {
         String[] parts;
         if (raw.indexOf(';') >= 0) {
             parts = raw.split(";");
-        } else if (raw.indexOf(':') >= 0) {
-            // Gammelt format: kommasepareret liste af "varighed:top".
-            parts = raw.split(",");
         } else {
+            // 5.95: tænderne gemmes som "minut:dybde" og indeholder altsaa et
+            // kolon. En enkelt post med 15 felter blev derfor laest som det
+            // gamle "varighed:top"-format og delt i falske fyringer. Komma
+            // proeves derfor foer kolon: den gamle liste "100:70,120:75"
+            // rammer stadig "varighed:top" i loekken nedenfor, fordi hver
+            // del er under syv felter.
             String[] fields = raw.split(",");
             parts = fields.length >= 7 ? new String[]{raw} : fields;
         }
@@ -134,6 +143,9 @@ final class WoodModel {
                     if (fields.length >= 14) {
                         burn.ro = Double.parseDouble(fields[13]);
                     }
+                    if (fields.length >= 15) {
+                        burn.teeth = fields[14];
+                    }
                 } else if (text.contains(":")) {
                     String[] old = text.split(":");
                     burn.minutes = Double.parseDouble(old[0]);
@@ -169,10 +181,153 @@ final class WoodModel {
             curve.append(String.format(Locale.US, "%.2f", burn.progress[i]));
         }
         return String.format(Locale.US,
-                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f",
+                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f,%s",
                 burn.minutes, burn.peak, burn.rise, burn.outdoor, burn.wind,
                 burn.drift, burn.draws, burn.predicted, burn.at, burn.fill, curve,
-                burn.start, burn.flat ? 1 : 0, burn.ro);
+                burn.start, burn.flat ? 1 : 0, burn.ro,
+                burn.teeth == null ? "" : burn.teeth);
+    }
+
+    /**
+     * 5.95: kurvens tænder mellem to tidspunkter, som "minut:dybde" adskilt af
+     * |. Et hak er et lokalt minimum i et vindue paa ti minutter, der ligger
+     * mindst 1 K under fyringens top indtil da. De sidste 16 gemmes pr.
+     * fyring: det er dem, der viser slutningen. Punkter under tom-grænsen
+     * tælles ikke - der brænder ikke længere, og kurven falder bare.
+     */
+    static String teeth(List<Long> times, List<Double> values, long from, long to,
+            double floor) {
+        List<String> fund = new ArrayList<>();
+        int n = Math.min(times.size(), values.size());
+        double peak = 0;
+        for (int i = 1; i < n; i++) {
+            long at = times.get(i);
+            if (at < from || at > to) {
+                continue;
+            }
+            if (values.get(i) < floor) {
+                continue;
+            }
+            if (at - from < 300) {
+                // De første fem minutter er optaendingen, ikke et hak.
+                peak = Math.max(peak, values.get(i));
+                continue;
+            }
+            peak = Math.max(peak, values.get(i));
+            boolean dal = true;
+            for (int j = i - 1; j >= 0 && times.get(j) >= at - 300
+                    && times.get(j) >= from; j--) {
+                if (values.get(j) < values.get(i)) {
+                    dal = false;
+                    break;
+                }
+            }
+            if (dal) {
+                for (int j = i + 1; j < n && times.get(j) <= at + 300
+                        && times.get(j) <= to; j++) {
+                    if (values.get(j) < values.get(i)) {
+                        dal = false;
+                        break;
+                    }
+                }
+            }
+            if (!dal) {
+                continue;
+            }
+            double dybde = peak - values.get(i);
+            if (dybde < 1.0) {
+                continue;
+            }
+            fund.add((at - from) / 60 + ":" + String.format(Locale.US, "%.1f", dybde));
+        }
+        StringBuilder ud = new StringBuilder();
+        int fra = Math.max(0, fund.size() - 16);
+        for (int i = fra; i < fund.size(); i++) {
+            if (ud.length() > 0) {
+                ud.append('|');
+            }
+            ud.append(fund.get(i));
+        }
+        return ud.toString();
+    }
+
+    /** Minuttet for den tredje tand i den første række af tre dybere tænder. */
+    private static long deepening(String teeth) {
+        if (teeth == null || teeth.isEmpty()) {
+            return -1L;
+        }
+        String[] dele = teeth.split("\\|");
+        long[] min = new long[dele.length];
+        double[] dybde = new double[dele.length];
+        for (int i = 0; i < dele.length; i++) {
+            String[] par = dele[i].split(":");
+            if (par.length < 2) {
+                return -1L;
+            }
+            try {
+                min[i] = Long.parseLong(par[0]);
+                dybde[i] = Double.parseDouble(par[1]);
+            } catch (NumberFormatException ignored) {
+                return -1L;
+            }
+        }
+        for (int i = 2; i < dele.length; i++) {
+            if (dybde[i] >= dybde[i - 1] + 1.0 && dybde[i - 1] >= dybde[i - 2] + 1.0) {
+                return min[i];
+            }
+        }
+        return -1L;
+    }
+
+    /**
+     * 5.95: modellen, der lærer løbende. Når de sidste tre tænder i den fyring,
+     * der brænder nu, er dybere end den forrige, slås mønstret op i alle
+     * tidligere fyringer: hvor længe brændte de videre, efter de havde samme
+     * mønster? Svaret er medianen af deres resterende tid. Hver gang en fyring
+     * bliver lært, får modellen et nyt svar mere - den fittes ikke én gang.
+     *
+     * Returnerer NaN, indtil mindst tre tidligere fyringer har tænder nok.
+     */
+    static double learnedEnd(List<Burn> burns, String nu) {
+        if (nu == null || nu.isEmpty()) {
+            return Double.NaN;
+        }
+        String[] dele = nu.split("\\|");
+        if (dele.length < 3) {
+            return Double.NaN;
+        }
+        String[] a = dele[dele.length - 3].split(":");
+        String[] b = dele[dele.length - 2].split(":");
+        String[] c = dele[dele.length - 1].split(":");
+        if (a.length < 2 || b.length < 2 || c.length < 2) {
+            return Double.NaN;
+        }
+        try {
+            double da = Double.parseDouble(a[1]);
+            double db = Double.parseDouble(b[1]);
+            double dc = Double.parseDouble(c[1]);
+            if (!(db >= da + 1.0 && dc >= db + 1.0)) {
+                return Double.NaN;
+            }
+        } catch (NumberFormatException ignored) {
+            return Double.NaN;
+        }
+        List<Double> rest = new ArrayList<>();
+        for (Burn burn : burns) {
+            long tre = deepening(burn.teeth);
+            if (tre <= 0) {
+                continue;
+            }
+            double tilbage = burn.minutes - tre;
+            if (tilbage >= 10) {
+                rest.add(tilbage);
+            }
+        }
+        if (rest.size() < 3) {
+            return Double.NaN;
+        }
+        java.util.Collections.sort(rest);
+        return rest.get(rest.size() / 2);
     }
 
     /**

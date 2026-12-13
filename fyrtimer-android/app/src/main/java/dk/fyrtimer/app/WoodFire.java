@@ -518,6 +518,27 @@ final class WoodFire {
                 // end baade 40 % og 60 % (middelfejl 137 mod 139 og 138).
                 rest = Math.min(rest, Math.max(Math.max(10.0, rest * 0.5), hale));
             }
+            // 5.95: taenderne. Bliver hakkenes dybde tre gange i traek
+            // stoerre, har tidligere fyringer vist, hvor laenge DE braendte
+            // videre fra samme moenster. Svaret er en median og bliver bedre
+            // for hver fyring, appen laerer - den er ikke fittet én gang.
+            String taender = WoodModel.teeth(historyTimes, historyValues, anchor, now,
+                    threshold);
+            double laert = WoodModel.learnedEnd(burns, taender);
+            if (!Double.isNaN(laert) && laert < rest
+                    && TimerStore.woodTandBurn(context) != anchor) {
+                // Moensteret kommer oftest sidst i fyringen, saa svaret er
+                // lille. Loftet maa derfor hoejst tage halvdelen - som 5.80 -
+                // og kun tage beslutningen én gang pr. fyring. Ellers
+                // halverede hvert tjek tallet, og et falsk hak midt i
+                // fyringen satte tallet paa nul.
+                double loft = Math.max(Math.max(10.0, rest * 0.5), laert);
+                Diag.log(context, "braende;tand;laert=" + Math.round(laert)
+                        + ";fra=" + Math.round(rest) + ";til=" + Math.round(loft)
+                        + ";taender=" + taender + ";inde=" + Math.round(elapsed) + "min");
+                rest = loft;
+                TimerStore.setWoodTandBurn(context, anchor);
+            }
             if (rest < 0) {
                 rest = 0;
             }
@@ -1613,6 +1634,9 @@ final class WoodFire {
             }
         }
         burn.draws = TimerStore.woodDhwSince(context, start);
+        // 5.95: taenderne gemmes med fyringen. Det er dem, modellen laerer af:
+        // naar de bliver dybere og dybere, er braendet ved at slippe op.
+        burn.teeth = WoodModel.teeth(times, values, start, end, threshold);
         // 5.76: den linexaere model er fjernet. Et bud, appen ikke selv gav,
         // regnes ikke laengere efter - det blev brugt til at rette skaevheden
         // med sin egen efterregning.

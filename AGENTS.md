@@ -341,6 +341,35 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.95 (bygget 13/12)
+
+**Appen lærer af kurvens tænder.** Brugeren tegnede tre cirkler på grafen:
+start, midte og slut, og spurgte «kan du se mønstret?». Kurven er ikke flad;
+den hakker op og ned, fordi huset tapper varme. Så længe der er brænde nok,
+kommer den op igen. Til sidst bliver hakkerne dybere og dybere.
+
+- Først blev det målt forkert: med 15 minutters udjævning og 40 minutters
+  afstand mellem toppe blev der kun 2-4 toppe pr. fyring. Uden udjævning og
+  med ±5 minutters vindue er der **median 10** tænder (5-19) i loggen — og
+  loggen har kun ét punkt hver anden til fjerde minut, så telefonen ser
+  fire gange flere.
+- Et enkelt hak kan ikke skelne start fra slut: hakket i den blå cirkel og
+  hakket i den røde er lige dybe (ca. 52 °C). Kun rækken af hak kan.
+- `WoodModel.teeth` gemmer de sidste 16 hak pr. fyring som `minut:dybde` i
+  fyringens 15. felt. `WoodModel.deepening` finder den første række af tre
+  tænder, der hver er mindst 1 K dybere end den forrige. `WoodModel.learnedEnd`
+  slår mønstret op i alle tidligere fyringer og svarer med medianen af,
+  hvor længe de brændte videre fra samme sted. **Hver ny fyring giver et nyt
+  svar** — modellen er ikke fittet én gang.
+- Hak under tom-grænsen tælles ikke: der brænder ikke længere. Uden det kom
+  svaret på 0 min, fordi de dybeste hak ligger efter slukning.
+- Loftet må højst tage halvdelen af tiden (som 5.80) og kun én gang pr.
+  fyring (`TimerStore.woodTandBurn`). Ellers halverede hvert tjek tallet.
+- Målt med samme algoritme i Python på de 15 fyringer: 11 af 15 har mønstret.
+  Medianen af det første dyb er 114 min tilbage, men spredningen er 0-314,
+  så det bruges kun som loft, aldrig som tallet selv.
+- Simmen er uændret: 129 min, p90 216, 10 % over 240 (n=1237).
+
 ## 5.94 (bygget 13/12)
 
 **Estimatet skal følge sine data, ikke en politik.** Brugeren spurgte, hvorfor
