@@ -337,8 +337,9 @@ final class WoodModel {
      * med 15 % loft kunne kun goere buddet 130 minutter kortere i streng frost;
      * maalt paa DMI's koldeste maaned for station 06065 (januar 1982, -25 C)
      * ramte loftet i 6 af 139 timer. Nu gaar faktoren som 1/tab, og 50 % loft
-     * giver middel 101 min mod 106 for linjen, og 5.93 fjernede loftet helt
-     * (0,25-1,5), saa streng frost bliver ved med at forkorte buddet.
+     * giver middel 101 min mod 106 for linjen. 5.93 fjernede loftet, og 5.94
+     * fjernede ogsaa den nederste graense, saa streng frost bliver ved med at
+     * forkorte buddet.
      */
     static double weatherQuantile(List<Burn> burns, double share, double outdoor,
             double wind) {
@@ -373,14 +374,13 @@ final class WoodModel {
      * fittet paa de 8 foerste fyringer. Derfor et fast led, ikke et fit. */
     private static final double VEJR_VIND = 0.5;
     /**
-     * 5.93: graenserne for, hvor meget vejret maa flytte buddet. 5.92 klippede
-     * ved 50 %, men saa stod tallet stille under -15 grader, hvor varmetabet
-     * ellers bliver ved med at vokse. Nu maa regnestykket gaa til en fjerdedel,
-     * saa streng frost giver et kortere bud hele vejen. Loftet paa 1,5 rammes
-     * kun i mildt vejr og kappes alligevel af kammerets 1050 minutter.
+     * 5.94: vejrfaktoren har ingen graense. 5.92 klippede ved 50 % og 5.93 ved
+     * 25 %, men begge steder blev tallet staaende, naar frosten blev haardere.
+     * Et estimat skal foelge sine data, saa faktoren er nu ren varmetab. Det
+     * eneste, der kapper tallet, er kammerets 1050 minutter - det er en fysisk
+     * graense, ikke en politik. Maalt paa de 15 fyringer giver det 104 min,
+     * samme som med graenserne, fordi ingen af dem blev ramt i de data.
      */
-    private static final double VEJR_MIN = 0.25;
-    private static final double VEJR_MAKS = 1.5;
 
     /** Vejret som én temperatur: udetemperatur, minus lidt for vinden. En
      * negativ vind fra DMI maa ikke virke som varme, saa den taeles som nul. */
@@ -408,8 +408,7 @@ final class WoodModel {
         if (naevner < 4.0) {
             naevner = 4.0;
         }
-        double faktor = (VEJR_INDE - fra) / naevner;
-        return Math.max(VEJR_MIN, Math.min(VEJR_MAKS, faktor));
+        return (VEJR_INDE - fra) / naevner;
     }
 
     /**

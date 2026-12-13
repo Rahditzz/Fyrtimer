@@ -341,6 +341,30 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.94 (bygget 13/12)
+
+**Estimatet skal følge sine data, ikke en politik.** Brugeren spurgte, hvorfor
+der overhovedet er grænser. Der er tre slags, og kun to har en grund:
+
+1. **Fysisk:** kammeret kan ikke brænde i mere end `MAKS_MINUTTER = 1050`
+   minutter. Den bliver stående.
+2. **Matematisk:** nævneren i varmetabet må ikke gå mod nul. Under 4 K
+   forskel til husets temperatur standses regnestykket. Den bliver stående.
+3. **Politik:** vejrfaktorens grænser. 5.92 klippede ved 50 %, 5.93 ved 25 %.
+   Begge steder stod tallet stille, når frosten blev hårdere. **De er fjernet.**
+
+Vejrfaktoren er nu ren varmetab og kan i princippet blive både 0 og meget
+stor. Målt på de 15 fyringer giver det 104 min — samme som med grænserne,
+fordi ingen af dem blev ramt i de data.
+
+I mildt vejr klippes de følte temperaturer stadig ved 12 °C, så tælleren ikke
+bliver negativ, og kammerets 1050 minutter kapper resten.
+
+Tilbage er de regler, der skal hindre spring i tallet midt i en fyring
+(`hold`, `slip` med 120 min ad gangen, halvdels-reglen i `endGameCap` og
+5.87's 30 minutter/5 K). De er ikke grænser for vejret, men for hvordan tallet
+må bevæge sig. De er ikke ændret her.
+
 ## 5.93 (bygget 13/12)
 
 **Loftet standsede frosten.** 5.92 klippede vejrfaktoren ved 50 %, så kortet
