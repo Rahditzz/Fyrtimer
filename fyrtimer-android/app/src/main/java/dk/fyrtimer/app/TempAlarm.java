@@ -240,8 +240,22 @@ final class TempAlarm {
                 + " \u00b0C. Alarmen er lydl\u00f8s til kl. "
                 + hhmm(TimerStore.tempQuietTo(context))
                 + ", og ringer igen hvis den stadig er for lav.";
-        Notify.quiet(context, "Stille-tid: lav temperatur", text);
-        if (!TimerStore.tempQuietLogged(context)) {
+        // 5.82: beskeden blev sendt ved HVERT tjek. 13. dec gav det fire
+        // linjer i loggen paa to minutter. Nu sendes den, naar et nyt dyk
+        // begynder, naar temperaturen har flyttet sig 2 K, eller naar der er
+        // gaaet en time - saa teksten ikke bliver gammel.
+        int nu = temp == null ? Integer.MIN_VALUE : (int) Math.round(temp);
+        int sidst = TimerStore.tempQuietTemp(context);
+        long sidstAt = TimerStore.tempQuietAt(context);
+        boolean nytDyk = !TimerStore.tempQuietLogged(context);
+        boolean flyttet = nu != Integer.MIN_VALUE && sidst != Integer.MIN_VALUE
+                && Math.abs(nu - sidst) >= 2;
+        boolean foraeldet = System.currentTimeMillis() - sidstAt >= 60 * 60 * 1000L;
+        if (nytDyk || flyttet || foraeldet) {
+            Notify.quiet(context, "Stille-tid: lav temperatur", text);
+            TimerStore.setTempQuietPosted(context, nu);
+        }
+        if (nytDyk) {
             TimerStore.setTempQuietLogged(context, true);
             Diag.log(context, "alarm;stille;temp="
                     + (temp == null ? "?" : String.valueOf(Math.round(temp)))

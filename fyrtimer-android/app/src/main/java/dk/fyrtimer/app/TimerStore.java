@@ -424,6 +424,22 @@ final class TimerStore {
         prefs(context).edit().putBoolean("temp_quiet_logged", logged).apply();
     }
 
+    /** Temperaturen i den sidste stille besked, saa den ikke sendes hvert tjek. */
+    static int tempQuietTemp(Context context) {
+        return prefs(context).getInt("temp_quiet_temp", Integer.MIN_VALUE);
+    }
+
+    static long tempQuietAt(Context context) {
+        return prefs(context).getLong("temp_quiet_at", 0L);
+    }
+
+    static void setTempQuietPosted(Context context, int temp) {
+        prefs(context).edit()
+                .putInt("temp_quiet_temp", temp)
+                .putLong("temp_quiet_at", System.currentTimeMillis())
+                .apply();
+    }
+
     static void setTempAlarmSettings(Context context, boolean enabled, int threshold, int minutes) {
         prefs(context).edit()
                 .putBoolean("temp_alarm", enabled)

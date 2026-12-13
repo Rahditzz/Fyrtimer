@@ -335,6 +335,20 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.82 (bygget 13/13)
+
+**Magasinet ses der altid bort fra.** `hopper` staar paa -44/-49 kg, og «Forbrug
+24 t» passer ikke. Det er ikke braendefyret, og det skal ikke naevnes som en fejl
+eller rettes uden at spoerge.
+
+- `braende;slip` tager nu hoejst 120 min op ad gangen. 12. dec sprang tallet
+  170 -> 579 (409 min) paa et sekund, og kortet skiftede fra «2 t 50 min» til
+  «9 t 40 min». Resten kommer efter 30 min mere, hvis den holder. Linjen skriver
+  nu `fra=;til=;rest=;holdt=`.
+- Stille-beskeden sendes ikke laengere ved hvert tjek. 13. dec gav det fire
+  linjer i loggen paa to minutter. Den sendes, naar et nyt dyk begynder, naar
+  temperaturen har flyttet sig 2 K, eller naar der er gaaet en time.
+
 ## 5.81 (bygget 12/12)
 
 **Temperaturalarmen kan vaere lydloes med vibration.** Nyt valg i kortet

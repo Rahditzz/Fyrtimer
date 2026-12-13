@@ -455,10 +455,16 @@ final class WoodFire {
                 if (slipBurn != from || slipSince <= 0) {
                     TimerStore.setWoodSlip(context, from, now);
                 } else if (now - slipSince >= 30 * 60L) {
-                    Diag.log(context, "braende;slip;fra=" + shown + ";til="
-                            + Math.round(rest) + ";holdt="
+                    // 5.82: slip i smaa trin. 12. dec sprang tallet 170 -> 579
+                    // (409 min) paa et sekund, og kortet skiftede fra «2 t 50
+                    // min» til «9 t 40 min». Nu hoejst 120 min op ad gangen,
+                    // saa resten kommer efter 30 min mere, hvis den holder.
+                    int slipTil = (int) Math.max(1, Math.round(rest));
+                    int trin = Math.min(slipTil, shown + 120);
+                    Diag.log(context, "braende;slip;fra=" + shown + ";til=" + trin
+                            + ";rest=" + Math.round(rest) + ";holdt="
                             + Math.round((now - slipSince) / 60.0) + "min");
-                    shown = (int) Math.max(1, Math.round(rest));
+                    shown = trin;
                     TimerStore.setWoodSlip(context, 0L, 0L);
                 }
             } else if (hold) {
