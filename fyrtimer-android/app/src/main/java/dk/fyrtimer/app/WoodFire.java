@@ -443,9 +443,17 @@ final class WoodFire {
             // fra 168 til 129 min, andelen over 240 min fra 34 til 10 %, og
             // skaevheden fra +137 til +83 min. p70 gav 118 min, men en
             // laengere hale (p90 258 mod 249), saa p75 er det bedste leje.
-            double length = WoodModel.recentQuantile(burns, 0.75);
-            if (Double.isNaN(length)) {
+            // 5.88: den p75 er nu flyttet til det vejr, der er nu, saa raa er
+            // grundtallet uden vejr og length er det, der bruges.
+            double raa = WoodModel.recentQuantile(burns, 0.75);
+            if (Double.isNaN(raa)) {
                 return reason(out, "learning");
+            }
+            // 5.88: vejret flytter laengden, saa et koldt doegn giver et
+            // kortere bud. Uden en maalt udetemperatur er tallet som foer.
+            double length = WoodModel.weatherQuantile(burns, 0.75, outdoor);
+            if (Double.isNaN(length)) {
+                length = raa;
             }
             int total = (int) Math.round(Math.min(MAKS_MINUTTER, length));
             // Loftet skrives én gang pr. fyring, saa det kan ses, hvad der
@@ -579,10 +587,15 @@ final class WoodFire {
             out.put("conf", "historik");
             // Baandet er p25-p75 af de samme fyringer. Det er bredt, fordi
             // fyringerne er det; det vises derfor kun som tekst.
+            // 5.88: baandet bliver ikke flyttet med vejret, saa det klemmer om
+            // det viste tal - ellers kunne en kold nat give «14 t 30 min,
+            // sandsynligvis 15 t 40 min til 17 t 15 min».
             double[] band = WoodModel.historyBand(burns);
             if (!Double.isNaN(band[0])) {
-                out.put("low", (int) Math.max(1, Math.round(band[0] - elapsed)));
-                out.put("high", (int) Math.max(1, Math.round(band[1] - elapsed)));
+                int lav = (int) Math.max(1, Math.round(band[0] - elapsed));
+                int hoej = (int) Math.max(1, Math.round(band[1] - elapsed));
+                out.put("low", Math.min(lav, shown));
+                out.put("high", Math.max(hoej, shown));
             }
 
             // Hvert skift i det viste tal skal kunne laeses i loggen.
@@ -596,7 +609,10 @@ final class WoodFire {
             // holder op mod udfaldet.
             if (TimerStore.setWoodBud(context, anchor, shown)) {
                 Diag.log(context, "braende;bud;start=" + anchor + ";min=" + shown
-                        + ";total=" + total + ";inde=" + Math.round(elapsed) + "min");
+                        + ";total=" + total + ";inde=" + Math.round(elapsed) + "min"
+                        + ";raa=" + Math.round(raa) + ";ude="
+                        + (Double.isNaN(outdoor) ? "?"
+                                : String.valueOf(round(outdoor, 1))));
             }
             return out;
         } catch (JSONException ignored) {

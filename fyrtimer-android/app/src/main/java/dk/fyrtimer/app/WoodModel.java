@@ -264,37 +264,105 @@ final class WoodModel {
 
     /**
      * 5.76: de 8 nyeste maalte fyringer og en fraktil af dem. Estimatet
-     * viser p75 af de 8 nyeste (5.86; p90 til og med 5.85). Maalt paa 14
-     * rigtige fyringer fra loggens historik giver p75 129 minutters middel
-     * fejl og 10 % over 240 min, hvor p90 giver 168 og 34 %. Retningen er
-     * stadig med vilje: en fyring, der braender laengere end talt, er den
-     * fejl, brugeren ser.
+     * viser p75 af de 8 nyeste (5.86; p90 til og med 5.85), og siden 5.88
+     * flyttet til det vejr, der er nu - se weatherQuantile.
+     *
+     * Maalt paa 14 rigtige fyringer fra loggens historik giver p75 129
+     * minutters middel fejl og 10 % over 240 min, hvor p90 giver 168 og
+     * 34 %. Retningen er stadig med vilje: en fyring, der braender laengere
+     * end talt, er den fejl, brugeren ser.
      */
     static double recentQuantile(List<Burn> burns, double share) {
-        List<Burn> usable = new ArrayList<>(complete(burns));
-        int keep = Math.min(8, usable.size());
-        if (keep == 0) {
+        List<Burn> newest = newest(burns, 8);
+        if (newest.isEmpty()) {
             return Double.NaN;
         }
-        // De nyeste findes med en simpel udvælgelse: der er højst 200 at
-        // vælge imellem, så en sortering er ikke værd at indføre.
-        double[] values = new double[keep];
+        double[] values = new double[newest.size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = newest.get(i).minutes;
+        }
+        Arrays.sort(values);
+        return percentile(values, share);
+    }
+
+    /**
+     * De nyeste maalte fyringer. Der er hoejst 200 at vaelge imellem, saa en
+     * simpel udvaelgelse er nok - og baade recentQuantile og weatherQuantile
+     * skal vaelge de samme.
+     */
+    private static List<Burn> newest(List<Burn> burns, int keep) {
+        List<Burn> usable = new ArrayList<>(complete(burns));
+        int antal = Math.min(keep, usable.size());
+        List<Burn> ud = new ArrayList<>(antal);
         boolean[] used = new boolean[usable.size()];
-        for (int i = 0; i < keep; i++) {
-            int newest = -1;
+        for (int i = 0; i < antal; i++) {
+            int nyest = -1;
             for (int j = 0; j < usable.size(); j++) {
                 if (used[j]) {
                     continue;
                 }
-                if (newest < 0 || usable.get(j).at > usable.get(newest).at) {
-                    newest = j;
+                if (nyest < 0 || usable.get(j).at > usable.get(nyest).at) {
+                    nyest = j;
                 }
             }
-            used[newest] = true;
-            values[i] = usable.get(newest).minutes;
+            used[nyest] = true;
+            ud.add(usable.get(nyest));
+        }
+        return ud;
+    }
+
+    /**
+     * 5.88: p75 af de 8 nyeste fyringer, flyttet til det vejr, der er nu.
+     *
+     * Hver fyring gemmes med den udetemperatur, den blev fyret i. To fyringer
+     * med samme maengde braende varer ikke lige laenge i stille frost og i plus
+     * grader, saa laengden flyttes fra fyringens vejr til det vejr, der gaelder
+     * nu, foer fraktilen tages. Fyringens tal er et gennemsnit for hele
+     * fyringen, mens «nu» er en oejebliksvaerdi, saa et kort kuldetstoej midt i
+     * en fyring bliver udjaevet.
+     *
+     * Haeldningen er maalt paa 15 rigtige fyringer (tools/sim/vejr.py), men
+     * fortegnet er den fysiske vej: koldere udenfor giver kortere fyring.
+     * Proevet paa de 7 fyringer, hvor de 8 forrige er kendt, faldt middelfejlen
+     * fra 122 til 108 minutter og skaevheden fra +116 til +97. Den raa maalte linje havde omvendt
+     * fortegn (koldere gav laengere) og gjorde fejlen stoerre, 122 til 140.
+     * Vind blev ogsaa maalt, men gjorde det vaerre (122 til 145), saa den er
+     * ikke med.
+     */
+    static double weatherQuantile(List<Burn> burns, double share, double outdoor) {
+        if (Double.isNaN(outdoor)) {
+            return recentQuantile(burns, share);
+        }
+        List<Burn> newest = newest(burns, 8);
+        if (newest.isEmpty()) {
+            return Double.NaN;
+        }
+        double[] values = new double[newest.size()];
+        for (int i = 0; i < values.length; i++) {
+            Burn burn = newest.get(i);
+            values[i] = burn.minutes * weatherFactor(burn.outdoor, outdoor);
         }
         Arrays.sort(values);
         return percentile(values, share);
+    }
+
+    /** Minutter ved 0 grader, og hvor meget en grad flytter laengden. */
+    private static final double VEJR_A = 737.0;
+    private static final double VEJR_B = 5.8;
+    /** Et enkelt vejr maa hoejst flytte buddet 15 %, saa en fejl i DMI ikke
+     * kan vaelte tallet. */
+    private static final double VEJR_LOFT = 0.15;
+
+    private static double weatherFactor(double fra, double nu) {
+        if (Double.isNaN(fra) || Double.isNaN(nu)) {
+            return 1.0;
+        }
+        double naevner = VEJR_A + VEJR_B * fra;
+        if (naevner <= 400) {
+            return 1.0;
+        }
+        double faktor = (VEJR_A + VEJR_B * nu) / naevner;
+        return Math.max(1.0 - VEJR_LOFT, Math.min(1.0 + VEJR_LOFT, faktor));
     }
 
     /**

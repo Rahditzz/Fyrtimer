@@ -341,6 +341,45 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.88 (bygget 13/12)
+
+**Estimatet tager nu højde for udetemperaturen.** Kortet viste samme bud
+under frost som i plusgrader, fordi længden var p75 af de 8 nyeste fyringer
+og intet andet. Vejret blev hentet og gemt sammen med hver fyring, men det
+blev ikke brugt.
+
+Målt først (`tools/sim/vejr.py`, 15 fyringer 1.-13. dec, ude -3,7 til
++6,5 °C, vind fra DMI): udetemperatur r = -0,11, vind r = -0,30. Ingen
+brugbar sammenhæng — og den målte temperaturlinje havde endda omvendt
+fortegn: koldere gav længere fyr. Prøvet på de 7 fyringer, hvor de 8 forrige
+er kendt (middelfejl i minutter, median, skævhed):
+
+| regel | middel | median | skævhed |
+|---|---|---|---|
+| uden vejr | 122 | 156 | +116 |
+| ude som målt | 140 | 183 | +131 |
+| vind som målt | 145 | 172 | +113 |
+| **ude, fysisk fortegn** | **108** | **128** | **+97** |
+| vind + ude | 123 | 158 | +96 |
+
+Valgt: udetemperaturen med fysisk fortegn og hældningen fra den målte linje.
+Vind er ikke med, for den gjorde buddet dårligere.
+
+Reglen flytter hver af de 8 nyeste fyringer fra sin egen udetemperatur til
+den, der gælder nu:
+
+    faktor = (737 + 5,8 * ude_nu) / (737 + 5,8 * ude_fyring)
+
+Faktoren klippes til 0,85-1,15, så en fejl i DMI ikke kan vælte tallet. Er
+udetemperaturen ukendt, er tallet præcis som før. `braende;bud` har fået
+`;raa=` (grundtal uden vejr) og `;ude=`, og båndet (p25-p75) klemmer nu om
+det viste tal, fordi båndet ikke bliver flyttet med vejret.
+
+**Grænse:** kun én fyring er målt under -6 °C. Effekten skal måles igen, når
+der er fyringer i streng frost. `maal.py` og `mine.py` er uændrede, fordi
+simmen ikke har vejr (`Sim.java` sender ingen udetemperatur): 129 og 134 min
+ er tal uden vejr.
+
 ## 5.87 (bygget 13/12)
 
 **En ny fyring skal altid kunne ses.** 5.77 indførte en regel om at fortsætte
