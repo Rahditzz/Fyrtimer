@@ -61,10 +61,11 @@ def saml():
             if kedel is None:
                 continue
             minut = int(naar.timestamp()) // 60
-            gammel = punkter.get(minut, (None, None, None))
+            gammel = punkter.get(minut, (None, None, None, None))
             punkter[minut] = (kedel,
                               tal(raw, "out") if tal(raw, "out") is not None else gammel[1],
-                              tal(raw, "wind") if tal(raw, "wind") is not None else gammel[2])
+                              tal(raw, "wind") if tal(raw, "wind") is not None else gammel[2],
+                              tal(raw, "kw") if tal(raw, "kw") is not None else gammel[3])
     return punkter
 
 
@@ -111,14 +112,15 @@ def skriv_serie(punkter):
     os.makedirs(ud, exist_ok=True)
     with open(os.path.join(ud, "vejr-serie.csv"), "w", encoding="utf-8",
               newline="\n") as f:
-        f.write("tid;minut;kedel;ude;vind\n")
+        f.write("tid;minut;kedel;ude;vind;kw\n")
         for m in sorted(punkter):
-            kedel, ude, vind = punkter[m]
-            f.write("%s;%d;%.1f;%s;%s\n"
+            kedel, ude, vind, kw = punkter[m]
+            f.write("%s;%d;%.1f;%s;%s;%s\n"
                     % (datetime.fromtimestamp(m * 60).strftime("%Y-%m-%d %H:%M"),
                        m, kedel,
                        "" if ude is None else "%.1f" % ude,
-                       "" if vind is None else "%.1f" % vind))
+                       "" if vind is None else "%.1f" % vind,
+                       "" if kw is None else "%.1f" % kw))
     return len(punkter)
 
 
