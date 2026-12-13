@@ -341,6 +341,41 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.90 (bygget 13/12)
+
+**Brændefyret må kun læses på kedeltemperaturen.** Pillefyrets tilstand,
+effekt (kW), magasin og setpunkt (50 °C) har intet med brændefyret at gøre, og
+brændefyret har sit eget setpunkt. Appen brugte alligevel pillefyrets data to
+steder i regnestykket:
+
+- estimatet stoppede helt (`reason=pellet`), når pillefyret kørte — enten
+  `isPelletState(state)` eller `kw > 1,0`,
+- ankeret blev flyttet frem til den sidste målte pilledrift (5.84).
+
+Begge er fjernet. Erstatningen er temperaturen alene: ankeret må ikke ligge
+inde i en flad stund på mindst **90 minutter**, hvor kurven holdt sig inden for
+1 K — det er pillefyrets spor, ikke et brændefyr. Loglinjen hedder nu
+`braende;anker;flad;fra=;til=;temp=`.
+
+Grænsen er målt: med 30 minutter flyttede reglen ankeret på almindelige
+kurver, og simmen gik fra 129 til 141 minutters middelfejl. Med 90 minutter er
+simmen uændret (129 min, p90 216, 10 % over 240).
+
+Setpunktet på 50 °C blev aldrig brugt i regnestykket; det stod kun i loggen.
+kW, magasin og tilstand skrives stadig i `braende`-objektet, men flytter
+ikke tallet.
+
+**Prisen, med vilje:** kortet kan nu vise en brændefyr-nedtælling, mens
+pillefyret varmer, indtil temperaturen har ligget under grænsen i ti minutter.
+Før stoppede estimatet helt. Det er byttet for at slippe for pillefyrets data.
+
+**Ikke målt:** 5.84-fixet blev indført efter en rigtig fejl (13. dec: ankeret
+faldt 52 minutter for tidligt inde i en pilleflade). Om temperatur-reglen
+fanger den slags lige så godt, er ikke set i en rigtig fyring endnu. Et
+langsomt optændingsforløb, hvor træet ulmer inden for 1 K under grænsen i over
+30 minutter, kan også flytte ankeret frem til krydsningen.
+`maal.py` og `mine.py` er uændrede (129 og 134 min).
+
 ## 5.89 (bygget 13/12)
 
 **Estimatet tager nu højde for vejret: udetemperatur og vind.** Kortet viste samme bud
@@ -515,10 +550,12 @@ pillefyret kedlen paa 48-50 grader, saa hele det flade stykke laa inden for 1 K
 af bunden, og valget faldt paa dets sidste punkt. Det var pillerne, der
 loeftede kurven - ikke braendet.
 
-Retningen: naar `isPelletState(state)` eller `effectKw > EFFECT_LIMIT` giver
-`grund=pellet`, gemmes tiden i `wood_pellet_at`. Ankeret flyttes derefter frem
-til den tid, hvis den ligger nyere end det fundne anker. Linjen
-`braende;anker;pille;fra=;til=` skrives, naar flytningen sker.
+Retningen var: naar `isPelletState(state)` eller `effectKw > EFFECT_LIMIT` giver
+`grund=pellet`, gemmes tiden i `wood_pellet_at`, og ankeret flyttes frem til
+den tid. Linjen `braende;anker;pille;fra=;til=` blev skrevet, naar flytningen
+skete. **Erstattet i 5.90:** pillefyrets data maa ikke indgaa i regnestykket,
+saa flytningen sker nu efter en flad stund paa kurven alene
+(`braende;anker;flad;fra=;til=`).
 
 Proevet paa `tools/sim/curves/prove_pille_foran.csv` (piller 0-50 min, 14 kW,
 braende taendt ved minut 50): ankeret flyttede fra minut 30 til minut 50, som

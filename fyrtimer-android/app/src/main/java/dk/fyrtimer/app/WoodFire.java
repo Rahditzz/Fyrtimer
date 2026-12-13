@@ -68,12 +68,6 @@ final class WoodFire {
     /** Saa et dyk ikke skrives i loggen ved hvert eneste tjek. */
     private static long dipLoggedAt;
 
-    /**
-     * Pillefyret melder 0 kW, når det ikke kører. Grænsen er sat et stykke over
-     * nul, så en lille resting i målingen ikke får brændefyret til at ligne et
-     * kørende pillefyr.
-     */
-    private static final double EFFECT_LIMIT = 1.0;
     /** Et brændefyr varmer hurtigere op end pillefyret (°C pr. minut). */
     private static final double RISE_LIMIT = 0.9;
     /** Saa taet paa tom-graensen skal fyret vaere, foer der advares. */
@@ -248,22 +242,12 @@ final class WoodFire {
                 out.put("hopper24", round(hopper24, 1));
             }
 
-            // Pillefyrets tilstand og effekt er det sikreste svar: koerer det,
-            // er det ikke braendet, der varmer. Det er den eneste grund til at
-            // opgive estimatet - en flad kurve er ikke et pillefyr.
-            if (isPelletState(state)
-                    || (!Double.isNaN(effectKw) && effectKw > EFFECT_LIMIT)) {
-                // 5.84: mens pillen varmer, siger temperaturen intet om braendet.
-                // Tiden gemmes, for et anker maa ikke ligge foer den sidste gang,
-                // pillen drev fyret. 13. dec blev fyret taendt kl. 08.17, men
-                // ankeret faldt kl. 07.25, fordi hele den flade kurve under
-                // pilledriften laa inden for 1 K af bunden - og saa viste uret
-                // 52 minutter for meget fyringen igennem.
-                if (now - TimerStore.woodPelletAt(context) >= 60) {
-                    TimerStore.setWoodPelletAt(context, now);
-                }
-                return reason(out, "pellet");
-            }
+            // 5.90: braendefyret maales KUN paa kedeltemperaturen. Pillefyrets
+            // tilstand, effekt, magasin og setpunkt har intet med braendefyret
+            // at goere og bruges ikke i regnestykket. De skrives i loggen, saa
+            // de kan læses, men de flytter ikke tallet. Foer stoppede estimatet
+            // helt, naar pillefyret koerte; det gjorde det svaert at se, at der
+            // var taendt et braendefyr samtidigt.
 
             double outdoor = weather == null ? Double.NaN : weather.optDouble("out", Double.NaN);
             double wind = weather == null ? Double.NaN : weather.optDouble("wind", Double.NaN);
@@ -326,16 +310,19 @@ final class WoodFire {
                     if (chosen > now) {
                         chosen = now;
                     }
-                    // 5.84: laa der pilledrift lige foer, var det pillen, der
-                    // loeftede kurven. Ankeret flyttes frem til den sidste
-                    // maalte pilledrift, saa optaendingen ikke taelles fra en
-                    // kold kurve midt i pillefyringen.
-                    long pelletAt = TimerStore.woodPelletAt(context);
-                    long beforePellet = chosen;
-                    if (pelletAt > chosen
-                            && now - pelletAt <= (MAKS_MINUTTER + 120) * 60L) {
-                        chosen = pelletAt;
-                        Diag.log(context, "braende;anker;pille;fra=" + beforePellet
+                    // 5.84/5.90: laa der en FLAD stund lige foer, var det ikke
+                    // braendet, der loeftede kurven. Ankeret flyttes frem til
+                    // den sidste flade stund, saa optaendingen ikke taelles fra
+                    // en kold kurve midt i en pillefyring. 5.84 brugte
+                    // pillefyrets egen melding her; fra 5.90 ses det paa
+                    // kurven alene, saa regnestykket ikke afhaenger af
+                    // pillefyrets data.
+                    long flat = lastFlatAt(historyTimes, historySmooth, 1.0, 90);
+                    long beforeFlat = chosen;
+                    if (flat > chosen && flat <= up
+                            && now - flat <= (MAKS_MINUTTER + 120) * 60L) {
+                        chosen = flat;
+                        Diag.log(context, "braende;anker;flad;fra=" + beforeFlat
                                 + ";til=" + chosen + ";temp=" + round(current, 1));
                     }
                     // Et anker, der er aeldre end det laengste, et kammer kan
@@ -770,6 +757,38 @@ final class WoodFire {
         return true;
     }
 
+    /**
+     * 5.90: det sidste sted på kurven, hvor den lå fladt i mindst et halvt
+     * time, inden for `kelvin` grader. Pillefyret holder kedlen inden for et
+     * par grader, når det kører, så en flad stund lige før optændingen er ikke
+     * brændet. Bruges i stedet for pillefyrets egen melding, så regnestykket
+     * kun afhænger af temperaturen.
+     */
+    private static long lastFlatAt(List<Long> times, double[] values, double kelvin,
+            long minutes) {
+        int n = Math.min(times.size(), values.length);
+        long span = minutes * 60L;
+        for (int e = n - 1; e >= 0; e--) {
+            int s = e;
+            while (s > 0 && times.get(e) - times.get(s - 1) <= span) {
+                s--;
+            }
+            if (times.get(e) - times.get(s) < span) {
+                continue;
+            }
+            double low = values[s];
+            double high = values[s];
+            for (int k = s; k <= e; k++) {
+                low = Math.min(low, values[k]);
+                high = Math.max(high, values[k]);
+            }
+            if (high - low <= kelvin) {
+                return times.get(e);
+            }
+        }
+        return 0L;
+    }
+
     /** Indeks for det punkt, der ligger mindst `minutes` minutter før `index`. */
     private static int indexBefore(List<Long> times, int index, int minutes) {
         long want = times.get(index) - minutes * 60L;
@@ -1079,15 +1098,6 @@ final class WoodFire {
      * læst som en ny optænding.
      */
     /** Tilstande hvor pillefyret selv er i gang: optænding, drift og varmt vand. */
-    private static boolean isPelletState(String state) {
-        if (state == null || state.isEmpty()) {
-            return false;
-        }
-        String code = state.replace("lng_state_", "state_");
-        return "state_2".equals(code) || "state_4".equals(code)
-                || "state_5".equals(code) || "state_7".equals(code);
-    }
-
     private static long lastUpCross(List<Long> times, double[] values, int threshold) {
         for (int i = values.length - 1; i > 0; i--) {
             if (values[i] > threshold + 1 && values[i - 1] <= threshold + 1) {
@@ -2141,10 +2151,9 @@ final class WoodFire {
         }
         JSONObject estimate = TimerStore.woodEstimateJson(context);
         int minutes;
-        if ("pellet".equals(estimate.optString("reason", ""))) {
-            // Et pillefyr skal der ikke regnes på, så det tjekkes sjældnere.
-            minutes = 10;
-        } else if (estimate.optInt("burn", 9999) < 60
+        // 5.90: der er ikke laengere en «pellet»-grund at tjekke sjældnere for;
+        // brændefyret måles kun på temperaturen.
+        if (estimate.optInt("burn", 9999) < 60
                 || (estimate.optBoolean("ok", false) && estimate.optInt("min", 9999) <= 60)) {
             // Den første time efter påfyldning og den sidste time før sluk
             // tjekkes temperaturen hvert minut, så toppen og faldet bliver målt.
