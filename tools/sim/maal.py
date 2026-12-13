@@ -5,8 +5,8 @@ Hver kurve koeres gennem appens EGEN kode (Sim.java), og hvert 5. minut
 sammenlignes det viste tal med de minutter, der reelt er tilbage til
 temperaturen varigt falder under 60. Positiv fejl = for meget tid.
 
-Kurverne `rigtig_10dec.csv` og `rigtig_11dec.csv` er de to fyringer fra
-loggen 10.-12. december (5-min-punkter, trukket ud med tmp-prove/kurve_ud.py).
+Kurverne `rigtig_*.csv` er rigtige fyringer fra loggen. De graves ud af
+git-historikken med `tools/sim/mine.py` (se dens `--maal`).
 
 Koeres med: py -3 tools/sim/maal.py
 """
@@ -34,16 +34,30 @@ def laes(path):
 
 
 def facit(punkter):
-    """Minuttet, hvor temperaturen varigt falder under graensen."""
-    slut = punkter[-1][0]
-    fald = None
+    """Minuttet, hvor temperaturen varigt falder under graensen.
+
+    Det er det FOERSTE punkt i det sidste lave stykke, ikke det sidste: 12.
+    dec-fyringen sluttede 02.30.53, men det sidste punkt under graensen laa
+    kl. 08.38, hvor loggen stoppede. Et stykke taeller kun som en slutning,
+    naar det varer mindst ti minutter - samme vindue som 5.85 bruger, saa et
+    dykk paa faa minutter ikke bliver laest som et tomt kammer.
+    """
+    dvael = 10
+    svar = None
+    start = None
+    sidste = None
     for minute, temp in punkter:
         if temp < GRENSE:
-            fald = minute
-        elif fald is not None:
-            # Den var over graensen igen: ikke en varig slutning.
-            fald = None
-    return fald if fald is not None else slut
+            if start is None:
+                start = minute
+            sidste = minute
+        else:
+            if start is not None and sidste - start >= dvael:
+                svar = start
+            start = None
+    if start is not None and sidste - start >= dvael:
+        svar = start
+    return svar if svar is not None else punkter[-1][0]
 
 
 def koer(path):

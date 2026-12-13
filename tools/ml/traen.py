@@ -6,8 +6,8 @@ fyring gemmes (5.79). Linjen har de tal, en model kan laere af, og den skrives
 fra den KODE, der ogsaa regner estimatet - ikke fra en efterregning.
 
 Sammenligningen er aerlig: modellen proeves paa hver fyring, den IKKE har set
-(leave-one-out), og den holdes op mod den regel, appen bruger i dag - p90 af de
-otte nyeste fyringer.
+(leave-one-out), og den holdes op mod den regel, appen bruger i dag - p75 af de
+otte nyeste fyringer (p90 til og med 5.85).
 
 To modeller proeves:
 
@@ -159,11 +159,11 @@ def midt_features(row):
                    number(row, "aftap") or 0.0]
 
 
-def p90(values):
+def p90(values, share=0.9):
     if not values:
         return None
     sorteret = sorted(values)
-    plads = int(0.9 * (len(sorteret) - 1))
+    plads = int(share * (len(sorteret) - 1))
     return sorteret[plads]
 
 
@@ -233,14 +233,14 @@ def leave_one_out(features, mål):
 
 
 def baseline(mål):
-    """Appens regel: p90 af de otte nyeste fyringer, der ligger foer."""
+    """Appens regel: p75 af de otte nyeste fyringer, der ligger foer (5.86)."""
     svar = []
     for i in range(len(mål)):
         tidligere = mål[max(0, i - BASELINE_KEEP):i]
         if len(tidligere) < 3:
             svar.append(None)
             continue
-        svar.append(p90(tidligere))
+        svar.append(p90(tidligere, 0.75))
     return svar
 
 

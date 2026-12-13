@@ -19,8 +19,8 @@ import java.util.Locale;
  * Estimat for, hvornår brændefyret er brændt ud.
  *
  * 5.76: tiden kommer fra de målte fyringer og ikke fra en model. Ankeret er
- * dalen før temperaturen krydser op over tom-grænsen, og længden er p90 af de
- * 8 nyeste målte fyringer. Temperaturen bruges kun til at finde ankeret og til
+ * dalen før temperaturen krydser op over tom-grænsen, og længden er p75 af de
+ * 8 nyeste målte fyringer (p90 til og med 5.85). Temperaturen bruges kun til at finde ankeret og til
  * at se, at fyret stadig er over grænsen: kurven ligger fladt i flere timer,
  * så hverken dens niveau eller hældning kan sige, hvor længe plateauet holder.
  * Målt på 11 fyringer med fuld kurve giver et faldstal 288 % fejl 120 minutter
@@ -172,7 +172,8 @@ final class WoodFire {
      *
      * Tre tal og én regel: ankeret, laengden og - til sidst - faldet.
      *
-     * Laengden er p90 af de 8 nyeste maalte fyringer. Den er ikke praecis, og
+     * Laengden er p75 af de 8 nyeste maalte fyringer (5.86; p90 foer). Den er
+     * ikke praecis, og
      * det kan den ikke blive: de maalte fyringer er 357-1026 minutter, og
      * kurven ligger fladt paa 70-73 K i 400-700 minutter. Maalt paa de 11
      * fyringer med fuld kurve giver et rent faldstal 288 % fejl 120 minutter
@@ -410,7 +411,12 @@ final class WoodFire {
             List<WoodModel.Burn> burns = WoodModel.load(context);
             out.put("burns", burns.size());
             out.put("complete", WoodModel.completeCount(burns));
-            double length = WoodModel.recentQuantile(burns, 0.9);
+            // 5.86: p75 i stedet for p90. Maalt paa 14 rigtige fyringer fra
+            // loggens historik (2788 punkter) faldt den middel absolutte fejl
+            // fra 168 til 129 min, andelen over 240 min fra 34 til 10 %, og
+            // skaevheden fra +137 til +83 min. p70 gav 118 min, men en
+            // laengere hale (p90 258 mod 249), saa p75 er det bedste leje.
+            double length = WoodModel.recentQuantile(burns, 0.75);
             if (Double.isNaN(length)) {
                 return reason(out, "learning");
             }

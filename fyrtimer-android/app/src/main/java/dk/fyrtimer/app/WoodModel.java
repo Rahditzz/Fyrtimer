@@ -264,10 +264,11 @@ final class WoodModel {
 
     /**
      * 5.76: de 8 nyeste maalte fyringer og en fraktil af dem. Estimatet
-     * viser p90 af de 8 nyeste. Maalt paa de 11 fyringer med fuld kurve giver
-     * p90 120 minutters fejl ved halvdelen af fyringen og 91 ved 75 %, hvor
-     * medianen giver 176. Retningen er med vilje: en fyring, der braender
-     * laengere end talt, er den fejl, brugeren ser.
+     * viser p75 af de 8 nyeste (5.86; p90 til og med 5.85). Maalt paa 14
+     * rigtige fyringer fra loggens historik giver p75 129 minutters middel
+     * fejl og 10 % over 240 min, hvor p90 giver 168 og 34 %. Retningen er
+     * stadig med vilje: en fyring, der braender laengere end talt, er den
+     * fejl, brugeren ser.
      */
     static double recentQuantile(List<Burn> burns, double share) {
         List<Burn> usable = new ArrayList<>(complete(burns));

@@ -341,6 +341,55 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.86 (bygget 13/12)
+
+**Grundtallet var for hoejt, og nu er det maalt paa alle fyringer.** Indtil nu
+blev reglen maalt paa 13 kurver, hvoraf kun een var en rigtig fyring. Loggen
+vises kun 24 timer, saa der staar hoejst een maalbar fyring i den - men git
+gemmer hver version af filen, og der har vaeret 158 af dem siden 2. dec.
+
+- `tools/sim/mine.py` lægger alle versioner sammen, finder hver fyring (en
+  krydsning op over 60 K og en varig slutning under den) og skriver dem som
+  kurver til `tmp-prove/kurver/` - repoet bliver ikke rørt. Derefter køres de
+  gennem appens egen kode og måles som før.
+- `maal.py`s `facit()` tager nu det **første** punkt i det sidste lave stykke,
+  og stykket skal vare ti minutter. Før tog den det sidste punkt: 12. dec-
+  fyringen sluttede 02.30.53, men blev maalt til 08.38, hvor loggen stoppede.
+- `recentQuantile(burns, 0.9)` er ændret til **0,75**. Maalt paa de 14 rigtige
+  fyringer (2788 punkter):
+
+| | p90 (5.85) | p75 (5.86) |
+|---|---|---|
+| middel absolut fejl | 168 min | **129 min** |
+| p90 af fejlen | 281 min | **249 min** |
+| punkter over 240 min | 34 % | **10 %** |
+| skævhed (middel) | +137 min | **+83 min** |
+| punkter der viser for meget | 89 % | 77 % |
+
+p70 gav 118 min i middel, men en længere hale (p90 258 mod 249), saa p75 er det
+bedste leje. p80 gav 142 min og p90 168.
+
+Bemærk at de to tal ikke kan sammenlignes med før: facit flyttede sig ~20 min
+paa de rigtige kurver og 55-70 min paa de konstruerede, fordi den gamle regel
+tog det sidste punkt i stedet for det første. `maal.py` gik 136 -> 129 min, men
+det er netto af to ændringer - en tidligere slutning trækker fejlen op, p75
+trækker den ned. Sammenligningen p90 mod p75 ovenfor bruger den NYE facit i
+begge rækker, saa den er ren.
+- Den brugerrettede besked ved `over > 0` siger nu «over de 8 nyeste fyringer,
+  appen har målt» i stedet for «over det længste, appen har set»: med p75 er
+  grundtallet ikke længere den længste fyring.
+- Hale-grænsen (12 K → 20 K) blev prøvet på de samme 14 fyringer og gav **nul**
+  ændring (168 min begge veje), saa den er ikke rettet. Paa de konstruerede
+  kurver giver den p90 218 → 156, men det er ikke set i en rigtig fyring.
+
+Proev dette: `py -3 tools/sim/mine.py` (grav ud og maal, ca. et halvt minut)
+eller `py -3 tools/sim/mine.py --maal` (maal de kurver, der ligger).
+`tmp-prove/forsog.sh <navn> <fraktil> <hale-K>` prøver en variant af reglen i
+simmen uden at røre app-koden.
+
+Kurverne er ikke lagt i `tools/sim/curves/`, fordi `tmp-prove/` ikke er med i
+repoet. Flyt dem derind, hvis de skal tælle med i `maal.py`.
+
 ## 5.85 (bygget 13/12)
 
 **Et dyk paa faa minutter er ikke et tomt kammer.** 13. dec kl. 10.41 forsvandt

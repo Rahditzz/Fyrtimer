@@ -127,7 +127,7 @@ final class TempNotice {
         long over = Math.max(0, estimate.optInt("over", 0));
         if (over > 0) {
             return "Br\u00e6ndet br\u00e6nder l\u00e6ngere end m\u00e5lt - " + over
-                    + " min over det l\u00e6ngste, appen har set.";
+                    + " min over de 8 nyeste fyringer, appen har m\u00e5lt.";
         }
         long minutes = Math.max(1, Math.round(estimate.optDouble("min", 0)));
         long clock = estimate.optLong("clock", 0L);
