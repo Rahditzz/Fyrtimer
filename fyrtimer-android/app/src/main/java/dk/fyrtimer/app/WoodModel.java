@@ -331,6 +331,53 @@ final class WoodModel {
     }
 
     /**
+     * 5.96: det længste, anlægget selv har målt, rundet op til nærmeste ti.
+     * Loftet over en fyring skal følge målingerne og ikke et regnestykke fra
+     * 5.76, der aldrig er blevet efterprøvet.
+     */
+    static int measuredCap(List<Burn> burns) {
+        if (burns.isEmpty()) {
+            return 0;
+        }
+        List<Double> vaerdi = new ArrayList<>();
+        for (Burn burn : burns) {
+            if (burn.minutes >= 20) {
+                vaerdi.add(burn.minutes);
+            }
+        }
+        if (vaerdi.isEmpty()) {
+            return 0;
+        }
+        java.util.Collections.sort(vaerdi);
+        // 5.96: p95, ikke den laengste. Ellers haevede én sammenloebet eller
+        // fejlmaalt fyring loftet for altid.
+        int i = Math.max(0, (int) Math.floor((vaerdi.size() - 1) * 0.95));
+        return (int) Math.round(vaerdi.get(i) / 10.0) * 10;
+    }
+
+    /**
+     * 5.96: hvor mange minutter appen typisk rammer ved siden af. Kun bud,
+     * appen selv viste, tæller: {@code predicted} gemmes kun, naar der var et
+     * bud ved optændingen. {@code shownBud} kan ikke bruges her - det gemmes
+     * ikke med fyringen og er derfor altid falsk efter en genindlæsning.
+     * Medianen af de sidste tyve fyringer, eller NaN hvis der er under fem.
+     */
+    static double bias(List<Burn> burns) {
+        List<Double> fejl = new ArrayList<>();
+        for (int i = 0; i < burns.size() && i < 20; i++) {
+            Burn burn = burns.get(i);
+            if (!Double.isNaN(burn.predicted) && burn.predicted > 0) {
+                fejl.add(burn.minutes - burn.predicted);
+            }
+        }
+        if (fejl.size() < 5) {
+            return Double.NaN;
+        }
+        java.util.Collections.sort(fejl);
+        return fejl.get(fejl.size() / 2);
+    }
+
+    /**
      * Den gemte optænding, der dækker samme fyring - eller null. Baade start
      * og slutning sammenlignes, saa en delt fyring ikke bliver gemt som to.
      */

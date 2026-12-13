@@ -341,6 +341,29 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.96 (bygget 13/12)
+
+**Et punkt i minuttet, og tal, der retter sig selv.** Brugeren spurgte, om appen
+ikke skulle måle hvert minut for at få nok at lære af, og om den ikke selv
+skulle rette sine parametre, når noget ikke passer.
+
+- `Samples.add` gemte kun et punkt, når der var gået 120 sekunder. Appen
+  tjekker hvert 25. sekund, men historikken fik derfor kun ét punkt hver anden
+  til fjerde minut — og tænderne forsvandt, før modellen så dem. Grænsen er nu
+  50 sekunder.
+- Loftet over en fyring er ikke længere kun regnestykket fra 5.76:
+  `WoodModel.measuredCap` giver p95 af de målte fyringer, og loftet er det
+  største af de to. Bliver en fyring længere end loftet, følger det med op.
+- `WoodModel.bias` giver medianen af (målt − budt) over de sidste tyve fyringer.
+  Er den over 15 % af længden, rettes grundtallet med halvdelen, højst til
+  1,8 × p75. Kun bud, appen selv viste, tæller: `predicted` gemmes kun, når der
+  var et bud ved optændingen. `shownBud` kan ikke bruges — det gemmes ikke med
+  fyringen og er altid falsk efter en genindlæsning.
+- Én linje pr. fyring: `braende;skaevhed;fejl=;fra=;til=;n=`.
+- Simmen er uændret: 129 min, p90 216, 10 % over 240 (n=1237). Den kan ikke
+  vise skævheden, fordi dens fyringer ikke har et gemt bud; tallene er derfor
+  prøvet i `ModelTest` (seks tilfælde, alle OK).
+
 ## 5.95 (bygget 13/12)
 
 **Appen lærer af kurvens tænder.** Brugeren tegnede tre cirkler på grafen:

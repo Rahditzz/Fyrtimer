@@ -1938,6 +1938,15 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("wood_seeded", at));
     }
 
+    /** 5.96: fyringen, hvor skævheden sidst rettede grundtallet. */
+    static long woodSkaevBurn(Context context) {
+        return prefs(context).getLong("wood_skaev_burn", 0L);
+    }
+
+    static void setWoodSkaevBurn(Context context, long start) {
+        saveNow(prefs(context).edit().putLong("wood_skaev_burn", start));
+    }
+
     /** 5.95: fyringen, hvor tænderne sidst satte et loft på tallet. */
     static long woodTandBurn(Context context) {
         return prefs(context).getLong("wood_tand_burn", 0L);

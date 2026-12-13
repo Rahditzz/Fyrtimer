@@ -456,12 +456,31 @@ final class WoodFire {
             if (Double.isNaN(length)) {
                 length = raa;
             }
-            int total = (int) Math.round(Math.min(MAKS_MINUTTER, length));
+            // 5.96: retter sig selv. Loftet er det laengste, anlaegget selv har
+            // maalt - ikke regnestykket fra 5.76. Bliver en fyring laengere
+            // end det, foelger loftet med op.
+            int loft = Math.max(MAKS_MINUTTER, WoodModel.measuredCap(burns));
+            // 5.96: og rammer appen ved siden af, rettes grundtallet. Kun
+            // naar skaevheden er over 15 % og maalt paa mindst fem fyringer,
+            // og kun med halvdelen - saa ét skaev t doegn ikke vaelter tallet.
+            double skaev = WoodModel.bias(burns);
+            if (!Double.isNaN(skaev) && Math.abs(skaev) >= length * 0.15) {
+                double foer = length;
+                length = Math.max(60, Math.min(length + skaev * 0.5, raa * 1.8));
+                if (TimerStore.woodSkaevBurn(context) != anchor) {
+                    TimerStore.setWoodSkaevBurn(context, anchor);
+                    Diag.log(context, "braende;skaevhed;fejl=" + Math.round(skaev)
+                            + ";fra=" + Math.round(foer) + ";til=" + Math.round(length)
+                            + ";n=" + burns.size());
+                }
+            }
+            int total = (int) Math.round(Math.min(loft, length));
             // Loftet skrives én gang pr. fyring, saa det kan ses, hvad der
             // kappede tallet - og at det er kammeret og ikke historikken.
             if (TimerStore.woodEnergiBurn(context) != anchor) {
                 TimerStore.setWoodEnergiBurn(context, anchor);
-                Diag.log(context, "braende;loft;til=" + MAKS_MINUTTER + ";grund=kammer");
+                Diag.log(context, "braende;loft;til=" + loft
+                        + (loft > MAKS_MINUTTER ? ";grund=maalt" : ";grund=kammer"));
             }
 
             // ---- paafyldning: et nyt kammer, og uret starter forfra ----
@@ -496,7 +515,8 @@ final class WoodFire {
             // mens afstanden er lille. Nu falder tallet altid med uret, og
             // «laengere end maalt» tager over, naar uret lober forbi laengden.
             // Loftet fra kammeret gaelder fra den sidste paafyldning.
-            rest = Math.min(rest, MAKS_MINUTTER - elapsed);
+            // 5.96: loftet er det maalte, ikke kun konstanten fra 5.76.
+            rest = Math.min(rest, Math.max(MAKS_MINUTTER, loft) - elapsed);
             // 5.77: til sidst kan fyrets egen kurve se slutningen. Staar det
             // inden for 12 K af graensen, falder det, og det staar ved det
             // laveste i to timer, saa er tiden til graensen maalbar: afstand
@@ -532,11 +552,11 @@ final class WoodFire {
                 // og kun tage beslutningen én gang pr. fyring. Ellers
                 // halverede hvert tjek tallet, og et falsk hak midt i
                 // fyringen satte tallet paa nul.
-                double loft = Math.max(Math.max(10.0, rest * 0.5), laert);
+                double tandLoft = Math.max(Math.max(10.0, rest * 0.5), laert);
                 Diag.log(context, "braende;tand;laert=" + Math.round(laert)
-                        + ";fra=" + Math.round(rest) + ";til=" + Math.round(loft)
+                        + ";fra=" + Math.round(rest) + ";til=" + Math.round(tandLoft)
                         + ";taender=" + taender + ";inde=" + Math.round(elapsed) + "min");
-                rest = loft;
+                rest = tandLoft;
                 TimerStore.setWoodTandBurn(context, anchor);
             }
             if (rest < 0) {
@@ -1814,7 +1834,10 @@ final class WoodFire {
         Samples merged = new Samples();
         for (int i = 0; i < at.size(); i++) {
             int last = merged.at.size() - 1;
-            if (last >= 0 && at.get(i) - merged.at.get(last) < 120) {
+            // 5.96: grafen kommer hvert minut, saa fletningen skal ogsaa give
+            // ét punkt i minuttet - ellers halverede den baade grafens og
+            // appens egne punkter tilbage til hvert andet minut.
+            if (last >= 0 && at.get(i) - merged.at.get(last) < 50) {
                 // Kun værdien opdateres. Flyttede man ogsaa tidspunktet, laa det næste
                 // punkt fra grafen (60 sekunder senere) igen inden for 120 sekunder,
                 // og saa blev hele historikken fra StokerCloud til eet punkt.
@@ -2281,7 +2304,10 @@ final class WoodFire {
 
         void add(long sec, double value) {
             int last = at.size() - 1;
-            if (last >= 0 && sec - at.get(last) < 120) {
+            // 5.96: ét punkt i minuttet. Foer var graensen 120 sekunder, saa
+            // loggen og historikken fik kun ét punkt hver anden til fjerde
+            // minut - og kurvens taender blev slettet, foer modellen saa dem.
+            if (last >= 0 && sec - at.get(last) < 50) {
                 // Samme tjek to gange: værdien opdateres, men tidspunktet bliver
                 // stående. Flyttede man også tidspunktet, blev hvert nyt tjek fra
                 // appen (hvert 25. sekund) til en erstatning af det ene punkt, og
