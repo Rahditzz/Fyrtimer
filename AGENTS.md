@@ -371,18 +371,22 @@ den sidste, midt i fyringen står de stille (−0,10 K/time), og de sidste tre t
 falder de −1,32 K/time.
 
 Prøvet i replayen med leave-one-out på de 2.626 tjekpunkter
-(`tmp-prove/toppe-prov.py`), med appens tal som sammenligning (115 min, p90 235,
-9 % over 240):
+(`tmp-prove/toppe-prov.py` og `tmp-prove/toppe-grid.py`), med appens tal som
+sammenligning (115 min, p90 235, 9 % over 240). Toppene måles mod den højeste
+top **indtil nu** — ikke hele fyringens top, for den kan appen ikke kende:
 
-| Regel | Middelfejl | p90 | Over 240 |
-|---|---|---|---|
-| Toppe 4 K under den højeste | 91 | 235 | 10 % |
-| Toppe 6 K under den højeste | 98 | 227 | 9 % |
-| Fald mere end 1 K/time | 162 | 324 | 27 % |
+| Regel | Middelfejl | p90 | Over 240 | Slår til på |
+|---|---|---|---|---|
+| Toppe 3 K under den højeste | 138 | 215 | 6 % | 15 af 15 |
+| Toppe 4 K under den højeste | 148 | 238 | 8 % | 15 af 15 |
+| Toppe 6 K under den højeste | 132 | 251 | 13 % | 13 af 15 |
+| Toppe 8 K under, efter 300 min | 122 | 235 | 10 % | 9 af 15 |
+| Fald mere end 1 K/time | 162 | 324 | 27 % | 15 af 15 |
 
-4 K-reglen rammer for tidligt: den slår til i median 671 min før slut, altså
-under opvarmningen, og på fyr04 efter 14 min. Pr. fyring bliver ni bedre, fem
-værre og én uændret. Derfor skrives målingen nu i loggen som
+**Ingen toppe-regel slår appens 115 min.** En tidligere måling gav 91 min for
+4 K-reglen, men den brugte hele fyringens højeste top — altså et kig frem i
+tiden, som appen ikke kan. Det tal gælder ikke. Derfor skrives målingen nu i
+loggen som
 `braende;toppe;hoej=;sidste=;fald=;hoejmin=;sidstmin=;inde=;fra=`
 (`WoodModel.tops`, `TimerStore.woodTopText` og `woodTopBurn`), og `rest` er
 uændret.
