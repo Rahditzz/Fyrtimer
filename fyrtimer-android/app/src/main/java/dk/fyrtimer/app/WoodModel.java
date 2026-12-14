@@ -287,9 +287,9 @@ final class WoodModel {
             }
         }
         double[] sidste = fund.get(fund.size() - 1);
-        return String.format(Locale.US, "%.1f;%.1f;%.1f;%d;%d", top, sidste[1],
+        return String.format(Locale.US, "%.1f;%.1f;%.1f;%d;%d;%d", top, sidste[1],
                 top - sidste[1], Math.round((topAt - from) / 60.0),
-                Math.round((sidste[0] - from) / 60.0));
+                Math.round((sidste[0] - from) / 60.0), fund.size());
     }
 
     /**
@@ -313,10 +313,57 @@ final class WoodModel {
     }
 
     /**
+     * 6.04: et kort maal af kurven, saa én loglinje kan svare paa mere end ét
+     * spoergsmaal: antal maalinger, typisk afstand i sekunder, spredning paa
+     * kurven og hvor mange maalinger og minutter der laa over tom-graensen.
+     * Spredningen er det, der viser, om fyringen stod roligt.
+     */
+    static String curveStats(List<Long> times, List<Double> values, long from,
+            long to, double floor) {
+        int n = Math.min(times.size(), values.size());
+        int antal = 0;
+        int over = 0;
+        long forrige = -1;
+        double sum = 0;
+        double sum2 = 0;
+        java.util.List<Double> mellemrum = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            long at = times.get(i);
+            if (at < from || at > to) {
+                continue;
+            }
+            double v = values.get(i);
+            antal++;
+            if (v >= floor) {
+                over++;
+            }
+            if (forrige > 0) {
+                mellemrum.add((double) (at - forrige));
+            }
+            forrige = at;
+            sum += v;
+            sum2 += v * v;
+        }
+        if (antal == 0) {
+            return "maal=0";
+        }
+        double afst = 0;
+        if (!mellemrum.isEmpty()) {
+            java.util.Collections.sort(mellemrum);
+            afst = mellemrum.get(mellemrum.size() / 2);
+        }
+        double mid = sum / antal;
+        double sd = Math.sqrt(Math.max(0, sum2 / antal - mid * mid));
+        return String.format(Locale.US,
+                "maal=%d;afst=%d;sd=%.1f;middel=%.1f;overmaal=%d;overmin=%d",
+                antal, Math.round(afst), sd, mid, over,
+                Math.round(over * afst / 60.0));
+    }
+
+    /**
      * Toppene som {tid, værdi}. Samme algoritme bruges af {@link #tops} og
      * {@link #peakSeries}, saa det, der logges, og det, der gemmes, er målt ens.
-     */
-    private static List<double[]> peaks(List<Long> times, double[] values,
+     */    private static List<double[]> peaks(List<Long> times, double[] values,
             long from, long to, double floor) {
         List<double[]> ud = new ArrayList<>();
         int n = Math.min(times.size(), values.length);

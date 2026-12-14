@@ -355,6 +355,26 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.04 (bygget 14/12)
+
+Tre ting: pillefejlen er rettet, loglinjen er gjort rigelig, og kurvens egne tal
+staar nu paa samme linje som fyringen.
+
+- **Pillefejlen (fundet 14/12).** Naar en fyring blev maalt igen, blev den gamle
+  post slettet, FOER pille-tjekket. Saa den nye maaling ud som en pillefyring,
+  forsvandt hele fyringen — baade den gamle og den nye. Tjekket staar nu foer
+  sletningen i `WoodFire.learnHistory`. Fejlen blev ikke set i loggen, men koden
+  kaldte `WoodModel.remove` foer `if (burn.peak < threshold + 8)`.
+- **Rigelig logning.** `braende;traen` bærer nu ogsaa `maal=` (antal maalinger),
+  `afst=` (typisk afstand i sekunder), `sd=` (spredning paa kurven), `middel=`,
+  `overmaal=`, `overmin=` (tid over toem-graensen), `taender=` og `toppe=` (hele
+  top-serien). Saa kan et nyt spoergsmaal proeves paa loggen uden en ny version.
+- `braende;toppe` har faaet `antal=` (antal toppe), `temp=` og `margin=`, saa det
+  kan ses, hvor kurven stod, da linjen blev skrevet. `WoodModel.tops` giver nu
+  ogsaa antallet som 6. felt.
+- Loggen bliver stoerre. Det er med vilje: bedre end at mangle et felt senere.
+- Tallet er uroert: replayen giver stadig 115 min, p90 235, 9 % over 240.
+
 ## 6.03 (bygget 14/12)
 
 **Fyringen gemmer nu sine toppe.** Toppene blev kun skrevet i loggen, og loggen
@@ -412,7 +432,7 @@ tiden, som appen ikke kan. Det tal gælder ikke. Derfor skrives målingen nu i
 loggen som
 `braende;toppe;hoej=;sidste=;fald=;hoejmin=;sidstmin=;inde=;fra=`
 (`WoodModel.tops`, `TimerStore.woodTopText` og `woodTopBurn`), og `rest` er
-uændret.
+uændret. 6.04 tilfoejede `antal=`, `temp=` og `margin=`.
 
 - Linjen skrives, når faldet ændrer sig med 1 K — i begge retninger, fordi
   `sidste` er den nyeste top og blæseren løfter og sænker den.

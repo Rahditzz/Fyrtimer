@@ -599,6 +599,9 @@ final class WoodFire {
                             + ";fald=" + (dele.length > 2 ? dele[2] : "-")
                             + ";hoejmin=" + (dele.length > 3 ? dele[3] : "-")
                             + ";sidstmin=" + (dele.length > 4 ? dele[4] : "-")
+                            + ";antal=" + (dele.length > 5 ? dele[5] : "-")
+                            + ";temp=" + round(current, 1)
+                            + ";margin=" + round(margin, 1)
                             + ";inde=" + Math.round(elapsed)
                             + "min;fra=" + Math.round(rest));
                 }
@@ -1439,6 +1442,18 @@ final class WoodFire {
             if (burn == null) {
                 continue;
             }
+            // Pillefyret kan kun loefte kedlen til sin egen stoplinje, som er den
+            // samme som toem-graensen. En "fyring", der aldrig kom mere end 8 K
+            // over den, kan pillefyret forklare - og saa maa den ikke laeres som
+            // braende. Ellers blev en pillefyring talt med som en braendefyring.
+            // 6.04: tjekket staar nu FOER den gamle fyring fjernes. Foer blev den
+            // gamle post slettet foerst, og var den nye maaling en pillefyring,
+            // blev den aldrig tilfoejet - saa forsvandt hele fyringen.
+            if (burn.peak < threshold + 8) {
+                Diag.log(context, "laert;nej;grund=pille;top=" + Math.round(burn.peak)
+                        + ";taerskel=" + threshold);
+                continue;
+            }
             boolean retook = false;
             // Samme fyring må ikke læres to gange. Ligger den der allerede,
             // erstattes den, hvis den nye måling er bedre: en fyring, der blev
@@ -1473,15 +1488,6 @@ final class WoodFire {
                 known.remove(near);
                 retook = true;
             }
-            // Pillefyret kan kun loefte kedlen til sin egen stoplinje, som er den
-            // samme som toem-graensen. En "fyring", der aldrig kom mere end 8 K
-            // over den, kan pillefyret forklare - og saa maa den ikke laeres som
-            // braende. Ellers blev en pillefyring talt med som en brændefyring.
-            if (burn.peak < threshold + 8) {
-                Diag.log(context, "laert;nej;grund=pille;top=" + Math.round(burn.peak)
-                        + ";taerskel=" + threshold);
-                continue;
-            }
             // Kun et bud, appen faktisk gav, maa rette skaevheden - ellers
             // laerer den af sine egne efterregninger. Nu hvor buddet gemmes pr.
             // fyring, gaelder det ogsaa de fyringer, grafen finder.
@@ -1513,7 +1519,14 @@ final class WoodFire {
                     + ";ro=" + (Double.isNaN(burn.ro) ? "?"
                             : String.valueOf(Math.round(burn.ro)))
                     + ";bud=" + Math.round(burn.predicted)
-                    + ";flad=" + (burn.flat ? 1 : 0));
+                    + ";flad=" + (burn.flat ? 1 : 0)
+                    // 6.04: kurvens egne tal og de to moenstre gemmes paa samme
+                    // linje. Saa kan et nyt spoergsmaal proeves paa loggen uden
+                    // at der skal bygges en ny version for at faa et felt mere.
+                    + ";" + WoodModel.curveStats(times, values, start,
+                            times.get(down), threshold)
+                    + ";taender=" + burn.teeth
+                    + ";toppe=" + burn.toppe);
             // 5.49: fyringen er en fyldning - den taeles uden et tryk.
             // 5.83: kun en KOLD start er en optaending. 11. dec blev et falsk
             // spring midt i en varm fyring (kl. 23.06) laert som en ny
