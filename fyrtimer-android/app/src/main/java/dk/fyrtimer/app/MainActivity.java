@@ -494,6 +494,74 @@ public class MainActivity extends Activity {
             });
         }
 
+        /**
+         * 6.06: hvor meget der blev fyldt i den fyring, der braender. Et
+         * maerke paa fyringen - ikke en taelling og ikke en indstilling.
+         * Maerket gaar med i loggen paa fyringen (braende;traen;fyld=), saa
+         * fyldning og braendetid kan maales op mod hinanden. Estimatet er
+         * uaendret: der regnes praecis som foer.
+         */
+        @JavascriptInterface
+        public void setWoodFillLevel(int id, String level) {
+            background(id, () -> {
+                JSONObject out = new JSONObject();
+                try {
+                    JSONObject est = TimerStore.woodEstimateJson(MainActivity.this);
+                    long start = est.optLong("burn_start", 0L);
+                    String clean = level == null ? "" : level.trim();
+                    if (clean.isEmpty()) {
+                        out.put("ok", false);
+                        out.put("error", "Ingen fyldning valgt.");
+                        return out;
+                    }
+                    // Samme anker som setWoodFill: den levende fyring, eller
+                    // nu naar fyringen endnu ikke er fundet.
+                    long nowSeconds = System.currentTimeMillis() / 1000L;
+                    boolean live = est.optBoolean("ok", false) && start > 0
+                            && nowSeconds - start <= 3 * 3600L;
+                    long anchor = live ? start : nowSeconds;
+                    String existing = TimerStore.woodFillAt(MainActivity.this, anchor);
+                    long existingTap = TimerStore.woodFillTapAt(MainActivity.this, anchor);
+                    if (!live) {
+                        long recent = TimerStore.woodFillTapAnchor(MainActivity.this,
+                                nowSeconds, 120L);
+                        if (recent > 0L) {
+                            anchor = recent;
+                            existing = TimerStore.woodFillAt(MainActivity.this, anchor);
+                            existingTap = TimerStore.woodFillTapAt(MainActivity.this, anchor);
+                        }
+                    }
+                    // Samme maerke igen inden for to minutter fjerner det, saa
+                    // et forkert tryk kan fortrydes. Et andet maerke retter det.
+                    if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)
+                            && Math.abs(nowSeconds - existingTap) <= 120) {
+                        TimerStore.clearWoodFill(MainActivity.this, anchor);
+                        Diag.log(MainActivity.this, "braende;fyldning=fjernet"
+                                + ";burn_start=" + (live ? String.valueOf(start) : "-")
+                                + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
+                        out.put("ok", true);
+                        out.put("cleared", true);
+                        out.put("message", "Fyldmærket er fjernet.");
+                        return out;
+                    }
+                    TimerStore.setWoodFill(MainActivity.this, anchor, clean, nowSeconds);
+                    // Ingen taelling: forbruget taelles af kurven selv (5.83),
+                    // saa et maerke her maa ikke laegge en fyldning til aaret.
+                    Diag.log(MainActivity.this, "braende;fyldning=" + clean
+                            + ";burn_start=" + (live ? String.valueOf(start) : "-")
+                            + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
+                    out.put("ok", true);
+                    out.put("fyld", clean);
+                    out.put("message", live
+                            ? "Fyldning gemt: " + clean
+                            : "Fyldning gemt — den hører til fyringen, der starter nu.");
+                } catch (JSONException ignored) {
+                    // Kan ikke ske med disse typer.
+                }
+                return out;
+            });
+        }
+
         @JavascriptInterface
         public void pickAlarmTone(int id) {
             // Vaelgeren er en almindelig Android-skærm og aabnes fra UI-traaden.

@@ -355,6 +355,30 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.06 (bygget 14/12)
+
+**Fyldningen bliver mærket igen — men den rører ikke tallet.** 14/12 blev
+fyret tændt med kammeret kun halvt fyldt, og buddet passede ikke på det.
+Fyldningen er netop den information, appen mangler for at kunne sige noget
+om korte og mellemlange fyringer, men den findes ikke i historikken: alle 23
+fyringer har tomt `fyld=`. Derfor er knapperne tilbage — uden at de tæller
+noget og uden at de ændrer estimatet.
+
+- Status-kortet har fire knapper — Lille, Halv, Normal, Fuld — der mærker
+  den fyring, der brænder. Mærket gemmes pr. fyringens start (samme
+  `wood_fill` som 5.13) og vises efter en genindlæsning.
+- Et tryk mere på samme knap inden to minutter fjerner mærket, så et forkert
+  tryk kan fortrydes. En anden knap inden for to minutter retter mærket.
+- Mærket skrives som `braende;fyldning=<mærke>;burn_start=;kl=;levende=` og
+  står på fyringen i `braende;traen;fyld=` og `braende;laert;…;fyld=`.
+- Det tælles **ikke** som en fyldning: `wood_fills_year` og de automatiske
+  tællere er urørte, så «Brændeforbrug» ikke bliver dobbelt.
+- Estimatet er uændret. En skalering efter fyldning kan først måles, når der
+  ligger fyringer med både mærke og længde; indtil da er tallet som i 6.05.
+- 5.83 fjernede knapperne. De kommer tilbage her, fordi reglen siger, at de
+  skal blive, til loggen viser, at en fyring aldrig står uden mærke. Det gør
+  den ikke endnu.
+
 ## 6.05 (bygget 14/12)
 
 **Nedtællingen lyver ikke længere i det sidste kvarter.** Fyringen 13/12 kl.

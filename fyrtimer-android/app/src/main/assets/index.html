@@ -273,6 +273,14 @@
     </div>
     <div class="hint hidden" id="woodLine"></div>
     <div class="hint hidden" id="woodAge"></div>
+    <div class="hint hidden" id="woodFillRow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span>Fyldt i</span>
+      <button class="btn ghost" data-fill="lille" style="padding:6px 12px;font-size:13px">Lille</button>
+      <button class="btn ghost" data-fill="halv" style="padding:6px 12px;font-size:13px">Halv</button>
+      <button class="btn ghost" data-fill="normal" style="padding:6px 12px;font-size:13px">Normal</button>
+      <button class="btn ghost" data-fill="fuld" style="padding:6px 12px;font-size:13px">Fuld</button>
+    </div>
+    <div class="hint hidden" id="woodFillState"></div>
     <div class="hint hidden" id="woodStart" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span>Start</span>
       <input type="text" id="woodStartAt" inputmode="numeric" maxlength="5" placeholder="22.30" style="width:92px" />
@@ -1242,6 +1250,20 @@ function renderWood(config) {
   if (burning && document.activeElement !== $("woodStartAt")) {
     $("woodStartAt").value = woodStartValue(est.burn_start);
   }
+  /* 6.06: hvor meget der blev fyldt i. Maerket hoerer til den fyring, der
+     braender, og skrives i loggen med fyringen. Estimatet er uaendret. */
+  const fill = String(config.wood_fill || "");
+  $("woodFillRow").classList.toggle("hidden", !config.wood_on);
+  $("woodFillState").classList.toggle("hidden", !config.wood_on);
+  document.querySelectorAll("#woodFillRow [data-fill]").forEach((button) => {
+    const active = button.dataset.fill === fill;
+    button.classList.toggle("primary", active);
+    button.classList.toggle("ghost", !active);
+  });
+  $("woodFillState").textContent = fill
+    ? "Fyldt i: " + fill + (burning ? " på fyringen, der brænder." : " på den seneste fyring.")
+      + " Tryk samme knap igen inden to minutter for at fjerne mærket."
+    : "Hvor meget er der fyldt i? Et tryk mærker fyringen — det ændrer ikke tiden.";
   const line = $("woodLine");
   if (config.wood_on && est && est.ok) {
     /* 5.70: tidligt i en fyring kan intet tal vaere praecist - de maalte
@@ -3013,6 +3035,22 @@ $("woodStartSave").addEventListener("click", async () => {
 /* Kontakten gemmer med det samme: slaaet fra forsvinder tiden fra Status og
    beskeden, slaaet til kommer den igen - uden at man skal trykke Gem. */
 $("woodOn").addEventListener("change", saveWoodSettings);
+
+/* 6.06: et tryk maerker fyringen med, hvor meget der blev fyldt i. Maerket
+   skrives i loggen og skal bruges til at maale fyldning mod braendetid.
+   Det taelles ikke som en fyldning, og det aendrer ikke estimatet. */
+document.querySelectorAll("#woodFillRow [data-fill]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const result = await call("setWoodFillLevel", button.dataset.fill);
+    if (!result || result.error) {
+      setError((result && result.error) || "Kunne ikke gemme fyldningen.");
+      return;
+    }
+    setError(null);
+    if (result.message) $("woodFillState").textContent = result.message;
+    await refresh();
+  });
+});
 
 $("woodLocate").addEventListener("click", async () => {
   $("woodPositionState").textContent = "Henter telefonens position…";
