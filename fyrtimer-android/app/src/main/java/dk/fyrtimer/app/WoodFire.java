@@ -535,7 +535,13 @@ final class WoodFire {
                 // 185 min inde i en fyring, der ikke var slut: temperaturen
                 // laa paa 67 K og steg igen senere. Halvdelen er maalt bedre
                 // end baade 40 % og 60 % (middelfejl 137 mod 139 og 138).
-                rest = Math.min(rest, Math.max(Math.max(10.0, rest * 0.5), hale));
+                // 6.05: halvdelen gaelder kun, naar der er tid til et sving.
+                // 14. dec kl. 09.33 stod der 32 min, fordi halvdelen af 65 min
+                // (32,5) var hoejere end hale (20) - og kedlen var under
+                // graensen 2 min efter. Under 3 K til graensen bruges hale som
+                // den er, dog aldrig under 10 min.
+                double halv = margin > 3.0 ? Math.max(10.0, rest * 0.5) : 10.0;
+                rest = Math.min(rest, Math.max(halv, hale));
             }
             // 5.95: taenderne. Bliver hakkenes dybde tre gange i traek
             // stoerre, har tidligere fyringer vist, hvor laenge DE braendte
@@ -605,6 +611,18 @@ final class WoodFire {
                             + ";inde=" + Math.round(elapsed)
                             + "min;fra=" + Math.round(rest));
                 }
+            }
+            // 6.05: staar kedlen under graensen, er der ingen tid tilbage at
+            // love. Ankeret slippes foerst efter ti minutter, saa et dyk ikke
+            // stopper uret - men tallet maa ikke blive staaende paa 32 min,
+            // mens temperaturen er under graensen. 14. dec stod tallet stille
+            // paa 32 fra kl. 09.33 til 09.44, selv om kedlen var under 60 fra
+            // 09.35. Fem minutter under er nok til at slippe tallet, men for
+            // lidt til at et kort dyk (13. dec kl. 10.52, eet punkt paa 60)
+            // saetter det ned.
+            if (margin <= 0
+                    && belowWindow(historyTimes, historyValues, threshold, 5)) {
+                rest = Math.min(rest, 1.0);
             }
             if (rest < 0) {
                 rest = 0;
@@ -1025,7 +1043,13 @@ final class WoodFire {
         if (current > low120 + 0.5 || current - low30 > 2.0) {
             return Double.NaN;
         }
-        return margin / Math.max(-slope, 0.02) + 15.0;
+        // 6.05: den faste buffer paa 15 minutter passede ikke, naar faldet er
+        // stejlt: 14. dec kl. 09.33 gav den 20 min, mens der var 2 min til
+        // graensen. Bufferen foelger nu afstanden - 15 min fra 12 K og op,
+        // 1 min under 2 K - saa den stadig daekker et sving, men ikke en kurve,
+        // der allerede er paa vej ud.
+        double pad = Math.min(15.0, Math.max(1.0, margin * 1.5 - 2.0));
+        return margin / Math.max(-slope, 0.02) + pad;
     }
 
     private static long lowestBefore(List<Long> times, double[] values, long upto, long window) {

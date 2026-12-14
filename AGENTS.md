@@ -355,6 +355,31 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.05 (bygget 14/12)
+
+**Nedtællingen lyver ikke længere i det sidste kvarter.** Fyringen 13/12 kl.
+20.39 blev sluppet 14/12 kl. 09.44 efter 786 min. Historikken sagde 840, saa
+kl. 08.39 stod der 115 min tilbage mod 65 rigtige. Værre: kl. 09.33 stod der
+32 min, mens kedlen gik under 60 °C allerede kl. 09.35 — og fra 09.35 til 09.44
+stod tallet stille paa 32, selv om temperaturen var under grænsen. Tre
+rettelser i `WoodFire`:
+
+- `endGameCap`s faste buffer paa 15 min foelger nu afstanden: 15 min ved 12 K,
+  1 min under 2 K (`pad = min(15, max(1, margin * 1.5 - 2))`). Kl. 09.33 gav
+  den gamle buffer 20 min; den nye giver 5.
+- Halvdelsreglen fra 5.80 gælder kun over 3 K fra grænsen. Under 3 K bruges
+  hale som den er, dog aldrig under 10 min. Kl. 09.33: 32 → 10 min (rigtigt:
+  11 min). Reglen fra 5.80 blev indfoert ved 7 K, hvor der stadig var tid til
+  et sving; det er der ikke ved 0,5 K.
+- Staar temperaturen under grænsen i fem minutter, sættes tallet til 1. Ankeret
+  slippes fortsat foerst efter ti minutter, saa et dyk ikke stopper uret; et
+  enkelt punkt paa 60 (13/12 kl. 10.52) rører ikke tallet.
+- Uændret: toppe, læring, anker og historikkens længde — kun de sidste 12 K.
+- Maalt med `tmp-prove/tal-fejl.py` paa alle 15 kurver (fejl paa det VISTE
+  tal, 2.388 tjek): middelfejl 114 → 113, median 79 → 60, p90 235 → 235,
+  andel over 240 min 7 % → 7 %. Det er ikke et bedre bud; det er et aerligt
+  tal i det sidste kvarter.
+
 ## 6.04 (bygget 14/12)
 
 Tre ting: pillefejlen er rettet, loglinjen er gjort rigelig, og kurvens egne tal
