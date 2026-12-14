@@ -37,6 +37,11 @@ To udgaver af samme app:
   `over=` uden `null`, `braende;start;temp=;stigning=;pellet=`, `start=` i
   `optænding;udfald` og gerne `pille;kort;sek=`/`sek=` i `pille;stop`. Indtil
   da skal loggen blive liggende, så de linjer kan læses.
+- **Versionsnumre: efter 5.99 kommer 6.0 — ikke 5.100.** Altid to cifre efter
+  punktum (6.0, 6.01, 6.02 …), saa de sorterer rigtigt som tekst, og et nummer
+  maa kun bruges én gang. `appVersionCode` stiger med én for hver build, uanset
+  navnet. Reglen staar ogsaa i afsnittet om 5.0 nedenfor; den staar her, fordi
+  den blev glemt 14/12, hvor 6.0 blev kaldt 5.100.
 - **Loggen hentes altid fra GitHub — spørg aldrig om den.** Appen uploader
   selv til `logs/fyrtimer-log.txt` på gren `main` i `Rahditzz/Fyrtimer` (se
   `GitHubLog.java`: `PATH = "logs/fyrtimer-log.txt"`, `BRANCH = "main"`, filen
@@ -341,7 +346,11 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
-## 5.99 (bygget 14/12)
+## 6.0 (bygget 14/12)
+
+Første build efter 5.99. Nummeret blev først sat til 5.100 og rettet til 6.0 den
+14/12, fordi reglen siger, at der kun er to cifre efter punktum. Builden hedder
+nu 6.0 med `versionCode` 241; linjerne fra 5.99 og 5.100 i loggen står uændret.
 
 **Toppene måles nu — tallet røres ikke.** Brugeren spurgte, om det ikke er toppene
 og ikke dyk, der skal læses på, fordi toppene bliver mindre henimod tom. Det er
