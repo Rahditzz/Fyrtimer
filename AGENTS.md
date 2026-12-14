@@ -355,6 +355,23 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.08 (bygget 14/12)
+
+**Kun to fyldknapper: Halv og Fyldt.** 6.06 havde fire — Lille, Halv,
+Normal og Fuld — og de to yderste trin blev ikke brugt: den ene mærkede
+fyring 14/12 (16.38.41) er `halv`, og alle `fyld=`-felter i loggen fra det
+døgn er ellers tomme. Med to trin bliver valget hurtigere, og der kommer
+flere mærkede fyringer at måle på.
+
+- Knappen «Fyldt» skriver fortsat `fuld` i loggen, og «Halv» skriver
+  `halv`. Det er de samme ord som i 6.06 og 6.07, så gamle og nye
+  fyringer kan læses sammen.
+- Et gammelt mærke (`lille`, `normal`) bliver stående i loggen og vises
+  med sit eget ord; ingen knap lyser, og et nyt tryk retter det.
+- Estimatet er uændret. Mærket tæller stadig ikke som en fyldning.
+- 6.07s `start;version=` og `braende;naeste;min=1` blev set i drift
+  18.27.26 den 14/12, midt i fyringen fra 16.38.
+
 ## 6.07 (bygget 14/12)
 
 **Vejret står på hver minutlinje, og en lang indstilling bliver ikke længere

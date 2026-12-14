@@ -274,11 +274,9 @@
     <div class="hint hidden" id="woodLine"></div>
     <div class="hint hidden" id="woodAge"></div>
     <div class="hint hidden" id="woodFillRow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span>Fyldt i</span>
-      <button class="btn ghost" data-fill="lille" style="padding:6px 12px;font-size:13px">Lille</button>
+      <span>Fyldning</span>
       <button class="btn ghost" data-fill="halv" style="padding:6px 12px;font-size:13px">Halv</button>
-      <button class="btn ghost" data-fill="normal" style="padding:6px 12px;font-size:13px">Normal</button>
-      <button class="btn ghost" data-fill="fuld" style="padding:6px 12px;font-size:13px">Fuld</button>
+      <button class="btn ghost" data-fill="fuld" style="padding:6px 12px;font-size:13px">Fyldt</button>
     </div>
     <div class="hint hidden" id="woodFillState"></div>
     <div class="hint hidden" id="woodStart" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1260,8 +1258,12 @@ function renderWood(config) {
     button.classList.toggle("primary", active);
     button.classList.toggle("ghost", !active);
   });
+  /* 6.08: kun to maerker, «Halv» og «Fyldt». Knapperne skriver fortsat
+     "halv" og "fuld" i loggen, saa de kan laeses sammen med 6.06 og 6.07;
+     et gammelt maerke ("lille", "normal") skrives som det staar. */
+  const fillLet = fill === "fuld" ? "Fyldt" : fill === "halv" ? "Halv" : fill;
   $("woodFillState").textContent = fill
-    ? "Fyldt i: " + fill + (burning ? " på fyringen, der brænder." : " på den seneste fyring.")
+    ? "Fyldning: " + fillLet + (burning ? " på fyringen, der brænder." : " på den seneste fyring.")
       + " Tryk samme knap igen inden to minutter for at fjerne mærket."
     : "Hvor meget er der fyldt i? Et tryk mærker fyringen — det ændrer ikke tiden.";
   const line = $("woodLine");

@@ -1268,9 +1268,10 @@ final class TimerStore {
     }
 
     /**
-     * Hvor meget der blev fyldt paa i en fyring: "lille", "normal" eller
-     * "fyldt". Det gaelder kun den ene fyring - der gemmes ikke en indstilling,
-     * og uden et tryk staar fyringen som ukendt.
+     * Hvor meget der blev fyldt paa i en fyring: "halv" eller "fuld" (6.08).
+     * Det gaelder kun den ene fyring - der gemmes ikke en indstilling, og uden
+     * et tryk staar fyringen som ukendt. Gamle maerker fra 6.06 og 6.07
+     * ("lille", "normal") laeses som de staar.
      */
     static void setWoodFill(Context context, long start, String size, long tapTime) {
         if (start <= 0 || size == null || size.isEmpty()) {

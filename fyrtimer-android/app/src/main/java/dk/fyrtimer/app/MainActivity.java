@@ -552,8 +552,11 @@ public class MainActivity extends Activity {
                             + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
                     out.put("ok", true);
                     out.put("fyld", clean);
+                    // 6.08: knappen hedder «Fyldt», men loggen beholder
+                    // ordet «fuld», saa maerket kan laeses sammen med 6.06.
+                    String vist = "fuld".equalsIgnoreCase(clean) ? "fyldt" : clean;
                     out.put("message", live
-                            ? "Fyldning gemt: " + clean
+                            ? "Fyldning gemt: " + vist
                             : "Fyldning gemt — den hører til fyringen, der starter nu.");
                 } catch (JSONException ignored) {
                     // Kan ikke ske med disse typer.
