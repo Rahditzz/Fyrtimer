@@ -1,48 +1,3 @@
-2026-12-13 06:06:24;braende;historik;foer=295;efter=294
-2026-12-13 06:06:24;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
-2026-12-13 06:06:24;baggrund;temp=48;kw=12;hopper=-48.0;braende={"threshold":60,"now":47.5,"trend":1.5,"margin":-12.5,"samples":22,"kw":12.4,"state":"state_5","pct":77,"hopper":-48,"hopper24":4.3,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797138384}
-2026-12-13 06:06:41;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:12:01;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:16:25;braende;historik;foer=294;efter=293
-2026-12-13 06:16:26;baggrund;temp=47;kw=13;hopper=-48.0;braende={"threshold":60,"now":47.2,"trend":1.6,"margin":-12.8,"samples":21,"kw":13,"state":"state_5","pct":81,"hopper":-48,"hopper24":5,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797138985}
-2026-12-13 06:17:37;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:23:39;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:26:26;braende;historik;foer=293;efter=292
-2026-12-13 06:26:26;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
-2026-12-13 06:26:26;baggrund;temp=48;kw=13;hopper=-49.0;braende={"threshold":60,"now":48.2,"trend":1.6,"margin":-11.8,"samples":20,"kw":12.7,"state":"state_5","pct":79,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139586}
-2026-12-13 06:29:38;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:39;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:29:39;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:39;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:29:39;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:39;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:29:39;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:39;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:29:44;tryk Opdater
-2026-12-13 06:29:46;graf;offset=60min;brugt=ja;raa=3558s
-2026-12-13 06:29:46;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:46;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:29:50;tryk 1 time 3 timer 6 timer 12 timer 24 timer
-2026-12-13 06:29:51;tryk 1 time 3 timer 6 timer 12 timer 24 timer
-2026-12-13 06:29:51;tryk 1 time 3 timer 6 timer 12 timer 24 timer
-2026-12-13 06:29:52;valg 1 time 3 timer 6 timer 12 timer 24 timer=24
-2026-12-13 06:29:52;tryk 1 time 3 timer 6 timer 12 timer 24 timer
-2026-12-13 06:29:53;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:53;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:29:54;graf;offset=60min;brugt=ja;raa=3550s
-2026-12-13 06:29:58;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:29:58;status;temp=47.2;oensket=50.0;kw=13.5;pct=84.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1437min;braende={"threshold":60,"now":47.2,"trend":1.5,"margin":-12.8,"samples":21,"kw":13.5,"state":"state_5","pct":84,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139779}
-2026-12-13 06:31:40;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:33:02;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:33:02;status;temp=47.9;oensket=50.0;kw=13.1;pct=82.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1435min;braende={"threshold":60,"now":47.9,"trend":1.5,"margin":-12.1,"samples":21,"kw":13.1,"state":"state_5","pct":82,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139982}
-2026-12-13 06:33:02;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:33:02;status;temp=47.9;oensket=50.0;kw=13.1;pct=82.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1435min;braende={"threshold":60,"now":47.9,"trend":1.5,"margin":-12.1,"samples":21,"kw":13.1,"state":"state_5","pct":82,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139982}
-2026-12-13 06:33:02;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:33:02;status;temp=47.9;oensket=50.0;kw=13.1;pct=82.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1435min;braende={"threshold":60,"now":47.9,"trend":1.5,"margin":-12.1,"samples":21,"kw":13.1,"state":"state_5","pct":82,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139982}
-2026-12-13 06:33:03;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-13 06:33:03;status;temp=47.9;oensket=50.0;kw=13.1;pct=82.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-49.0;hopper24=5.6;diff=5;over=10;maalinger=292;aaldste=1435min;braende={"threshold":60,"now":47.9,"trend":1.5,"margin":-12.1,"samples":21,"kw":13.1,"state":"state_5","pct":82,"hopper":-49,"hopper24":5.6,"ok":false,"reason":"pellet","burn_start":1797082784,"total":1011,"fill_at":1797083385,"updated":1797139982}
-2026-12-13 06:33:06;tryk Send log til GitHub
-2026-12-13 06:33:09;log;github;sendt;linjer=1518;kB=229;sti=logs/fyrtimer-log.txt
 2026-12-13 06:40:26;besked;fyrtimer-stille;Stille-tid: lav temperatur
 2026-12-13 06:41:36;besked;fyrtimer-stille;Stille-tid: lav temperatur
 2026-12-13 06:41:36;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
@@ -1698,4 +1653,56 @@
 2026-12-14 06:03:39;braende;naeste;min=5;sikring=30;exact=ja
 2026-12-14 06:03:39;start;version=5.98;android=37
 2026-12-14 06:03:40;app;version=5.98;kode=238;burns=22;fyld=22
-2026-12-14 06:03:40;log;vist=24t;linjer=1700;udeladt=5470
+2026-12-14 06:03:40;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-14 06:03:40;status;temp=68.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-56.0;hopper24=0.0;diff=5;over=10;maalinger=290;aaldste=1437min;braende={"threshold":60,"now":68.7,"trend":-1.4,"margin":8.7,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":265,"over":0,"clock":1797240513,"total":831,"burn":566,"measured":true,"learned":true,"updated":1797224613,"conf":"historik","low":139,"high":326,"fill_at":1797083385}
+2026-12-14 06:03:42;graf;offset=60min;brugt=ja;raa=3563s
+2026-12-14 06:03:43;log;github;sendt;linjer=1701;kB=260;sti=logs/fyrtimer-log.txt
+2026-12-14 06:03:43;app;sendt;version=5.98;linjer=1701
+2026-12-14 06:03:49;tryk Opdater
+2026-12-14 06:03:51;graf;offset=60min;brugt=ja;raa=3554s
+2026-12-14 06:03:52;status;temp=68.4;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-56.0;hopper24=0.0;diff=5;over=10;maalinger=290;aaldste=1437min;braende={"threshold":60,"now":68.7,"trend":-1.4,"margin":8.7,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":265,"over":0,"clock":1797240513,"total":831,"burn":566,"measured":true,"learned":true,"updated":1797224613,"conf":"historik","low":139,"high":326,"fill_at":1797083385}
+2026-12-14 06:04:05;status;temp=68.4;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-56.0;hopper24=0.0;diff=5;over=10;maalinger=290;aaldste=1437min;braende={"threshold":60,"now":68.4,"trend":-1.4,"margin":8.4,"samples":38,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":265,"over":0,"clock":1797240545,"total":831,"burn":566,"measured":true,"learned":true,"updated":1797224645,"conf":"historik","low":139,"high":325,"fill_at":1797083385}
+2026-12-14 06:08:41;braende;tal;fra=265;onsket=260;til=260;inde=571min
+2026-12-14 06:08:41;baggrund;temp=70;kw=0;hopper=-56.0;braende={"threshold":60,"now":69.7,"trend":-1.5,"margin":9.7,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":260,"over":0,"clock":1797240521,"total":831,"burn":571,"measured":true,"learned":true,"updated":1797224921,"conf":"historik","low":134,"high":321,"fill_at":1797083385}
+2026-12-14 06:08:41;pille;noegler=connected,running,alarm,state_code,state,boiler_temp,boiler_temp_wanted,dhw_temp,dhw_temp_wanted,hopper,output_kw,output_pct,hopper_consumption_24h,diff_under,diff_over,pump
+2026-12-14 06:08:42;pille;anlaeg;diff_under=5;diff_over=10;navne=boiler.diff_under,boiler.diff_over
+2026-12-14 06:08:42;batteri;undtaget=ja;fabrikant=Google;model=Pixel 10;sdk=37;stromspare=nej;alarmer=praecise
+2026-12-14 06:08:42;indstilling;app_version_announced=5.97→5.98
+2026-12-14 06:08:42;indstilling;battery_logged_version=5.97→5.98
+2026-12-14 06:08:42;indstilling;known_diff_over_at=1797222624→1797224623
+2026-12-14 06:08:42;indstilling;wood_min_at=1797224427→1797224921
+2026-12-14 06:08:42;indstilling;wood_min_value=268→260
+2026-12-14 06:13:42;braende;tal;fra=260;onsket=255;til=255;inde=576min
+2026-12-14 06:13:42;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-14 06:13:42;baggrund;temp=71;kw=0;hopper=-56.0;braende={"threshold":60,"now":71,"trend":-1.6,"margin":11,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":255,"over":0,"clock":1797240522,"total":831,"burn":576,"measured":true,"learned":true,"updated":1797225222,"conf":"historik","low":129,"high":316,"fill_at":1797083385}
+2026-12-14 06:13:42;indstilling;wood_min_at=1797224921→1797225222
+2026-12-14 06:13:42;indstilling;wood_min_value=260→255
+2026-12-14 06:18:43;braende;tal;fra=255;onsket=250;til=250;inde=581min
+2026-12-14 06:18:43;baggrund;temp=70;kw=0;hopper=-56.0;braende={"threshold":60,"now":69.9,"trend":-1.6,"margin":9.9,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":250,"over":0,"clock":1797240523,"total":831,"burn":581,"measured":true,"learned":true,"updated":1797225523,"conf":"historik","low":124,"high":311,"fill_at":1797083385}
+2026-12-14 06:18:43;indstilling;wood_min_at=1797225222→1797225523
+2026-12-14 06:18:43;indstilling;wood_min_value=255→250
+2026-12-14 06:23:44;braende;tal;fra=250;onsket=245;til=245;inde=586min
+2026-12-14 06:23:44;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-14 06:23:44;baggrund;temp=69;kw=0;hopper=-56.0;braende={"threshold":60,"now":68.6,"trend":-1.6,"margin":8.6,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":245,"over":0,"clock":1797240524,"total":831,"burn":586,"measured":true,"learned":true,"updated":1797225824,"conf":"historik","low":119,"high":306,"fill_at":1797083385}
+2026-12-14 06:23:44;indstilling;wood_min_at=1797225523→1797225824
+2026-12-14 06:23:44;indstilling;wood_min_value=250→245
+2026-12-14 06:28:45;braende;tal;fra=245;onsket=240;til=240;inde=591min
+2026-12-14 06:28:45;baggrund;temp=70;kw=0;hopper=-56.0;braende={"threshold":60,"now":69.7,"trend":-1.6,"margin":9.7,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2.5,"wind":0.5,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":240,"over":0,"clock":1797240525,"total":831,"burn":591,"measured":true,"learned":true,"updated":1797226125,"conf":"historik","low":114,"high":301,"fill_at":1797083385}
+2026-12-14 06:28:45;indstilling;wood_min_at=1797225824→1797226125
+2026-12-14 06:28:45;indstilling;wood_min_value=245→240
+2026-12-14 06:33:46;braende;historik;foer=292;efter=291
+2026-12-14 06:33:47;braende;tal;fra=240;onsket=234;til=234;inde=596min
+2026-12-14 06:33:47;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-14 06:33:47;baggrund;temp=71;kw=0;hopper=-56.0;braende={"threshold":60,"now":70.9,"trend":-1.6,"margin":10.9,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2,"wind":1.6,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":234,"over":0,"clock":1797240467,"total":830,"burn":596,"measured":true,"learned":true,"updated":1797226426,"conf":"historik","low":109,"high":296,"fill_at":1797083385}
+2026-12-14 06:33:47;indstilling;wood_min_at=1797226125→1797226427
+2026-12-14 06:33:47;indstilling;wood_min_value=240→234
+2026-12-14 06:34:38;braende;tal;fra=234;onsket=233;til=233;inde=597min
+2026-12-14 06:34:38;status;temp=70.9;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-56.0;hopper24=0.0;diff=5;over=10;maalinger=292;aaldste=1433min;braende={"threshold":60,"now":70.9,"trend":-1.6,"margin":10.9,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2,"wind":1.6,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":233,"over":0,"clock":1797240458,"total":830,"burn":597,"measured":true,"learned":true,"updated":1797226478,"conf":"historik","low":108,"high":295,"fill_at":1797083385}
+2026-12-14 06:34:40;tryk Opdater til nyeste version
+2026-12-14 06:34:43;braende;naeste;min=5;sikring=30;exact=ja
+2026-12-14 06:34:43;start;version=5.100;android=37
+2026-12-14 06:34:43;app;version=5.100;kode=240;burns=22;fyld=22
+2026-12-14 06:34:44;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-14 06:34:44;status;temp=70.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-56.0;hopper24=0.0;diff=5;over=10;maalinger=292;aaldste=1433min;braende={"threshold":60,"now":70.9,"trend":-1.6,"margin":10.9,"samples":39,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2,"wind":1.6,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":233,"over":0,"clock":1797240458,"total":830,"burn":597,"measured":true,"learned":true,"updated":1797226478,"conf":"historik","low":108,"high":295,"fill_at":1797083385}
+2026-12-14 06:34:47;start;version=5.100;android=37
+2026-12-14 06:34:48;log;vist=24t;linjer=1707;udeladt=5515
