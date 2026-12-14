@@ -1683,4 +1683,9 @@
 2026-12-14 06:54:14;braende;naeste;min=5;sikring=30;exact=ja
 2026-12-14 06:54:15;start;version=6.02;android=37
 2026-12-14 06:54:15;app;version=6.02;kode=243;burns=22;fyld=22
-2026-12-14 06:54:16;log;vist=24t;linjer=1685;udeladt=5572
+2026-12-14 06:54:16;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
+2026-12-14 06:54:16;status;temp=70.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-56.0;hopper24=0.0;diff=5;over=10;maalinger=293;aaldste=1429min;braende={"threshold":60,"now":70.7,"trend":-1.4,"margin":10.7,"samples":40,"kw":0,"state":"state_9","pct":0,"hopper":-56,"hopper24":0,"out":-2,"wind":1.6,"burn_start":1797190672,"burns":22,"complete":22,"ok":true,"min":214,"over":0,"clock":1797240491,"total":830,"burn":616,"measured":true,"learned":true,"updated":1797227651,"conf":"historik","low":88,"high":275,"fill_at":1797083385}
+2026-12-14 06:54:17;graf;offset=60min;brugt=ja;raa=3589s
+2026-12-14 06:54:19;start;version=6.02;android=37
+2026-12-14 06:54:19;braende;naeste;min=5;sikring=30;exact=ja
+2026-12-14 06:54:20;log;vist=24t;linjer=1690;udeladt=5572
