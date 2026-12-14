@@ -1,3 +1,12 @@
+# LÆS HELE AGENTS.md, FØR DU GØR NOGET
+
+**Hele filen skal læses — ikke kun toppen.** Reglerne står overalt i den, også
+langt nede: versionsnummeret (efter 5.99 kommer 6.0), hvordan loggen hentes,
+hvad der må bygges, og hvad der ikke må røres. Den blev glemt 14/12, fordi den
+regel står nede i afsnittet om 5.0. Læs derfor filen til ende ved hver ny
+opgave, og slå efter i den, før du bygger, før du skriver et tal, og før du
+melder noget færdigt.
+
 # Fyrtimer
 
 To udgaver af samme app:
