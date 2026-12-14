@@ -1962,8 +1962,15 @@ final class TimerStore {
         return raw == null ? "" : raw;
     }
 
-    static void setWoodTopText(Context context, String text) {
-        saveNow(prefs(context).edit().putString("wood_top_text", text));
+    /** 5.99: fyringen, som de gemte top-tal hører til. */
+    static long woodTopBurn(Context context) {
+        return prefs(context).getLong("wood_top_burn", 0L);
+    }
+
+    static void setWoodTop(Context context, long start, String text) {
+        saveNow(prefs(context).edit()
+                .putLong("wood_top_burn", start)
+                .putString("wood_top_text", text));
     }
 
     /** 5.56: starten på den sidste for lange optænding, der blev sprunget over. */

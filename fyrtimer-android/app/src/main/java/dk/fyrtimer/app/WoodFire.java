@@ -561,21 +561,28 @@ final class WoodFire {
             // rigtige fyringer faldt toppene 8,8 K mod slutningen, men et fast
             // «4 K under toppen» slog til under opvarmningen (median 671 min
             // tilbage), saa det maa ikke styre tallet endnu.
-            String toppe = WoodModel.tops(historyTimes, historyValues, anchor, now,
+            // Toppene maales paa en let udjaevning (5 min). Den 30-minutters
+            // udjaevning, som resten af tiden bruger, fladede toppene ud, saa
+            // faldet blev 4 K i stedet for de 8,8 K, der er maalt paa kurverne.
+            double[] topSmooth = smooth(historyTimes, historyValues, 5);
+            String toppe = WoodModel.tops(historyTimes, topSmooth, anchor, now,
                     threshold);
             if (!toppe.isEmpty()) {
                 String[] dele = toppe.split(";");
                 // Der skrives kun, naar faldet aendrer sig med 1 K. Ellers
-                // ville hvert lille sving give en linje.
+                // ville hvert lille sving give en linje. Faldet gaar begge
+                // veje, saa der kan komme linjer baade op og ned.
                 double fald = tal(dele.length > 2 ? dele[2] : "", -1);
-                String forrige = TimerStore.woodTopText(context);
-                String[] gamle = forrige.split(";");
-                double sidst = tal(gamle.length > 2 ? gamle[2] : "", -1);
+                String[] gamle = TimerStore.woodTopText(context).split(";");
+                double sidst = TimerStore.woodTopBurn(context) == anchor
+                        ? tal(gamle.length > 2 ? gamle[2] : "", -1) : -1;
                 if (sidst < 0 || Math.abs(fald - sidst) >= 1.0) {
-                    TimerStore.setWoodTopText(context, toppe);
+                    TimerStore.setWoodTop(context, anchor, toppe);
                     Diag.log(context, "braende;top;top=" + dele[0]
                             + ";sidste=" + (dele.length > 1 ? dele[1] : "-")
                             + ";fald=" + (dele.length > 2 ? dele[2] : "-")
+                            + ";topmin=" + (dele.length > 3 ? dele[3] : "-")
+                            + ";sidstmin=" + (dele.length > 4 ? dele[4] : "-")
                             + ";inde=" + Math.round(elapsed)
                             + "min;fra=" + Math.round(rest));
                 }

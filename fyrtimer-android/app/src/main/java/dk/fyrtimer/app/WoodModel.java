@@ -252,53 +252,65 @@ final class WoodModel {
     }
 
     /**
-     * 5.99: kurvens toppe mellem to tidspunkter, som "top;sidste;fald".
-     * Blæseren i brændefyret tænder og slukker for at holde temperaturen, og
-     * det flytter dykket men ikke toppen. Derfor måles toppene også. Et hak
-     * er et lokalt maksimum i et vindue på ti minutter over tom-grænsen.
-     * Returnerer tom tekst, når der ikke er en top endnu.
+     * 5.99: kurvens toppe mellem to tidspunkter, som
+     * "top;sidste;fald;topmin;sidstmin". Blæseren i brændefyret tænder og
+     * slukker for at holde temperaturen, og det flytter dykket men ikke toppen.
+     * Derfor måles toppene også. En top er et lokalt maksimum i et vindue på ti
+     * minutter over tom-grænsen - og der skal være mindst tre målinger i
+     * vinduet, ellers er et hul i målingerne nok til at gøre et vilkårligt
+     * punkt til en top. Returnerer tom tekst, når der ikke er en top endnu.
      */
-    static String tops(List<Long> times, List<Double> values, long from, long to,
+    static String tops(List<Long> times, double[] values, long from, long to,
             double floor) {
-        int n = Math.min(times.size(), values.size());
+        int n = Math.min(times.size(), values.length);
         double top = Double.NaN;
         double sidste = Double.NaN;
+        long topAt = 0;
+        long sidsteAt = 0;
         for (int i = 1; i < n - 1; i++) {
             long at = times.get(i);
             if (at < from || at > to) {
                 continue;
             }
-            double v = values.get(i);
+            double v = values[i];
             if (v < floor) {
                 continue;
             }
             boolean erTop = true;
+            int foer = 0;
+            int efter = 0;
             for (int j = i - 1; j >= 0 && times.get(j) >= at - 300; j--) {
-                if (values.get(j) > v) {
+                foer++;
+                if (values[j] > v) {
                     erTop = false;
                     break;
                 }
             }
             if (erTop) {
                 for (int j = i + 1; j < n && times.get(j) <= at + 300; j++) {
-                    if (values.get(j) > v) {
+                    efter++;
+                    if (values[j] > v) {
                         erTop = false;
                         break;
                     }
                 }
             }
-            if (!erTop) {
+            if (!erTop || foer < 2 || efter < 2) {
                 continue;
             }
             if (Double.isNaN(top) || v > top) {
                 top = v;
+                topAt = at;
             }
             sidste = v;
+            sidsteAt = at;
         }
         if (Double.isNaN(top) || Double.isNaN(sidste)) {
             return "";
         }
-        return String.format(Locale.US, "%.1f;%.1f;%.1f", top, sidste, top - sidste);
+        return String.format(Locale.US, "%.1f;%.1f;%.1f;%d;%d", top, sidste,
+                top - sidste, Math.round((topAt - from) / 60.0),
+                Math.round((sidsteAt - from) / 60.0));
     }
 
     /** Minuttet for den tredje tand i den første række af tre dybere tænder. */
