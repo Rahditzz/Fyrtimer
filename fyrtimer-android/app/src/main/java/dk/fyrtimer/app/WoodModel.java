@@ -63,12 +63,18 @@ final class WoodModel {
          * mønster, der viser, at brændet slipper op.
          */
         String teeth = "";
+        /**
+         * 6.03: kurvens toppe, "minut:vaerdi" adskilt af |. De sidste tyve
+         * gemmes med fyringen, saa en senere regel kan afprøves på rigtige
+         * fyringer og ikke kun på loggen.
+         */
+        String toppe = "";
     }
 
     /**
      * Så mange optændinger huskes. 5.79: hævet fra 40 til 200, så der kan
-     * samles nok fyringer til at træne en model på. En fyring fylder ca. 120
-     * tegn, så 200 er ca. 24 kB.
+     * samles nok fyringer til at træne en model på. 6.03: med toppe på hver
+     * fyring fylder en post ca. 300-400 tegn — 200 er altså ca. 60-80 kB.
      */
     private static final int KEEP = 200;
     /** Så mange komplette optændinger kræver den lærte model. */
@@ -146,6 +152,9 @@ final class WoodModel {
                     if (fields.length >= 15) {
                         burn.teeth = fields[14];
                     }
+                    if (fields.length >= 16) {
+                        burn.toppe = fields[15];
+                    }
                 } else if (text.contains(":")) {
                     String[] old = text.split(":");
                     burn.minutes = Double.parseDouble(old[0]);
@@ -181,11 +190,12 @@ final class WoodModel {
             curve.append(String.format(Locale.US, "%.2f", burn.progress[i]));
         }
         return String.format(Locale.US,
-                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f,%s",
+                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f,%s,%s",
                 burn.minutes, burn.peak, burn.rise, burn.outdoor, burn.wind,
                 burn.drift, burn.draws, burn.predicted, burn.at, burn.fill, curve,
                 burn.start, burn.flat ? 1 : 0, burn.ro,
-                burn.teeth == null ? "" : burn.teeth);
+                burn.teeth == null ? "" : burn.teeth,
+                burn.toppe == null ? "" : burn.toppe);
     }
 
     /**
@@ -264,6 +274,51 @@ final class WoodModel {
      */
     static String tops(List<Long> times, double[] values, long from, long to,
             double floor) {
+        List<double[]> fund = peaks(times, values, from, to, floor);
+        if (fund.isEmpty()) {
+            return "";
+        }
+        double top = fund.get(0)[1];
+        long topAt = (long) fund.get(0)[0];
+        for (double[] p : fund) {
+            if (p[1] > top) {
+                top = p[1];
+                topAt = (long) p[0];
+            }
+        }
+        double[] sidste = fund.get(fund.size() - 1);
+        return String.format(Locale.US, "%.1f;%.1f;%.1f;%d;%d", top, sidste[1],
+                top - sidste[1], Math.round((topAt - from) / 60.0),
+                Math.round((sidste[0] - from) / 60.0));
+    }
+
+    /**
+     * 6.03: toppene gemmes med fyringen som "minut:vaerdi" adskilt af |, saa en
+     * senere regel kan afprøves på de fyringer, appen allerede har lært. Det er
+     * de sidste `keep` toppe, fordi det er dem, der viser slutningen.
+     */
+    static String peakSeries(List<Long> times, double[] values, long from,
+            long to, double floor, int keep) {
+        List<double[]> fund = peaks(times, values, from, to, floor);
+        int fra = Math.max(0, fund.size() - keep);
+        StringBuilder ud = new StringBuilder();
+        for (int i = fra; i < fund.size(); i++) {
+            if (ud.length() > 0) {
+                ud.append('|');
+            }
+            ud.append(Math.round((fund.get(i)[0] - from) / 60.0)).append(':')
+                    .append(String.format(Locale.US, "%.1f", fund.get(i)[1]));
+        }
+        return ud.toString();
+    }
+
+    /**
+     * Toppene som {tid, værdi}. Samme algoritme bruges af {@link #tops} og
+     * {@link #peakSeries}, saa det, der logges, og det, der gemmes, er målt ens.
+     */
+    private static List<double[]> peaks(List<Long> times, double[] values,
+            long from, long to, double floor) {
+        List<double[]> ud = new ArrayList<>();
         int n = Math.min(times.size(), values.length);
         long foerste = -1;
         long nyeste = -1;
@@ -280,7 +335,7 @@ final class WoodModel {
             antal++;
         }
         if (antal < 5 || nyeste <= foerste) {
-            return "";
+            return ud;
         }
         // Vinduet foelger maalingernes afstand: medianen af de sidste ti
         // mellemrum. Telefonen i lommen maaler maaske kun hvert femte minut,
@@ -304,10 +359,6 @@ final class WoodModel {
             afstand = mellemrum.get(mellemrum.size() / 2);
         }
         long vindue = (long) Math.max(300.0, afstand * 2.5);
-        double top = Double.NaN;
-        double sidste = Double.NaN;
-        long topAt = 0;
-        long sidsteAt = 0;
         for (int i = 1; i < n - 1; i++) {
             long at = times.get(i);
             if (at < from || at > to) {
@@ -339,19 +390,9 @@ final class WoodModel {
             if (!erTop || foer < 1 || efter < 1) {
                 continue;
             }
-            if (Double.isNaN(top) || v > top) {
-                top = v;
-                topAt = at;
-            }
-            sidste = v;
-            sidsteAt = at;
+            ud.add(new double[]{at, v});
         }
-        if (Double.isNaN(top) || Double.isNaN(sidste)) {
-            return "";
-        }
-        return String.format(Locale.US, "%.1f;%.1f;%.1f;%d;%d", top, sidste,
-                top - sidste, Math.round((topAt - from) / 60.0),
-                Math.round((sidsteAt - from) / 60.0));
+        return ud;
     }
 
     /** Minuttet for den tredje tand i den første række af tre dybere tænder. */

@@ -1701,6 +1701,10 @@ final class WoodFire {
         // 5.95: taenderne gemmes med fyringen. Det er dem, modellen laerer af:
         // naar de bliver dybere og dybere, er braendet ved at slippe op.
         burn.teeth = WoodModel.teeth(times, values, start, end, threshold);
+        // 6.03: toppene gemmes med fyringen, maalt paa samme lette udjaevning
+        // som loglinjen. Det er de sidste tyve, saa slutningen kan laeses.
+        burn.toppe = WoodModel.peakSeries(times, smooth(times, values, 2), start,
+                end, threshold, 20);
         // 5.76: den linexaere model er fjernet. Et bud, appen ikke selv gav,
         // regnes ikke laengere efter - det blev brugt til at rette skaevheden
         // med sin egen efterregning.

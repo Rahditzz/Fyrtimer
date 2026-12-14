@@ -355,6 +355,29 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.03 (bygget 14/12)
+
+**Fyringen gemmer nu sine toppe.** Toppene blev kun skrevet i loggen, og loggen
+er 24 timer. Uden dem på fyringen kan en regel ikke prøves på de fyringer, appen
+allerede har lært — kun på det, der står i loggen lige nu.
+
+- `WoodModel.Burn.toppe` er det 16. felt i fyringsformatet: `minut:værdi` adskilt
+  af `|`, de sidste tyve toppe. Gamle fyringer med 15 felter læses stadig; deres
+  felt er tomt.
+- `WoodModel.peakSeries` og `WoodModel.tops` deler samme algoritme (`peaks`), så
+  det, der gemmes, og det, der logges, er målt ens: 2-minutters udjævning,
+  tom-grænse og vindue efter målingernes afstand.
+- `ModelTest` prøver det nye felt: en post med 16 felter, en gammel post uden
+  feltet, og en kurve med to tydelige toppe.
+- En post fylder nu ca. 300-400 tegn, så 200 fyringer er ca. 60-80 kB
+  indstillinger. Det er målt, ikke gættet.
+- De 22 fyringer, der ligger nu, er skrevet med 15 felter og har tomt felt. De
+  får først toppe, når de bliver målt igen — altså virker læring af toppe kun på
+  fyringer lært efter 6.03.
+- Toppe på en fyring, der blev lært fra grafen, er målt på 5-minuttersdata;
+  de levende fyringer er målt hvert minut. Feltet blander de to kvaliteter.
+- Tallet er urørt: replayen giver stadig 115 min, p90 235, 9 % over 240.
+
 ## 6.02 (bygget 14/12)
 
 6.0 (`versionCode` 241) og 6.01 (242) blev bygget og pushet, men er afløst af
