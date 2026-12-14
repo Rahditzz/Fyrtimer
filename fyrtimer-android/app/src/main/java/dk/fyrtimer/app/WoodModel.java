@@ -251,6 +251,56 @@ final class WoodModel {
         return ud.toString();
     }
 
+    /**
+     * 5.99: kurvens toppe mellem to tidspunkter, som "top;sidste;fald".
+     * Blæseren i brændefyret tænder og slukker for at holde temperaturen, og
+     * det flytter dykket men ikke toppen. Derfor måles toppene også. Et hak
+     * er et lokalt maksimum i et vindue på ti minutter over tom-grænsen.
+     * Returnerer tom tekst, når der ikke er en top endnu.
+     */
+    static String tops(List<Long> times, List<Double> values, long from, long to,
+            double floor) {
+        int n = Math.min(times.size(), values.size());
+        double top = Double.NaN;
+        double sidste = Double.NaN;
+        for (int i = 1; i < n - 1; i++) {
+            long at = times.get(i);
+            if (at < from || at > to) {
+                continue;
+            }
+            double v = values.get(i);
+            if (v < floor) {
+                continue;
+            }
+            boolean erTop = true;
+            for (int j = i - 1; j >= 0 && times.get(j) >= at - 300; j--) {
+                if (values.get(j) > v) {
+                    erTop = false;
+                    break;
+                }
+            }
+            if (erTop) {
+                for (int j = i + 1; j < n && times.get(j) <= at + 300; j++) {
+                    if (values.get(j) > v) {
+                        erTop = false;
+                        break;
+                    }
+                }
+            }
+            if (!erTop) {
+                continue;
+            }
+            if (Double.isNaN(top) || v > top) {
+                top = v;
+            }
+            sidste = v;
+        }
+        if (Double.isNaN(top) || Double.isNaN(sidste)) {
+            return "";
+        }
+        return String.format(Locale.US, "%.1f;%.1f;%.1f", top, sidste, top - sidste);
+    }
+
     /** Minuttet for den tredje tand i den første række af tre dybere tænder. */
     private static long deepening(String teeth) {
         if (teeth == null || teeth.isEmpty()) {

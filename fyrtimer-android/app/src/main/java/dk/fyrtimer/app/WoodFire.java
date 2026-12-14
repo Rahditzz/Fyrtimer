@@ -555,6 +555,31 @@ final class WoodFire {
                         + ";fra=" + Math.round(rest) + ";taender=" + taender
                         + ";inde=" + Math.round(elapsed) + "min");
             }
+            // 5.99: toppene maales og skrives, men tallet roeres ikke. Saven paa
+            // kurven kommer fra blaeseren, der taender og slukker for at holde
+            // temperaturen - den flytter dykket, men ikke toppen. Paa de 15
+            // rigtige fyringer faldt toppene 8,8 K mod slutningen, men et fast
+            // «4 K under toppen» slog til under opvarmningen (median 671 min
+            // tilbage), saa det maa ikke styre tallet endnu.
+            String toppe = WoodModel.tops(historyTimes, historyValues, anchor, now,
+                    threshold);
+            if (!toppe.isEmpty()) {
+                String[] dele = toppe.split(";");
+                // Der skrives kun, naar faldet aendrer sig med 1 K. Ellers
+                // ville hvert lille sving give en linje.
+                double fald = tal(dele.length > 2 ? dele[2] : "", -1);
+                String forrige = TimerStore.woodTopText(context);
+                String[] gamle = forrige.split(";");
+                double sidst = tal(gamle.length > 2 ? gamle[2] : "", -1);
+                if (sidst < 0 || Math.abs(fald - sidst) >= 1.0) {
+                    TimerStore.setWoodTopText(context, toppe);
+                    Diag.log(context, "braende;top;top=" + dele[0]
+                            + ";sidste=" + (dele.length > 1 ? dele[1] : "-")
+                            + ";fald=" + (dele.length > 2 ? dele[2] : "-")
+                            + ";inde=" + Math.round(elapsed)
+                            + "min;fra=" + Math.round(rest));
+                }
+            }
             if (rest < 0) {
                 rest = 0;
             }
@@ -2248,6 +2273,15 @@ final class WoodFire {
     private static double round(double value, int digits) {
         double factor = Math.pow(10, digits);
         return Math.round(value * factor) / factor;
+    }
+
+    /** 5.99: et tal fra en tekst, eller fallback naar teksten ikke er et tal. */
+    private static double tal(String tekst, double fallback) {
+        try {
+            return Double.parseDouble(tekst.trim());
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
     }
 
     /** Den skjulte historik: tid i sekunder og temperatur i tiendedele. */

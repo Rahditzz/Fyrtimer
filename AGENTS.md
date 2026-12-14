@@ -341,6 +341,32 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.99 (bygget 14/12)
+
+**Toppene måles nu — tallet røres ikke.** Brugeren spurgte, om det ikke er toppene
+og ikke dyk, der skal læses på, fordi toppene bliver mindre henimod tom. Det er
+rigtigt, og det løser et målt problem: blæseren i brændefyret tænder og slukker
+for at holde temperaturen, og den flytter dykket men ikke toppen. Målt på de 15
+rigtige fyringer (`tmp-prove/toppe.py`): toppene falder 8,8 K fra den højeste til
+den sidste, midt i fyringen står de stille (−0,10 K/time), og de sidste tre timer
+falder de −1,32 K/time.
+
+Prøvet i replayen med leave-one-out på de 2.626 tjekpunkter
+(`tmp-prove/toppe-prov.py`), med appens tal som sammenligning (115 min, p90 235,
+9 % over 240):
+
+| Regel | Middelfejl | p90 | Over 240 |
+|---|---|---|---|
+| Toppe 4 K under den højeste | 91 | 235 | 10 % |
+| Toppe 6 K under den højeste | 98 | 227 | 9 % |
+| Fald mere end 1 K/time | 162 | 324 | 27 % |
+
+4 K-reglen rammer for tidligt: den slår til i median 671 min før slut, altså
+under opvarmningen, og på fyr04 efter 14 min. Fem fyringer bliver meget bedre,
+tre bliver værre. Derfor skrives målingen nu i loggen som
+`braende;top;top=;sidste=;fald=;inde=;fra=` — én linje, hver gang faldet ændrer
+sig med 1 K (`WoodModel.tops`, `TimerStore.woodTopText`) — og `rest` er uændret.
+
 ## 5.98 (bygget 14/12)
 
 **Kortet forklarer, hvorfor «Sidste 7 dage» kan falde.** Brugeren så 9 fyldninger

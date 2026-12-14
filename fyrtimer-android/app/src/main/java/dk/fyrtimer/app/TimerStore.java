@@ -1956,6 +1956,16 @@ final class TimerStore {
         saveNow(prefs(context).edit().putLong("wood_tand_burn", start));
     }
 
+    /** 5.99: de top-tal der sidst blev skrevet i loggen, saa de ikke gentages. */
+    static String woodTopText(Context context) {
+        String raw = prefs(context).getString("wood_top_text", "");
+        return raw == null ? "" : raw;
+    }
+
+    static void setWoodTopText(Context context, String text) {
+        saveNow(prefs(context).edit().putString("wood_top_text", text));
+    }
+
     /** 5.56: starten på den sidste for lange optænding, der blev sprunget over. */
     static long woodSkipLong(Context context) {
         return prefs(context).getLong("wood_skip_long", 0L);
