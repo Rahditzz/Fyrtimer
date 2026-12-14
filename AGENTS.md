@@ -341,6 +341,18 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 5.98 (bygget 14/12)
+
+**Kortet forklarer, hvorfor «Sidste 7 dage» kan falde.** Brugeren så 9 fyldninger
+og dagen efter 7 og spurgte hvorfor, for tallet må da kun gå opad. De to andre
+tal i kortet går kun op: «I dag» starter på 0 ved midnat, og årstallet tælles af
+`countWoodFillAuto`, der afviser en fyring, der starter før den sidst talte.
+«Sidste 7 dage» er derimod et rullende tal: ved midnat lægges dagens til, og den
+ældste dag tages ud af vinduet. Brugeren valgte at beholde tallet og få det
+skrevet: en fast linje under tallene i *Brændeforbrug* siger nu, at de syv dage
+ruller, at «I dag» starter på 0, og at årstallene kun går opad. Ingen tal er
+rettet.
+
 ## 5.97 (bygget 13/12)
 
 **Tænderne og skævheden måles, men tallet røres ikke.** Seks agenter spillede de
