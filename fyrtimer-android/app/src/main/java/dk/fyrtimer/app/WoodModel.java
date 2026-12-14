@@ -252,17 +252,58 @@ final class WoodModel {
     }
 
     /**
-     * 5.99: kurvens toppe mellem to tidspunkter, som
-     * "top;sidste;fald;topmin;sidstmin". Blæseren i brændefyret tænder og
+     * 5.99/6.02: kurvens toppe mellem to tidspunkter, som
+     * "hoej;sidste;fald;hoejmin;sidstmin". Blæseren i brændefyret tænder og
      * slukker for at holde temperaturen, og det flytter dykket men ikke toppen.
-     * Derfor måles toppene også. En top er et lokalt maksimum i et vindue på ti
-     * minutter over tom-grænsen - og der skal være mindst tre målinger i
-     * vinduet, ellers er et hul i målingerne nok til at gøre et vilkårligt
-     * punkt til en top. Returnerer tom tekst, når der ikke er en top endnu.
+     * Derfor måles toppene også. En top er et lokalt maksimum over tom-grænsen,
+     * og vinduet følger målingernes afstand (median af de sidste ti mellemrum,
+     * mindst fem minutter), så telefonen i lommen også finder toppe. Der skal
+     * være mindst én måling på hver side, ellers er et hul nok til at gøre et
+     * vilkårligt punkt til en top. Returnerer tom tekst, når der ikke er en top
+     * endnu.
      */
     static String tops(List<Long> times, double[] values, long from, long to,
             double floor) {
         int n = Math.min(times.size(), values.length);
+        long foerste = -1;
+        long nyeste = -1;
+        int antal = 0;
+        for (int i = 0; i < n; i++) {
+            long at = times.get(i);
+            if (at < from || at > to) {
+                continue;
+            }
+            if (foerste < 0) {
+                foerste = at;
+            }
+            nyeste = at;
+            antal++;
+        }
+        if (antal < 5 || nyeste <= foerste) {
+            return "";
+        }
+        // Vinduet foelger maalingernes afstand: medianen af de sidste ti
+        // mellemrum. Telefonen i lommen maaler maaske kun hvert femte minut,
+        // og saa er et fast vindue kun to punkter - og hver top blev afvist.
+        // Medianen goer, at en enkelt pause ikke aendrer vinduet.
+        java.util.List<Double> mellemrum = new java.util.ArrayList<>();
+        long forrige = -1;
+        for (int i = n - 1; i >= 0 && mellemrum.size() < 10; i--) {
+            long at = times.get(i);
+            if (at < from || at > to) {
+                continue;
+            }
+            if (forrige > 0) {
+                mellemrum.add((double) (forrige - at));
+            }
+            forrige = at;
+        }
+        double afstand = 60.0;
+        if (!mellemrum.isEmpty()) {
+            java.util.Collections.sort(mellemrum);
+            afstand = mellemrum.get(mellemrum.size() / 2);
+        }
+        long vindue = (long) Math.max(300.0, afstand * 2.5);
         double top = Double.NaN;
         double sidste = Double.NaN;
         long topAt = 0;
@@ -279,7 +320,7 @@ final class WoodModel {
             boolean erTop = true;
             int foer = 0;
             int efter = 0;
-            for (int j = i - 1; j >= 0 && times.get(j) >= at - 300; j--) {
+            for (int j = i - 1; j >= 0 && times.get(j) >= at - vindue; j--) {
                 foer++;
                 if (values[j] > v) {
                     erTop = false;
@@ -287,7 +328,7 @@ final class WoodModel {
                 }
             }
             if (erTop) {
-                for (int j = i + 1; j < n && times.get(j) <= at + 300; j++) {
+                for (int j = i + 1; j < n && times.get(j) <= at + vindue; j++) {
                     efter++;
                     if (values[j] > v) {
                         erTop = false;
@@ -295,7 +336,7 @@ final class WoodModel {
                     }
                 }
             }
-            if (!erTop || foer < 2 || efter < 2) {
+            if (!erTop || foer < 1 || efter < 1) {
                 continue;
             }
             if (Double.isNaN(top) || v > top) {

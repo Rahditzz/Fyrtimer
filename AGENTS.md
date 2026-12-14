@@ -355,11 +355,12 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
-## 6.0 (bygget 14/12)
+## 6.02 (bygget 14/12)
 
-Første build efter 5.99. Nummeret blev først sat til 5.100 og rettet til 6.0 den
-14/12, fordi reglen siger, at der kun er to cifre efter punktum. Builden hedder
-nu 6.0 med `versionCode` 241; linjerne fra 5.99 og 5.100 i loggen står uændret.
+6.0 (`versionCode` 241) og 6.01 (242) blev bygget og pushet, men er afløst af
+6.02 (243), som retter loglinjen efter en gennemgang af hele AGENTS.md. Nummeret var først sat
+til 5.100 og rettet til 6.0, fordi reglen siger, at der kun er to cifre efter
+punktum; linjerne fra 5.99, 5.100 og 6.0 i loggen står uændret.
 
 **Toppene måles nu — tallet røres ikke.** Brugeren spurgte, om det ikke er toppene
 og ikke dyk, der skal læses på, fordi toppene bliver mindre henimod tom. Det er
@@ -380,20 +381,31 @@ Prøvet i replayen med leave-one-out på de 2.626 tjekpunkter
 | Fald mere end 1 K/time | 162 | 324 | 27 % |
 
 4 K-reglen rammer for tidligt: den slår til i median 671 min før slut, altså
-under opvarmningen, og på fyr04 efter 14 min. Seks fyringer bliver meget bedre,
-tre bliver værre. Derfor skrives målingen nu i loggen som
-`braende;top;top=;sidste=;fald=;topmin=;sidstmin=;inde=;fra=`
-(`WoodModel.tops`, `TimerStore.woodTopText`), og `rest` er uændret.
+under opvarmningen, og på fyr04 efter 14 min. Pr. fyring bliver ni bedre, fem
+værre og én uændret. Derfor skrives målingen nu i loggen som
+`braende;toppe;hoej=;sidste=;fald=;hoejmin=;sidstmin=;inde=;fra=`
+(`WoodModel.tops`, `TimerStore.woodTopText` og `woodTopBurn`), og `rest` er
+uændret.
 
-Linjen skrives, når faldet ændrer sig med 1 K — i begge retninger, fordi
-`sidste` er den nyeste top og blæseren løfter og sænker den. `topmin` og
-`sidstmin` siger, hvor gamle de to toppe er, så et fald kan vurderes uden at
-gætte. En top kræver mindst tre målinger i vinduet på ±5 minutter, ellers
-gør et hul i målingerne et vilkårligt punkt til en top. `tops` læser en let
-udjævning på 5 minutter — den 30-minutters udjævning, resten af tiden bruger,
-fladede toppene ud (fyr12: 5,3 K i stedet for 17,7 K). Det giver 6 linjer pr.
-fyring. `wood_top_` er undtaget i `SettingsLog`, så hver linje ikke også bliver
-en indstillingsændring.
+- Linjen skrives, når faldet ændrer sig med 1 K — i begge retninger, fordi
+  `sidste` er den nyeste top og blæseren løfter og sænker den.
+- Kan der ikke findes en top endnu, skrives `braende;toppe;nej;grund=` én gang
+  pr. fyring — med `under_graense`, `for_faa_maalinger` eller `ingen_top`.
+  Ellers kunne «ingen linje» bagefter betyde både «ingen top» og «aldrig målt».
+- Et fald på nul skrives ikke; det siger intet.
+- Felterne heder `hoej` og `hoejmin`, ikke `top`: `top=` betyder allerede
+  fyringens toptemperatur i `braende;traen`.
+- `tops` læser en udjævning på 2 minutter — den samme som målingen. Både 5 og
+  30 minutters udjævning fladede toppene ud: fyr12 gav 8,5 og 5,3 K i stedet
+  for de 17,7 K, der er målt på kurven.
+- Vinduet følger målingernes afstand: mindst ±5 minutter, men 2,5 gange
+  medianen af de sidste ti mellemrum, så telefonen i lommen (et punkt hvert
+  femte minut) også finder toppe, uden at en enkelt pause flytter vinduet.
+- En top skal ligge over tom-grænsen, som i `tmp-prove/toppe.py`.
+- Det giver 12-13 linjer pr. fyring (målt på fyr05 og fyr12 i replayen).
+  `wood_top_` er undtaget i `SettingsLog`, så hver linje ikke også bliver en
+  indstilling. Der skrives ingen linje, når fyringen slutter — det er et åbent
+  punkt.
 
 ## 5.98 (bygget 14/12)
 

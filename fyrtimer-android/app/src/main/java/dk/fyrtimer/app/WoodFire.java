@@ -561,12 +561,25 @@ final class WoodFire {
             // rigtige fyringer faldt toppene 8,8 K mod slutningen, men et fast
             // «4 K under toppen» slog til under opvarmningen (median 671 min
             // tilbage), saa det maa ikke styre tallet endnu.
-            // Toppene maales paa en let udjaevning (5 min). Den 30-minutters
-            // udjaevning, som resten af tiden bruger, fladede toppene ud, saa
-            // faldet blev 4 K i stedet for de 8,8 K, der er maalt paa kurverne.
-            double[] topSmooth = smooth(historyTimes, historyValues, 5);
+            // Toppene maales paa en let udjaevning paa 2 minutter — samme som
+            // i maalingen (tmp-prove/toppe.py). Baade 5 og 30 minutters
+            // udjaevning fladede toppene ud: fyr12 gav 5,3 og 8,5 K i stedet
+            // for de 17,7 K, der er maalt paa kurven.
+            double[] topSmooth = smooth(historyTimes, historyValues, 2);
             String toppe = WoodModel.tops(historyTimes, topSmooth, anchor, now,
                     threshold);
+            if (toppe.isEmpty() && TimerStore.woodTopBurn(context) != anchor) {
+                // Et fravalg skal ogsaa kunne laeses, saa «ingen linje» ikke
+                // bagefter kan betyde baade «ingen top» og «aldrig maalt».
+                // To grunde: for faa maalinger, eller kurven er under graensen.
+                String grund = current <= threshold ? "under_graense"
+                        : (historyTimes.size() < 5 ? "for_faa_maalinger"
+                                : "ingen_top");
+                TimerStore.setWoodTop(context, anchor, "nej");
+                Diag.log(context, "braende;toppe;nej;grund=" + grund
+                        + ";inde=" + Math.round(elapsed) + "min;fra="
+                        + Math.round(rest));
+            }
             if (!toppe.isEmpty()) {
                 String[] dele = toppe.split(";");
                 // Der skrives kun, naar faldet aendrer sig med 1 K. Ellers
@@ -576,12 +589,15 @@ final class WoodFire {
                 String[] gamle = TimerStore.woodTopText(context).split(";");
                 double sidst = TimerStore.woodTopBurn(context) == anchor
                         ? tal(gamle.length > 2 ? gamle[2] : "", -1) : -1;
-                if (sidst < 0 || Math.abs(fald - sidst) >= 1.0) {
+                // Et fald paa nul siger intet og skrives ikke.
+                if (fald >= 1.0 && (sidst < 0 || Math.abs(fald - sidst) >= 1.0)) {
                     TimerStore.setWoodTop(context, anchor, toppe);
-                    Diag.log(context, "braende;top;top=" + dele[0]
+                    // 6.01: «top» hed allerede fyringens toptemperatur i
+                    // braende;traen, saa felterne her heder hoej/min.
+                    Diag.log(context, "braende;toppe;hoej=" + dele[0]
                             + ";sidste=" + (dele.length > 1 ? dele[1] : "-")
                             + ";fald=" + (dele.length > 2 ? dele[2] : "-")
-                            + ";topmin=" + (dele.length > 3 ? dele[3] : "-")
+                            + ";hoejmin=" + (dele.length > 3 ? dele[3] : "-")
                             + ";sidstmin=" + (dele.length > 4 ? dele[4] : "-")
                             + ";inde=" + Math.round(elapsed)
                             + "min;fra=" + Math.round(rest));
