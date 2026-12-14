@@ -2276,6 +2276,12 @@ final class WoodFire {
         if ("pellet".equals(estimate.optString("reason", ""))) {
             // Et pillefyr skal der ikke regnes på, så det tjekkes sjældnere.
             minutes = 10;
+        } else if (estimate.optBoolean("ok", false)
+                && estimate.optLong("burn_start", 0L) > 0L) {
+            // 6.07: så længe en fyring brænder, måles der hvert minut. Før
+            // blev midten af fyringen kun målt hvert 5. minut, og så kunne
+            // loggen ikke vise, hvad der skete mellem punkterne.
+            minutes = 1;
         } else if (estimate.optInt("burn", 9999) < 60
                 || (estimate.optBoolean("ok", false) && estimate.optInt("min", 9999) <= 60)) {
             // Den første time efter påfyldning og den sidste time før sluk

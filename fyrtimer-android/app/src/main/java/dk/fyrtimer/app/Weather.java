@@ -82,6 +82,36 @@ final class Weather {
         }
     }
 
+    /**
+     * Vejret som kort tekst til minutlinjen i loggen (6.07): udetemperatur,
+     * vind, station, hvor mange minutter siden det blev hentet, og hvor mange
+     * timer prognosen daekker. Vejret hentes fortsat hoejst hvert halve time;
+     * det er det samme svar, der skrives hvert minut.
+     */
+    static String forLog(Context context) {
+        try {
+            JSONObject weather = cached(context);
+            if (weather == null) {
+                return "vejr=-";
+            }
+            JSONArray forecast = weather.optJSONArray("fc");
+            return "ude=" + number(weather.optDouble("out", Double.NaN))
+                    + ";vind=" + number(weather.optDouble("wind", Double.NaN))
+                    + ";station=" + weather.optString("station", "?")
+                    + ";vejr=" + Math.max(0L,
+                            (System.currentTimeMillis() - weather.optLong("at", 0L))
+                                    / 60000L) + "min"
+                    + ";prog=" + (forecast == null ? 0 : forecast.length()) + "t";
+        } catch (Exception exc) {
+            return "vejr=?";
+        }
+    }
+
+    /** Et tal med ét ciffer, eller "?" naar det mangler. */
+    private static String number(double value) {
+        return Double.isNaN(value) ? "?" : String.format(Locale.US, "%.1f", value);
+    }
+
     private static JSONObject fetch(Context context) {
         double latitude = TimerStore.woodLatitude(context);
         double longitude = TimerStore.woodLongitude(context);

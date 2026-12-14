@@ -9,8 +9,8 @@ import android.os.PowerManager;
 import org.json.JSONObject;
 
 /**
- * Henter kedeltemperaturen til brændefyr-estimatet - hvert 5. minut, mens
- * temperaturen falder, ellers hvert 10. Kaldes af alarmen og virker også, når
+ * Henter kedeltemperaturen til brændefyr-estimatet - hvert minut, så længe
+ * en fyring brænder, ellers hvert 5. Kaldes af alarmen og virker også, når
  * appen er lukket.
  */
 public class WoodCheckReceiver extends BroadcastReceiver {
@@ -76,9 +76,12 @@ public class WoodCheckReceiver extends BroadcastReceiver {
                         // Hopper og pillefyrets egen tilstand med ved hvert
                         // tjek, saa et forbrug kan ses uden appen aabnet.
                         Double hopper = number(controller, "hopper");
+                        // 6.07: vejret med hvert minut, saa det kan ses, om
+                        // buddet regnes med friske tal - og hvor gamle de er.
                         Diag.log(appContext, "baggrund;temp=" + Math.round(temp)
                                 + ";kw=" + (kw == null ? "?" : Math.round(kw))
                                 + ";hopper=" + (hopper == null ? "?" : hopper)
+                                + ";" + Weather.forLog(appContext)
                                 + ";braende=" + WoodFire.forLog(appContext));
                         logPlantOnce(appContext, controller);
                     }

@@ -26,6 +26,9 @@ final class SettingsLog {
     private static final int MAX_LINES = 20;
     /** Laengste vaerdi der skrives: lister og JSON er maskintilstand. */
     private static final int MAX_VALUE = 120;
+    /** Noegler, der skrives i deres fulde laengde, selv om de er lange (6.07). */
+    private static final java.util.Set<String> FULD =
+            new java.util.HashSet<>(java.util.Arrays.asList("wood_weather"));
 
     /**
      * Undtagelser. Standarden er at blive logget, saa en ny indstilling kommer
@@ -50,9 +53,16 @@ final class SettingsLog {
             SharedPreferences prefs = TimerStore.prefs(context);
             Map<String, String> now = new TreeMap<>();
             for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
-                String value = text(entry.getValue());
-                if (skip(entry.getKey()) || value.length() > MAX_VALUE) {
+                if (skip(entry.getKey())) {
                     continue;
+                }
+                String value = text(entry.getValue());
+                if (value.length() > MAX_VALUE && !FULD.contains(entry.getKey())) {
+                    // 6.07: en for lang vaerdi blev foer udeladt helt, og saa
+                    // blev den skrevet som "(fjernet)" - som betyder slettet.
+                    // Nu skrives den som "(for lang)", saa de to ting kan
+                    // skelnes. Vejret skrives altid helt (FULD).
+                    value = "(for lang;" + value.length() + " tegn)";
                 }
                 now.put(entry.getKey(), value);
             }

@@ -355,6 +355,28 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.07 (bygget 14/12)
+
+**Vejret står på hver minutlinje, og en lang indstilling bliver ikke længere
+skjult.** 14/12 stod `wood_weather` skiftevis som `(ny)` og `(fjernet)` i
+loggen, selv om vejret lå i appen hele tiden. Årsagen var `SettingsLog`:
+
+- En værdi over 120 tegn blev udeladt af øjebliksbilledet. Vejrsvaret er kort
+  uden DMI's timeprognose og flere hundrede tegn med den, så nøglen skiftede
+  mellem at være med og ikke at være med — og blev skrevet som `(fjernet)`,
+  som betyder «slettet».
+- `wood_weather` skrives nu i sin fulde længde, uanset de 120 tegn. Andre for
+  lange værdier skrives som `(for lang;N tegn)`, så `(fjernet)` igen betyder,
+  at indstillingen faktisk er slettet.
+- Minutlinjen i loggen (`baggrund;…`) har fået vejret med: `ude=`, `vind=`,
+  `station=`, `vejr=<minutter siden hentet>` og `prog=<timer i prognosen>`.
+  Vejret hentes fortsat højst hvert halve time; det er det samme svar, der
+  skrives ved hvert tjek. Mangler vejret, står der `vejr=-`.
+- Så længe en fyring brænder, tjekkes der hvert minut (`WoodFire.reschedule`),
+  ikke hvert 5. Prisen er op til 60 kald i timen til StokerCloud i stedet for
+  12; den første og den sidste time blev allerede tjekket hvert minut.
+- Estimatet er uændret. Retningen af de 120 tegn var kun et logspørgsmål.
+
 ## 6.06 (bygget 14/12)
 
 **Fyldningen bliver mærket igen — men den rører ikke tallet.** 14/12 blev
