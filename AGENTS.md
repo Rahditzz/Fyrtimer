@@ -355,6 +355,22 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.09 (bygget 15/12)
+
+**Loggen må nu være 2 MB, før den skæres.** 15/12 ramte uploaden loftet på
+900 kB (`log;beskaaret=ja;udeladt=14;grund=900kB`): et døgn med en fyring på
+14 timer giver ca. 1070 `baggrund`-linjer (511 kB) og 45 `wood_weather`-linjer
+(151 kB), og de 14 ældste linjer blev skåret væk.
+
+- `GitHubLog.MAX_BYTES` er 2000 * 1024 i stedet for 900 * 1024.
+  `log;beskaaret` skriver `grund=2000kB`, hvis loftet alligevel nås.
+- GitHub tager imod filen som base64 i JSON op til 100 MB gennem API'et.
+  Over 1 MB viser GitHubs API ikke indholdet i JSON-svaret, men raw-linket
+  og `git show` virker, og `existingSha` læser stadig `sha`.
+- Telefonens to logfiler er uændrede (1 MB hver, se `Diag`). Tilsammen ca.
+  2 MB, så et døgn som 15/12 (0,9 MB målt) er dækket med god plads.
+- Rører hverken fyrlogik, anker, estimat, ur eller logformatet.
+
 ## 6.08 (bygget 14/12)
 
 **Kun to fyldknapper: Halv og Fyldt.** 6.06 havde fire — Lille, Halv,

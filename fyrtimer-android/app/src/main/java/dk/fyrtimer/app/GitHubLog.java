@@ -31,8 +31,13 @@ final class GitHubLog {
     private static final String BRANCH = "main";
     /** Filen i repoet. Den overskrives, så der altid ligger én frisk log. */
     private static final String PATH = "logs/fyrtimer-log.txt";
-    /** GitHub tager filen som base64 i JSON; her holdes den et stykke under 1 MB. */
-    private static final int MAX_BYTES = 900 * 1024;
+    /**
+     * 6.09: 2 MB i stedet for 900 kB. Filen sendes som base64 i JSON, og
+     * GitHub tager imod langt større filer; 2 MB dækker et helt døgn med ét
+     * tjek pr. minut. Over 1 MB viser GitHubs API ikke indholdet i JSON, men
+     * raw-linket og git virker, og sha'en kan stadig læses.
+     */
+    private static final int MAX_BYTES = 2000 * 1024;
     private static final int HOURS = 24;
 
     private GitHubLog() {
@@ -125,8 +130,8 @@ final class GitHubLog {
     }
 
     /**
-     * Holder filen under GitHub-grænsen ved at beholde de nyeste linjer - en
-     * afkortet log skal sige det selv, så den ikke ligner hele forløbet.
+     * Holder filen under loftet ved at beholde de nyeste linjer - en afkortet
+     * log skal sige det selv, så den ikke ligner hele forløbet.
      */
     private static String trim(String text) {
         if (text.getBytes(StandardCharsets.UTF_8).length <= MAX_BYTES) {
