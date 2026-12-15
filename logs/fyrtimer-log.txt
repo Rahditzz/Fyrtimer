@@ -2178,4 +2178,23 @@
 2026-12-15 06:42:56;braende;naeste;min=1;sikring=30;exact=ja
 2026-12-15 06:42:56;status;temp=61.2;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-81.0;hopper24=11.2;diff=5;over=10;maalinger=581;aaldste=1438min;braende={"threshold":60,"now":61.2,"trend":2.8,"margin":1.2,"samples":24,"kw":0,"state":"state_9","pct":0,"hopper":-81,"hopper24":11.2,"out":4.3,"wind":3.3,"burn_start":1797313126,"burns":24,"complete":24,"ok":true,"min":1046,"over":0,"clock":1797376125,"total":1050,"burn":4,"measured":true,"learned":true,"updated":1797313365,"conf":"historik","low":689,"high":1046,"fill_at":1797083385}
 2026-12-15 06:43:02;tryk Send log til GitHub
-2026-12-15 06:43:02;log;vist=24t;linjer=2180;udeladt=7240
+2026-12-15 06:43:08;log;github;sendt;linjer=2181;kB=464;sti=logs/fyrtimer-log.txt
+2026-12-15 06:43:56;braende;tal;fra=1046;onsket=1045;til=1045;inde=5min
+2026-12-15 06:43:56;baggrund;temp=63;kw=0;hopper=-81.0;ude=4.3;vind=3.3;station=06065;vejr=27min;prog=56t;braende={"threshold":60,"now":62.8,"trend":3.2,"margin":2.8,"samples":25,"kw":0,"state":"state_9","pct":0,"hopper":-81,"hopper24":11.2,"out":4.3,"wind":3.3,"burn_start":1797313126,"burns":24,"complete":24,"ok":true,"min":1045,"over":0,"clock":1797376136,"total":1050,"burn":5,"measured":true,"learned":true,"updated":1797313436,"conf":"historik","low":688,"high":1045,"fill_at":1797083385}
+2026-12-15 06:43:56;indstilling;known_diff_over_at=1797310860→1797313058
+2026-12-15 06:43:56;indstilling;temp_quiet_at=1797309020843→1797313126038
+2026-12-15 06:43:56;indstilling;temp_quiet_temp=50→59
+2026-12-15 06:43:56;indstilling;wood_anchor_burn=0→1797313126
+2026-12-15 06:43:56;indstilling;wood_end_at=1797291909→0
+2026-12-15 06:43:56;indstilling;wood_energi_burn=1797262718→1797313126
+2026-12-15 06:43:56;indstilling;wood_min_at=1797291849→1797313436
+2026-12-15 06:43:56;indstilling;wood_min_burn=1797262718→1797313126
+2026-12-15 06:43:56;indstilling;wood_min_value=10→1045
+2026-12-15 06:43:56;indstilling;wood_near_since=1797290868→0
+2026-12-15 06:43:56;indstilling;wood_notified=true→false
+2026-12-15 06:43:56;indstilling;wood_notified_temp=60.4→0
+2026-12-15 06:43:56;indstilling;wood_pellet_at=1797312703→1797313126
+2026-12-15 06:43:56;indstilling;wood_rise_anchor=1797262718→1797313126
+2026-12-15 06:43:56;indstilling;wood_slip_burn=1797262718→0
+2026-12-15 06:43:56;indstilling;wood_slip_since=1797291364→0
+2026-12-15 06:43:57;log;vist=24t;linjer=2199;udeladt=7240
