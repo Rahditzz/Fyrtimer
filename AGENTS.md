@@ -355,6 +355,26 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.10 (bygget 15/12)
+
+**Længere timeout og fuld fejllogning for påmindelsesfilen.** 15/12 timede
+hentningen af `logs/paamindelse.json` (raw.githubusercontent.com) ud to gange,
+kl. 12:09:59 og 20:15:49, begge præcis 5 s efter et vellykket StokerCloud-tjek.
+Fejlen var `SocketTimeoutException: timeout` — det ligner en læse-timeout:
+forbindelsen kom op, men der kom intet svar inden for 5 s. Næste tjek kl.
+12:10:55 og 20:16:45 gik normalt.
+
+- `LogReminder.fetch` bruger nu 7 s til at forbinde og 10 s til svar, som
+  StokerCloud og DMI, i stedet for 5 + 5.
+- Hver fejl skrives som `paamindelse;fejl=…`, og et andet HTTP-svar end 200
+  skrives som `paamindelse;http=<kode>`. Før blev fejlen skjult i seks timer
+  (`ERROR_EVERY`), så to linjer i døgnet var et minimum og ikke et mål for,
+  hvor tit det skete. Spærren gælder nu kun `app;sendt;nej;fejl=`.
+- Gentagelserne er uændrede: næste tjek (1 min under en fyring, ellers 5 min)
+  prøver igen. Næste alarm sættes før påmindelsesfilen hentes, så en timeout
+  forsinker ikke målingen.
+- Rører hverken fyrlogik, anker, estimat, ur eller logformatet for målingerne.
+
 ## 6.09 (bygget 15/12)
 
 **Loggen må nu være 2 MB, før den skæres.** 15/12 ramte uploaden loftet på

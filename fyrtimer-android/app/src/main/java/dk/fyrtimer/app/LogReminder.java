@@ -34,7 +34,10 @@ final class LogReminder {
             "https://raw.githubusercontent.com/Rahditzz/Fyrtimer/main/logs/paamindelse.json";
     /** En paamindelse maa ikke bygge paa en fyring, der sluttede for dage siden. */
     private static final long MAX_AGE = 72 * 3600L;
-    /** Fejl skrives hoejst hver sjette time, saa loggen ikke fyldes med dem. */
+    /**
+     * Fejl fra versionsafsendelsen skrives hoejst hver sjette time, saa
+     * loggen ikke fyldes med dem. Paamindelsesfejl skrives hver gang (6.10).
+     */
     private static final long ERROR_EVERY = 6 * 3600L;
     /** Kortere huller end dette er et almindeligt hvil, ikke tavshed. */
     private static final long MIN_QUIET = 30;
@@ -65,7 +68,7 @@ final class LogReminder {
      */
     static void check(Context context, boolean safety) {
         try {
-            JSONObject file = fetch();
+            JSONObject file = fetch(context);
             if (file == null) {
                 return;
             }
@@ -78,11 +81,10 @@ final class LogReminder {
                 checkQuiet(context, file, now);
             }
         } catch (Exception exc) {
-            long now = System.currentTimeMillis() / 1000L;
-            if (now - TimerStore.reminderErrorAt(context) >= ERROR_EVERY) {
-                TimerStore.setReminderErrorAt(context, now);
-                Diag.log(context, "paamindelse;fejl=" + exc);
-            }
+            // 6.10: hver fejl skrives. Foer blev den skjult i seks timer, saa
+            // loggen ikke kunne vise, hvor tit hentningen fejlede. Et fejlet
+            // forsoeg giver hoejst én linje pr. tjek.
+            Diag.log(context, "paamindelse;fejl=" + exc);
         }
     }
 
@@ -368,16 +370,22 @@ final class LogReminder {
         return estimate == null ? 0L : estimate.optLong("updated", 0L);
     }
 
-    private static JSONObject fetch() throws Exception {
+    private static JSONObject fetch(Context context) throws Exception {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(ADDRESS).openConnection();
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
+            // 6.10: samme tidsgraenser som StokerCloud og DMI (7 s + 10 s).
+            // Fem sekunder gav to timeouts 15/12, begge lige efter et
+            // vellykket StokerCloud-tjek; svaret kan komme sent.
+            connection.setConnectTimeout(7000);
+            connection.setReadTimeout(10000);
             connection.setRequestProperty("User-Agent", "Fyrtimer/Android");
             // GitHub cacher raw-filer i op til fem minutter.
             connection.setRequestProperty("Cache-Control", "no-cache");
-            if (connection.getResponseCode() != 200) {
+            int code = connection.getResponseCode();
+            if (code != 200) {
+                // 6.10: et andet svar end 200 er ogsaa en fejl, der skal ses.
+                Diag.log(context, "paamindelse;http=" + code);
                 return null;
             }
             try (InputStream in = connection.getInputStream()) {
