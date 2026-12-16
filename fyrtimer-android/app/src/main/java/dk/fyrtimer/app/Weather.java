@@ -14,7 +14,11 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
@@ -42,6 +46,21 @@ final class Weather {
 
     /** Vejret hentes højst hvert halve time. */
     private static final long TTL = 30 * 60 * 1000L;
+
+    /** 6.11: vejr-svarene gemmes i 48 timer til middel-vejret over en fyring. */
+    private static final long HISTORY_KEEP = 48 * 3600 * 1000L;
+    /** 6.11: et svar gaelder hoejst to timer, hvis der ikke kommer et nyt. */
+    private static final long HISTORY_MAX_GAP = 2 * 3600 * 1000L;
+    /** 6.11: mindst halvdelen af fyringen skal vaere daekket, foer midlet bruges. */
+    private static final double HISTORY_MIN_SHARE = 0.5;
+
+    /** 6.11: middel-vejret over en fyring, og hvor mange svar det bygger paa. */
+    static final class Average {
+        double outdoor = Double.NaN;
+        double wind = Double.NaN;
+        int samples;
+        boolean fromHistory;
+    }
 
     private Weather() {
     }
@@ -80,6 +99,145 @@ final class Weather {
         } catch (JSONException exc) {
             return null;
         }
+    }
+
+    /**
+     * 6.11: gemmer det vejr-svar, appen lige har brugt. Svarene bruges til at
+     * regne fyringens middel-vejr ud bagefter. Samme hentetidspunkt gemmes kun
+     * én gang, saa listen vokser hoejst hvert halve time.
+     */
+    static void remember(Context context, JSONObject weather) {
+        try {
+            if (weather == null) {
+                return;
+            }
+            long at = weather.optLong("at", 0L) / 1000L;
+            double out = weather.optDouble("out", Double.NaN);
+            if (at <= 0L || Double.isNaN(out)) {
+                return;
+            }
+            double wind = weather.optDouble("wind", Double.NaN);
+            List<double[]> list = history(context);
+            if (!list.isEmpty() && (long) list.get(list.size() - 1)[0] == at) {
+                return;
+            }
+            list.add(new double[]{at, out, wind});
+            while (!list.isEmpty()
+                    && at - (long) list.get(0)[0] > HISTORY_KEEP / 1000L) {
+                list.remove(0);
+            }
+            StringBuilder text = new StringBuilder();
+            for (double[] one : list) {
+                if (text.length() > 0) {
+                    text.append(';');
+                }
+                text.append((long) one[0]).append(',')
+                        .append(String.format(Locale.US, "%.1f", one[1])).append(',');
+                if (Double.isNaN(one[2])) {
+                    text.append('?');
+                } else {
+                    text.append(String.format(Locale.US, "%.1f", one[2]));
+                }
+            }
+            TimerStore.setWoodWeatherHistory(context, text.toString());
+        } catch (Exception ignored) {
+            // Vejr-historikken maa ikke kunne stoppe et tjek.
+        }
+    }
+
+    /**
+     * 6.11: middel-vejret over [start, end] i sekunder. Hvert gemt svar gaelder
+     * fra det tidspunkt, det blev hentet, til det naeste kommer - dog hoejst to
+     * timer. Er mindre end halvdelen af fyringen daekket, bruges det vejr, appen
+     * kender nu (fallback), som foer.
+     */
+    static Average mean(Context context, long start, long end,
+            double fallbackOutdoor, double fallbackWind) {
+        Average out = new Average();
+        out.outdoor = fallbackOutdoor;
+        out.wind = fallbackWind;
+        try {
+            if (end <= start) {
+                return out;
+            }
+            List<double[]> list = history(context);
+            if (list.isEmpty()) {
+                return out;
+            }
+            double sumOut = 0;
+            double weightOut = 0;
+            double sumWind = 0;
+            double weightWind = 0;
+            int samples = 0;
+            for (int i = 0; i < list.size(); i++) {
+                double[] one = list.get(i);
+                long from = (long) one[0];
+                long to = i + 1 < list.size() ? (long) list.get(i + 1)[0] : end;
+                if (to > from + HISTORY_MAX_GAP / 1000L) {
+                    to = from + HISTORY_MAX_GAP / 1000L;
+                }
+                long a = Math.max(from, start);
+                long b = Math.min(to, end);
+                if (b <= a) {
+                    continue;
+                }
+                double weight = b - a;
+                if (!Double.isNaN(one[1])) {
+                    sumOut += one[1] * weight;
+                    weightOut += weight;
+                    samples++;
+                }
+                if (!Double.isNaN(one[2])) {
+                    sumWind += one[2] * weight;
+                    weightWind += weight;
+                }
+            }
+            if (weightOut <= 0 || weightOut < (end - start) * HISTORY_MIN_SHARE) {
+                return out;
+            }
+            out.outdoor = sumOut / weightOut;
+            if (weightWind > 0) {
+                out.wind = sumWind / weightWind;
+            }
+            out.samples = samples;
+            out.fromHistory = true;
+        } catch (Exception ignored) {
+            // Fallback staar allerede i out.
+        }
+        return out;
+    }
+
+    /** De gemte vejr-svar som {tid i sekunder, ude, vind} i tidsorden. */
+    private static List<double[]> history(Context context) {
+        List<double[]> list = new ArrayList<>();
+        String raw = TimerStore.woodWeatherHistory(context);
+        if (raw == null || raw.isEmpty()) {
+            return list;
+        }
+        for (String part : raw.split(";")) {
+            String[] fields = part.split(",");
+            if (fields.length < 3) {
+                continue;
+            }
+            try {
+                double at = Double.parseDouble(fields[0]);
+                double ude = Double.parseDouble(fields[1]);
+                double vind = "?".equals(fields[2]) ? Double.NaN
+                        : Double.parseDouble(fields[2]);
+                if (at > 0) {
+                    list.add(new double[]{at, ude, vind});
+                }
+            } catch (NumberFormatException ignored) {
+                // En enkelt skadet post maa ikke stoppe resten.
+            }
+        }
+        Collections.sort(list, new Comparator<double[]>() {
+            @Override
+            public int compare(double[] a, double[] b) {
+                return Double.compare(a[0], b[0]);
+            }
+        });
+        return list;
     }
 
     /**

@@ -69,6 +69,12 @@ final class WoodModel {
          * fyringer og ikke kun på loggen.
          */
         String toppe = "";
+        /**
+         * 6.11: antal vejr-proever bag outdoor/wind, og om tallet er et middel
+         * over hele fyringen. Gemmes ikke med fyringen.
+         */
+        int weatherSamples;
+        boolean weatherMean;
     }
 
     /**
@@ -733,6 +739,13 @@ final class WoodModel {
      * giver middel 101 min mod 106 for linjen. 5.93 fjernede loftet, og 5.94
      * fjernede ogsaa den nederste graense, saa streng frost bliver ved med at
      * forkorte buddet.
+     *
+     * 6.11: fyringens vejr er nu et middel over hele fyringen (Weather.mean),
+     * ikke vejret i det sekund, den blev laert. Paa de 25 maalte fyringer er
+     * VEJR_REF maalt paa ny: 60 C giver 130 min i middel (18,5 %) og 0 af 12
+     * rammer loftet, mod 152 min ved 16 C og 136 min for raa p75. Kurven er
+     * flad fra 30 til 80 C. Formlen er den samme: koldere eller mere vind
+     * forkorter fyringen.
      */
     static double weatherQuantile(List<Burn> burns, double share, double outdoor,
             double wind) {
@@ -754,13 +767,15 @@ final class WoodModel {
     }
 
     /**
-     * 5.92: huset holdes paa denne temperatur i regnestykket. Det er ikke
-     * stuen, men den vaerdi der passer bedst med de maalte fyringer: med 16 C
-     * bliver fejlen mindst (middel 101 min mod 106 for den rette linje, og
-     * 90 min hvis loftet var 25 % i stedet for 50 %).
-     * Vaerdien er den samme hele aaret; der er ingen rumfoeler.
+     * 6.11: referencen i varmetabs-forholdet
+     * (VEJR_REF - foelt_fra) / (VEJR_REF - foelt_nu). 5.92 kaldte den husets
+     * temperatur og valgte 16 C efter 15 fyringer. Paa de 25 maalte fyringer
+     * (12 rullende proever med middel-vejr) passer 60 C bedst: 130 min i middel
+     * mod 152 ved 16 C og 136 for raa p75. Fra 30 til 80 C ligger fejlen mellem
+     * 130 og 131 min, saa valget er ikke foelsomt. Formlen er uaendret:
+     * koldere eller mere vind giver kortere fyring.
      */
-    private static final double VEJR_INDE = 16.0;
+    private static final double VEJR_REF = 60.0;
     /** 5.89: hvor meget en meter vind vejer i grader. Maalt: 1 m/s = 0,5 K
      * koldere. Vind og udetemperatur kan ikke skilles i 13 doegn (r = 0,61),
      * og to frie koefficienter vendte temperaturens fortegn, naar de blev
@@ -786,22 +801,21 @@ final class WoodModel {
 
     private static double weatherFactor(double fraUde, double fraVind,
             double nuUde, double nuVind) {
-        // 5.92: bliver den foelte temperatur hoejere end husets, bliver
-        // taelleren negativ, og saa ville buddet blive halveret midt i juli.
-        // Begge tal klippes derfor ved inde-temperaturen minus fire grader, hvor
-        // regnestykket giver faktor 1,0.
-        double fra = Math.min(foelt(fraUde, fraVind), VEJR_INDE - 4.0);
-        double nu = Math.min(foelt(nuUde, nuVind), VEJR_INDE - 4.0);
+        // 6.11: bliver den foelte temperatur hoejere end referencen, bliver
+        // taelleren negativ. Begge tal klippes derfor ved referencen minus fire
+        // grader, hvor regnestykket giver faktor 1,0.
+        double fra = Math.min(foelt(fraUde, fraVind), VEJR_REF - 4.0);
+        double nu = Math.min(foelt(nuUde, nuVind), VEJR_REF - 4.0);
         if (Double.isNaN(fra) || Double.isNaN(nu)) {
             return 1.0;
         }
-        // Husets varmetab vokser med forskellen mellem inde og ude, saa den
+        // Varmetabet vokser med forskellen mellem referencen og ude, saa den
         // samme maengde braende varer kortere tid, naar det er koldt: 1/tab.
-        double naevner = VEJR_INDE - nu;
+        double naevner = VEJR_REF - nu;
         if (naevner < 4.0) {
             naevner = 4.0;
         }
-        return (VEJR_INDE - fra) / naevner;
+        return (VEJR_REF - fra) / naevner;
     }
 
     /**

@@ -355,6 +355,37 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.11 (bygget 16/12)
+
+**Vejr-korrektionen bliver staaende, men vejret er nu middel over fyringen.**
+16/12 viste maalingen mod de 25 laerte fyringer, at fyringens vejr blev
+gemt som vejret i det sekund, fyringen blev laert - altsaa naar den var
+slut - selv om `WoodModel` beskriver det som et middel over hele fyringen.
+Det gjorde vejr-korrektionen skaev, og 16/12 skubbede den p75 fra 857 til
+1564 minutter, saa 1050-loftet kappede den. Rettelsen bevarer varmetabs-
+formlen og retter baade maalingen og den maalte konstant:
+
+- `WoodFire.sample` gemmer hvert nyt DMI-svar i `wood_weather_hist` (48 t,
+  hoejst hvert halve time, hoejst 2 t gammelt pr. svar). `Weather.mean`
+  regner middel-vejr over fyringen fra start til slut. Daekker svarene under
+  halvdelen af fyringen, bruges vejret ved slutningen som foer.
+- `buildBurn` gemmer midlet i `Burn.outdoor/wind`. `braende;traen` faar
+  `;vejr=middel|nu;vejr_n=<antal>`, saa det kan ses, hvilke fyringer der har
+  middel-vejr. Gamle fyringer beholder det vejr, de blev laert med.
+- `WoodModel.VEJR_REF` (foer `VEJR_INDE`) er maalt paa ny mod de 25 maalte
+  fyringer: **60 C i stedet for 16 C**. Formlen er den samme:
+  `faktor = (VEJR_REF - foelt_fra) / (VEJR_REF - foelt_nu)`, saa koldere
+  vejr eller mere vind forkorter fyringen. I rullende proeve med middel-vejr
+  (12 fyringer) gav 16 C 152 min i middel (21,4 %), mens 60 C giver 130 min
+  (18,5 %) og 0 af 12 rammer loftet; raa p75 giver 136 min. Fra 30 til 80 C
+  ligger fejlen mellem 130 og 131 min. 16/12 med ude 9,6 og vind 6,9 giver
+  raa p75 857 min og middel-vejr 946 min uden loft.
+- Proeven er maalt med vejr-serien fra loggens git-historik; for de 5 nyeste
+  fyringer er den gemte `braende;traen` brugt som kontrol. De 20 aeldste
+  fyringers gemte vejr er slutvejret, og vejr-serien har huller, saa tallene
+  er et grundlag, ikke en facitliste.
+- Roerer ikke pillefyr, anker, log-upload, paamindelsesfilen eller 1050-loftet.
+
 ## 6.10 (bygget 15/12)
 
 **Længere timeout og fuld fejllogning for påmindelsesfilen.** 15/12 timede

@@ -137,6 +137,8 @@ final class WoodFire {
         } catch (Exception ignored) {
             // Uden vejr regnes der på den målte hældning alene.
         }
+        // 6.11: gem svaret, saa fyringens middel-vejr kan regnes ud bagefter.
+        Weather.remember(context, weather);
 
         JSONObject previous = TimerStore.woodEstimateJson(context);
         // Flere tjek kan falde i samme sekund, fx naar appen og baggrunden
@@ -1550,7 +1552,9 @@ final class WoodFire {
                     + ";" + WoodModel.curveStats(times, values, start,
                             times.get(down), threshold)
                     + ";taender=" + burn.teeth
-                    + ";toppe=" + burn.toppe);
+                    + ";toppe=" + burn.toppe
+                    + ";vejr=" + (burn.weatherMean ? "middel" : "nu")
+                    + ";vejr_n=" + burn.weatherSamples);
             // 5.49: fyringen er en fyldning - den taeles uden et tryk.
             // 5.83: kun en KOLD start er en optaending. 11. dec blev et falsk
             // spring midt i en varm fyring (kl. 23.06) laert som en ny
@@ -1708,8 +1712,14 @@ final class WoodFire {
         burn.rise = peak > 0 && !Double.isNaN(before) ? Math.max(0, peak - before) : Double.NaN;
         burn.start = before;
         burn.flat = flat;
-        burn.outdoor = outdoor;
-        burn.wind = wind;
+        // 6.11: vejret gemmes som middel over hele fyringen, ikke vejret i det
+        // sekund fyringen blev laert. Er der ikke nok gemte svar, bruges det
+        // vejr, appen kender nu, som foer.
+        Weather.Average vejr = Weather.mean(context, start, end, outdoor, wind);
+        burn.outdoor = vejr.outdoor;
+        burn.wind = vejr.wind;
+        burn.weatherSamples = vejr.samples;
+        burn.weatherMean = vejr.fromHistory;
         if (peakAt >= 0) {
             burn.drift = slopeBetween(times, values, times.get(peakAt),
                     Math.min(times.get(peakAt) + 3600L, end));

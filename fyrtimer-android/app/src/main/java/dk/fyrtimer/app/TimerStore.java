@@ -967,6 +967,17 @@ final class TimerStore {
         saveNow(prefs(context).edit().putString("wood_weather", weather == null ? "" : weather));
     }
 
+    /** 6.11: de gemte vejr-svar bag middel-vejret over en fyring. */
+    static String woodWeatherHistory(Context context) {
+        String value = prefs(context).getString("wood_weather_hist", "");
+        return value == null ? "" : value;
+    }
+
+    static void setWoodWeatherHistory(Context context, String history) {
+        saveNow(prefs(context).edit()
+                .putString("wood_weather_hist", history == null ? "" : history));
+    }
+
     static String woodEstimate(Context context) {
         String value = prefs(context).getString("wood_estimate", "");
         return value == null ? "" : value;
@@ -2015,6 +2026,7 @@ final class TimerStore {
                 .remove("wood_samples")
                 .remove("wood_estimate")
                 .remove("wood_weather")
+                .remove("wood_weather_hist")
                 .remove("wood_notified")
                 .remove("wood_burns")
                 // 5.59: det rolige bud hoerer til historikken.
