@@ -1863,4 +1863,10 @@
 2026-12-16 17:52:01;braende;historik;foer=434;efter=433
 2026-12-16 17:52:01;status;temp=74.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-119.0;hopper24=34.0;diff=5;over=10;maalinger=433;aaldste=1439min;braende={"threshold":60,"now":74.7,"trend":2.3,"margin":14.7,"samples":140,"kw":0,"state":"state_9","pct":0,"hopper":-119,"hopper24":34,"out":9.8,"wind":8.8,"burn_start":1797430954,"burns":25,"complete":25,"ok":true,"min":901,"over":0,"clock":1797493981,"total":1050,"burn":149,"measured":true,"learned":true,"updated":1797439921,"conf":"historik","low":549,"high":901,"fill_at":1797083385}
 2026-12-16 17:52:05;tryk Send log til GitHub
-2026-12-16 17:52:06;log;vist=24t;linjer=1865;udeladt=5802
+2026-12-16 17:52:08;log;github;sendt;linjer=1866;kB=380;sti=logs/fyrtimer-log.txt
+2026-12-16 17:52:09;status;temp=74.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-119.0;hopper24=34.0;diff=5;over=10;maalinger=434;aaldste=1439min;braende={"threshold":60,"now":74.7,"trend":2.3,"margin":14.7,"samples":140,"kw":0,"state":"state_9","pct":0,"hopper":-119,"hopper24":34,"out":9.8,"wind":8.8,"burn_start":1797430954,"burns":25,"complete":25,"ok":true,"min":901,"over":0,"clock":1797493981,"total":1050,"burn":149,"measured":true,"learned":true,"updated":1797439921,"conf":"historik","low":549,"high":901,"fill_at":1797083385}
+2026-12-16 17:52:11;tryk Opdater til nyeste version
+2026-12-16 17:52:14;braende;naeste;min=1;sikring=30;exact=ja
+2026-12-16 17:52:14;start;version=6.11;android=37
+2026-12-16 17:52:14;app;version=6.11;kode=252;burns=25;fyld=25
+2026-12-16 17:52:15;log;vist=24t;linjer=1871;udeladt=5802
