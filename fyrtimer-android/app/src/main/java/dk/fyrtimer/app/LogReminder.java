@@ -223,11 +223,16 @@ final class LogReminder {
      * paa fyringens start, saa hver fyring faar sin egen besked - ogsaa naar
      * der fyres baade morgen og aften. Er der ingen levende fyring, noegles
      * der paa dagen, saa et gammelt tal ikke kan give besked i det uendelige.
+     *
+     * 6.12: fyrnoeglen gaelder hele fyringen. Foer skiftede den til dagsnoeglen
+     * efter tre timer, og saa kom der en log mere midt i samme fyring - og
+     * igen ved midnat, fordi dagsnoeglen skiftede dato. 16/12 gav det to
+     * bekræftede over-60-logs (15:32 fyr..., 18:23 dag 16/12) og en tredje
+     * kl. 00:00 (loggen fd3eb4b), lige da dagsnoeglen skiftede til 17/12.
      */
     private static String tempKey(JSONObject estimate, long updated) {
         long burn = estimate.optLong("burn_start", 0L);
-        if (estimate.optBoolean("ok", false) && burn > 0
-                && updated - burn <= 3 * 3600L) {
+        if (estimate.optBoolean("ok", false) && burn > 0) {
             return "fyr" + burn;
         }
         return "dag" + TimerStore.dayText(updated);

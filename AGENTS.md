@@ -355,6 +355,26 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.12 (bygget 17/12)
+
+**Temperaturnøglen bliver på fyringen hele fyringen.** 16/12 gav samme
+fyring to bekræftede automatiske «over 60»-logs: kl. 15:32:49
+`id=temperatur-60-fyr1797430954` og kl. 18:23:01
+`id=temperatur-60-dag2026-12-16`. Kl. 00:00 kom loggen `fd3eb4b`, samme tid
+som dagsnøglen skiftede til 17/12; dens sendelinje står i næste log. Reglen
+fra 5.58 skulle give én log pr.
+fyring, men `LogReminder.tempKey()` brugte kun fyrnøglen, mens fyringen var
+under tre timer gammel (`updated - burn <= 3 timer`). Kl. 18:22:58 var
+fyringen lige over tre timer, så nøglen blev dagsnøglen for 16/12, og
+spærren på en time var udløbet. Ved midnat skiftede dagsnøglen igen.
+
+- `tempKey()` bruger nu `fyr<start>`, så længe estimatet er en levende fyring
+  (`ok=true` og `burn_start > 0`), uden tidsgrænse. Dagsnøglen bruges kun,
+  når der ikke er en levende fyring.
+- Rører ikke estimat, anker, klamp, slip eller logformatet for målingerne.
+- Ikke set i drift endnu: næste lange fyring skal vise én «over 60»-log med
+  `id=temperatur-60-fyr<start>`, også efter 3 timer og efter midnat.
+
 ## 6.11 (bygget 16/12)
 
 **Vejr-korrektionen bliver staaende, men vejret er nu middel over fyringen.**
