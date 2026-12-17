@@ -5092,4 +5092,5 @@
 2026-12-17 17:29:37;braende;naeste;min=1;sikring=30;exact=ja
 2026-12-17 17:29:37;start;version=6.13;android=37
 2026-12-17 17:29:37;app;version=6.13;kode=254;burns=26;fyld=26
-2026-12-17 17:29:38;log;vist=24t;linjer=5094;udeladt=2411
+2026-12-17 17:29:37;start;version=6.13;android=37
+2026-12-17 17:29:38;log;vist=24t;linjer=5095;udeladt=2411
