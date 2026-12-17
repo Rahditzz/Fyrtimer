@@ -355,6 +355,42 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.13 (bygget 17/12)
+
+**Tallet må kun falde i samme fyring.** Thomas: «Tallet må kun falde! Alt
+andet er urealistisk. Jeg har jo ikke puttet mere brænde i midt i en fyring.»
+16/12 hævede `braende;slip` det viste tal tre gange (381 → 501 → 621 → 660),
+efter at hale-loftet havde halveret det til 382 kl. 17.57. 17/12 svingede
+`total` 881 → 923 → 886 med vejret, og det viste tal stod stille et minut,
+hver gang længden steg.
+
+- Slippet fra 5.54/5.78/5.82 er fjernet. Klampen tillader ikke, at det viste
+  tal stiger i samme fyring; når det rå tal er højere, fortsætter tallet ned
+  med ét minut pr. forløbne minut: `shown = min(rå, sidste viste − hele
+  minutter siden sidst)`. Så fryser tallet ikke i timer (5.78), og
+  klokkeslættet følger tallet.
+- `wood_min_at` opdateres nu kun, når `wood_min_burn` eller `wood_min_value`
+  ændrer sig, så «hele minutter siden» er tiden siden sidste skift — ikke
+  siden sidste tjek. `hold` kræver også `wood_min_at > 0`, så en gammel gemt
+  værdi uden tid ikke kan klemme tallet.
+- En ny fyring (nyt anker, som ikke er en fortsættelse efter et kort dyk)
+  rydder `wood_min_*` og får et friskt tal. Før kunne en kort fyring og en
+  ny optænding inden for en time arve det gamle tal (fx 10 min), og uden
+  slip ville det låse på 1 min.
+- `braende;tal;fra=;onsket=;til=;inde=` har nu `onsket` = det rå tal før
+  klampen og `til` = det viste, så en undertrykt stigning kan læses
+  (fx `fra=381;onsket=758;til=380`).
+- Undtaget som før (5.33): en påfyldning må løfte tallet, og en ny
+  fyring/nyt anker giver et nyt tal. Rører ikke ankerreglen, læring, hale-loft,
+  vejr, `braende;bud`, temperaturlog eller upload.
+- `wood_slip_burn`/`wood_slip_since` og `woodSlip*` er fjernet.
+  `tools/sim/visning.py` kræver nu nul stigninger.
+- Konsekvens: et midlertidigt hale-loft (16/12 kl. 17.57: 764 → 382) kan
+  ikke rettes op igen. Tallet fortsætter fra 382 og kan nå «1 min», før
+  fyringen slutter (16/12 ca. 3½ time før). Hale-loftet er urørt; det kræver
+  en egen måling at ændre.
+- Ikke set i drift endnu.
+
 ## 6.12 (bygget 17/12)
 
 **Temperaturnøglen bliver på fyringen hele fyringen.** 16/12 gav samme

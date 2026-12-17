@@ -391,6 +391,12 @@ final class WoodFire {
                         TimerStore.setWoodEndAt(context, 0L);
                         anchor = chosen;
                         TimerStore.setWoodAnchorBurn(context, chosen);
+                        // 6.13: et nyt anker er en ny fyring og skal have et
+                        // friskt tal. En fortsaettelse efter et dyk beholder
+                        // det gamle, saa tallet ikke springer op.
+                        if (!dyk) {
+                            TimerStore.setWoodMin(context, chosen, 0);
+                        }
                         TimerStore.setWoodRefillAt(context, 0L);
                         // Laeringen bruger samme start som visningen.
                         TimerStore.setWoodRiseAnchor(context, chosen);
@@ -629,8 +635,8 @@ final class WoodFire {
             if (rest < 0) {
                 rest = 0;
             }
-            int shown = (int) Math.max(1, Math.round(rest));
-            // Tallet maa ikke stige midt i en fyring. Et dyk under graensen
+            int onsket = (int) Math.max(1, Math.round(rest));
+            // Tallet maa kun falde midt i en fyring. Et dyk under graensen
             // kunne ellers saette et nyt anker og springe tallet op igen - 11.
             // dec sprang det 18 -> 978 minutter efter et dyk paa atten minutter.
             // Et nyt fyld maa gerne loefte tallet, og en ny fyring maa starte
@@ -644,35 +650,19 @@ final class WoodFire {
             // 5.78: et gemt nul betyder «ingen vaerdi» - det maa ikke klemme
             // tallet ned paa nul.
             int lastMin = TimerStore.woodMinValue(context);
-            boolean hold = !refilled && lastMin > 0
+            boolean hold = !refilled && lastMin > 0 && minAt > 0
                     && (minBurn == from || (ung && near));
+            int shown = onsket;
             if (hold) {
-                shown = Math.min(shown, lastMin);
-            }
-            // 5.78: klampen skal slippe igen. Foer stod tallet fast, naar det
-            // foerst var klemt: 12. dec viste kortet 170 min i timevis, mens
-            // uret - regnet paa det uklemte tal - stod paa 07.30. Holder et
-            // hoejere tal ved i en halv time, rettes tallet op efter det.
-            if (hold && rest - shown >= 30) {
-                long slipBurn = TimerStore.woodSlipBurn(context);
-                long slipSince = TimerStore.woodSlipSince(context);
-                if (slipBurn != from || slipSince <= 0) {
-                    TimerStore.setWoodSlip(context, from, now);
-                } else if (now - slipSince >= 30 * 60L) {
-                    // 5.82: slip i smaa trin. 12. dec sprang tallet 170 -> 579
-                    // (409 min) paa et sekund, og kortet skiftede fra «2 t 50
-                    // min» til «9 t 40 min». Nu hoejst 120 min op ad gangen,
-                    // saa resten kommer efter 30 min mere, hvis den holder.
-                    int slipTil = (int) Math.max(1, Math.round(rest));
-                    int trin = Math.min(slipTil, shown + 120);
-                    Diag.log(context, "braende;slip;fra=" + shown + ";til=" + trin
-                            + ";rest=" + Math.round(rest) + ";holdt="
-                            + Math.round((now - slipSince) / 60.0) + "min");
-                    shown = trin;
-                    TimerStore.setWoodSlip(context, 0L, 0L);
-                }
-            } else if (hold) {
-                TimerStore.setWoodSlip(context, 0L, 0L);
+                // 6.13: Tallet maa kun falde. Er det raa tal hoejere (vejr,
+                // hale-loft der holder op), maa tallet ikke staa stille og
+                // vente paa, at det raa tal falder ned igen: det fortsaetter
+                // ned med ét minut pr. forloebne minut. Slippet fra 5.78/5.82,
+                // der haevede tallet efter 30 minutter, er fjernet.
+                long fald = Math.max(0L, (now - minAt) / 60L);
+                long fortsat = Math.max(1L, lastMin - Math.min(fald,
+                        Math.max(0L, lastMin - 1L)));
+                shown = (int) Math.min(onsket, fortsat);
             }
             int over = rest < 1 ? (int) Math.round(elapsed - total) : 0;
 
@@ -708,9 +698,11 @@ final class WoodFire {
             }
 
             // Hvert skift i det viste tal skal kunne laeses i loggen.
+            // 6.13: onsket er det raa tal foer klampen, til det viste. Er de
+            // forskellige, kan en undertrykt stigning ses direkte.
             int was = TimerStore.woodMinValue(context);
             if (was != shown) {
-                Diag.log(context, "braende;tal;fra=" + was + ";onsket=" + shown
+                Diag.log(context, "braende;tal;fra=" + was + ";onsket=" + onsket
                         + ";til=" + shown + ";inde=" + Math.round(elapsed) + "min");
             }
             TimerStore.setWoodMin(context, from, shown);

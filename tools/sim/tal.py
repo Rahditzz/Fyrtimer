@@ -10,9 +10,8 @@ Prøven kører tre kurver og kræver:
   1. at `braende;tal` skrives, når trinnet holder tallet tilbage, og
   2. at hvert hop, der er større end trinnet (max(5, 5 % af det forrige
      tal)), har sin egen linje i loggen med både `fra=` og `til=`. Det gælder
-     også de hop, der er meningen: `braende;tal_op` (påfyldning eller slip)
-     og `braende;tal;...;grund=taet` (spring mod grænsen). Står der et hop
-     uden en linje, er det en fejl.
+     også de hop, der er meningen: en påfyldning eller et nyt fyr. Står der
+     et hop uden en linje, er det en fejl.
 
 Køres med: py -3 tools/sim/tal.py
 """
@@ -95,9 +94,6 @@ def main():
             match = re.search(r"braende;tal;fra=(\d+);onsket=\d+;til=(\d+)", line)
             if not match:
                 match = re.search(r"braende;tal_op;fra=(\d+);til=(\d+)", line)
-            # 5.78: klampen slipper, naar et hoejere tal har holdt ved.
-            if not match:
-                match = re.search(r"braende;slip;fra=(\d+);til=(\d+)", line)
             if match:
                 logged.add((int(match.group(1)), int(match.group(2))))
         biggest = 0

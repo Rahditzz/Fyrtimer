@@ -698,30 +698,19 @@ final class TimerStore {
     }
 
     static void setWoodMin(Context context, long burn, int minutes) {
-        saveNow(prefs(context).edit()
+        // 6.13: Tiden hoerer til det tidspunkt, tallet sidst blev aendret - ikke
+        // til hvert tjek. Ellers ville «hele minutter siden» blive nul, naar
+        // tjekkene kommer taettere end et minut, og klampen ville staa stille.
+        int value = Math.max(0, minutes);
+        SharedPreferences p = prefs(context);
+        if (p.getLong("wood_min_burn", 0L) == burn
+                && p.getInt("wood_min_value", 0) == value) {
+            return;
+        }
+        saveNow(p.edit()
                 .putLong("wood_min_burn", burn)
-                .putInt("wood_min_value", Math.max(0, minutes))
+                .putInt("wood_min_value", value)
                 .putLong("wood_min_at", System.currentTimeMillis() / 1000L));
-    }
-
-    /**
-     * 5.54: siden hvornaar kurven har ligget mere end slip-marginen over det
-     * viste tal i denne fyring. Klampen maa ikke staa fast, hvis det hoeje tal
-     * holder ved - saa skal nedtaellingen rettes op i stedet for at lyve i
-     * timer. Nul betyder, at der ikke taelles endnu.
-     */
-    static long woodSlipBurn(Context context) {
-        return prefs(context).getLong("wood_slip_burn", 0L);
-    }
-
-    static long woodSlipSince(Context context) {
-        return prefs(context).getLong("wood_slip_since", 0L);
-    }
-
-    static void setWoodSlip(Context context, long burn, long since) {
-        saveNow(prefs(context).edit()
-                .putLong("wood_slip_burn", burn)
-                .putLong("wood_slip_since", since));
     }
 
     /**
