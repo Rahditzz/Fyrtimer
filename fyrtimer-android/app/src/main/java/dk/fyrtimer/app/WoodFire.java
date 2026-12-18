@@ -464,6 +464,11 @@ final class WoodFire {
             if (Double.isNaN(length)) {
                 length = raa;
             }
+            // 6.14: fyldmaengden. Er fyringen maerket "halv", varer den kortere
+            // end historikkens p75 (som mest bestaar af fulde fyr), og buddet
+            // skal foele det. Uden maerke er faktoren 1,0 som foer.
+            String fyld = TimerStore.woodFillNear(context, anchor);
+            double fillFactor = WoodModel.fillFactor(fyld);
             // 5.96: retter sig selv. Loftet er det laengste, anlaegget selv har
             // maalt - ikke regnestykket fra 5.76. Bliver en fyring laengere
             // end det, foelger loftet med op.
@@ -481,6 +486,9 @@ final class WoodFire {
                         + ";fra=" + Math.round(length) + ";forslag="
                         + Math.round(forslag) + ";n=" + burns.size());
             }
+            // 6.14: faktoren ganges foerst her, efter skaevheden er maalt paa
+            // den uskalerede laengde.
+            length = length * fillFactor;
             int total = (int) Math.round(Math.min(loft, length));
             // Loftet skrives én gang pr. fyring, saa det kan ses, hvad der
             // kappede tallet - og at det er kammeret og ikke historikken.
@@ -691,8 +699,11 @@ final class WoodFire {
             // sandsynligvis 15 t 40 min til 17 t 15 min».
             double[] band = WoodModel.historyBand(burns);
             if (!Double.isNaN(band[0])) {
-                int lav = (int) Math.max(1, Math.round(band[0] - elapsed));
-                int hoej = (int) Math.max(1, Math.round(band[1] - elapsed));
+                // 6.14: baandet foelger samme fyldfaktor som hovedtallet.
+                int lav = (int) Math.max(1,
+                        Math.round(band[0] * fillFactor - elapsed));
+                int hoej = (int) Math.max(1,
+                        Math.round(band[1] * fillFactor - elapsed));
                 out.put("low", Math.min(lav, shown));
                 out.put("high", Math.max(hoej, shown));
             }
@@ -715,7 +726,9 @@ final class WoodFire {
                         + (Double.isNaN(outdoor) ? "?"
                                 : String.valueOf(round(outdoor, 1)))
                         + ";vind=" + (Double.isNaN(wind) ? "?"
-                                : String.valueOf(round(wind, 1))));
+                                : String.valueOf(round(wind, 1)))
+                        + ";fyld=" + (fyld.isEmpty() ? "-" : fyld)
+                        + ";faktor=" + round(fillFactor, 2));
             }
             return out;
         } catch (JSONException ignored) {
@@ -1513,6 +1526,8 @@ final class WoodFire {
             // +25 %, saa min=1071 og total=903 stod i samme loglinje, og det
             // viste tal passede ikke med den laengde, der blev laert.
             WoodModel.add(context, burn);
+            double opstart = startSwing(times, values, burn.at);
+            double sving = ownSwing(times, values, burn.at, threshold);
             // 5.79: én linje pr. fyring med alle de tal, en model kan laere
             // af. Foer laa tallene spredt i flere linjer, og udetemperatur og
             // vind blev slet ikke skrevet sammen med fyringen. Linjen er
@@ -1533,7 +1548,7 @@ final class WoodFire {
                     + ";aftap=" + burn.draws
                     + ";fyldhast=" + (Double.isNaN(burn.fill) ? "?"
                             : String.valueOf(round(burn.fill, 3)))
-                    + ";fyld=" + TimerStore.woodFillNear(context, burn.at)
+                    + ";fyld=" + burn.fyld
                     + ";ro=" + (Double.isNaN(burn.ro) ? "?"
                             : String.valueOf(Math.round(burn.ro)))
                     + ";bud=" + Math.round(burn.predicted)
@@ -1546,7 +1561,15 @@ final class WoodFire {
                     + ";taender=" + burn.teeth
                     + ";toppe=" + burn.toppe
                     + ";vejr=" + (burn.weatherMean ? "middel" : "nu")
-                    + ";vejr_n=" + burn.weatherSamples);
+                    + ";vejr_n=" + burn.weatherSamples
+                    // 6.14: to maal til at afloese fyldknapperne med. De skrives
+                    // kun; tallet og modellen roeres ikke. opstart er svinget i
+                    // de foerste 60 minutter, sving er p75 af 60-minutters
+                    // boelger over hele fyringen.
+                    + ";opstart=" + (opstart < 0 ? "?"
+                            : String.valueOf(round(opstart, 1)))
+                    + ";sving=" + (sving <= 0 ? "?"
+                            : String.valueOf(round(sving, 1))));
             // 5.49: fyringen er en fyldning - den taeles uden et tryk.
             // 5.83: kun en KOLD start er en optaending. 11. dec blev et falsk
             // spring midt i en varm fyring (kl. 23.06) laert som en ny
@@ -1576,7 +1599,7 @@ final class WoodFire {
                     + ";bud=" + Math.round(burn.predicted)
                     + ";min=" + Math.round(burn.minutes)
                     + ";start=" + burn.at
-                    + ";fyld=" + TimerStore.woodFillNear(context, burn.at)
+                    + ";fyld=" + burn.fyld
                     + ";ro=" + (Double.isNaN(burn.ro) ? "?"
                             : String.valueOf(Math.round(burn.ro)))
                     + ";anker=" + Math.round((times.get(i) - start) / 60.0)
@@ -1704,6 +1727,8 @@ final class WoodFire {
         burn.rise = peak > 0 && !Double.isNaN(before) ? Math.max(0, peak - before) : Double.NaN;
         burn.start = before;
         burn.flat = flat;
+        // 6.14: fyldmaerket gemmes paa fyringen, saa det bliver i historikken.
+        burn.fyld = TimerStore.woodFillNear(context, start);
         // 6.11: vejret gemmes som middel over hele fyringen, ikke vejret i det
         // sekund fyringen blev laert. Er der ikke nok gemte svar, bruges det
         // vejr, appen kender nu, som foer.
@@ -2015,6 +2040,56 @@ final class WoodFire {
         double recent = swingWindow(times, values, 30 * 60L, 4);
         double longer = swingWindow(times, values, 60 * 60L, 6);
         return Math.max(recent, longer);
+    }
+
+    /**
+     * 6.14: svinget i opstartsvinduet - middel afvigelse fra en ret linje
+     * gennem de foerste 60 minutter efter optaendingen. Det er samme maal som
+     * det gamle `amp`, men maalt paa et fast vindue, saa fyringer kan
+     * sammenlignes. Maales kun til loggen; tallet roeres ikke.
+     */
+    private static double startSwing(List<Long> times, List<Double> values,
+            long start) {
+        long to = start + 60 * 60L;
+        int n = Math.min(times.size(), values.size());
+        int first = -1;
+        int count = 0;
+        double meanX = 0;
+        double meanY = 0;
+        for (int i = 0; i < n; i++) {
+            long at = times.get(i);
+            if (at < start) {
+                continue;
+            }
+            if (at > to) {
+                break;
+            }
+            if (first < 0) {
+                first = i;
+            }
+            meanX += (at - start) / 60.0;
+            meanY += values.get(i);
+            count++;
+        }
+        if (count < 6 || first < 0) {
+            return -1;
+        }
+        meanX /= count;
+        meanY /= count;
+        double sxy = 0;
+        double sxx = 0;
+        for (int i = first; i < n && times.get(i) <= to; i++) {
+            double x = (times.get(i) - start) / 60.0 - meanX;
+            sxy += x * (values.get(i) - meanY);
+            sxx += x * x;
+        }
+        double slope = sxx > 0 ? sxy / sxx : 0;
+        double sum = 0;
+        for (int i = first; i < n && times.get(i) <= to; i++) {
+            double x = (times.get(i) - start) / 60.0 - meanX;
+            sum += Math.abs(values.get(i) - (meanY + slope * x));
+        }
+        return sum / count;
     }
 
     private static double swingWindow(List<Long> times, List<Double> values,

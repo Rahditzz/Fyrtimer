@@ -355,6 +355,38 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.14 (bygget 18/12)
+
+**Fyldmængden bruges i buddet, og mærket gemmes på fyringen.** 18/12 viste
+loggen, at buddet slet ikke reagerede på fyldningen: nattens halve fyring fik
+868 min mod målt 431 min (−50 %), og fyringen 14/12 med mærket halv fik 916
+mod 491 (−46 %). Fuld-fyringerne fik 754, 782, 853 og 906 min (bud 1040, 819,
+1047 og 889). Mærket fandtes kun i loggen og i `wood_fill`, som kun husker 8
+mærker — ikke på `WoodModel.Burn`.
+
+- `WoodModel.Burn.fyld` er nyt 17. felt ("halv"/"fuld" eller tom). Gamle
+  poster med 16 felter læses stadig, blot uden mærke. `buildBurn` sætter
+  feltet med `TimerStore.woodFillNear(context, start)`.
+- `braende;traen;fyld=` og `braende;laert;…;fyld=` skriver nu `burn.fyld`.
+- `WoodModel.fillFactor(fyld)`: "halv" giver 0,56, alle andre og tom 1,0.
+  Faktoren er målt på 2 halve (431, 491; median 461) mod 4 fulde (754, 782,
+  853, 906; median 818): 461 / 818 = 0,563. Konstanten står ét sted
+  (`HALV_FAKTOR`). Ret den, når der er mindst tre fyringer i hver klasse.
+- `WoodFire.estimate` ganger `length` med faktoren, før `total` og loftet
+  regnes. `braende;bud` har fået `;fyld=` og `;faktor=`. Båndet (`low`/`high`)
+  ganges med samme faktor, så det passer til det skalerede tal.
+- `braende;traen` har fået `;opstart=` (middel afvigelse fra en ret linje i de
+  første 60 minutter efter optændingen) og `;sving=` (p75 af 60-minutters
+  bølger). De måles kun; tallet røres ikke. Sammen med `fald1t` skal de vise,
+  om kurven selv kan skelne halv fra fuld, så knapperne kan fjernes senere.
+- Målt på de 6 mærkede fyringer (loggens git-historik): starttemp, stigning,
+  top, tid til 70 °C og sving overlapper helt mellem halv og fuld. Loggens rå
+  kurve er 1 °C, og appens 0,1 °C-prøver i opstartsvinduet blev ikke gemt.
+  Derfor er der ingen automatisk fyld-aflæsning i 6.14; knapperne bliver, til
+  loggen viser både dækning (10/10) og et signal, der skiller.
+- Rører ikke pillefyr, anker, klamp, hale-loft, vejr eller upload.
+- Ikke set i drift endnu.
+
 ## 6.13 (bygget 17/12)
 
 **Tallet må kun falde i samme fyring.** Thomas: «Tallet må kun falde! Alt

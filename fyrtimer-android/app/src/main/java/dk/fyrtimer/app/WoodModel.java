@@ -70,6 +70,13 @@ final class WoodModel {
          */
         String toppe = "";
         /**
+         * 6.14: fyldmaengden, fyringen blev maerket med ("halv" eller "fuld"),
+         * eller tom naar den ikke er maerket. Gemmes som 17. felt, saa maerket
+         * foelger fyringen og ikke forsvinder, naar de otte maerker i
+         * wood_fill bliver overskrevet.
+         */
+        String fyld = "";
+        /**
          * 6.11: antal vejr-proever bag outdoor/wind, og om tallet er et middel
          * over hele fyringen. Gemmes ikke med fyringen.
          */
@@ -161,6 +168,9 @@ final class WoodModel {
                     if (fields.length >= 16) {
                         burn.toppe = fields[15];
                     }
+                    if (fields.length >= 17) {
+                        burn.fyld = fields[16];
+                    }
                 } else if (text.contains(":")) {
                     String[] old = text.split(":");
                     burn.minutes = Double.parseDouble(old[0]);
@@ -196,12 +206,13 @@ final class WoodModel {
             curve.append(String.format(Locale.US, "%.2f", burn.progress[i]));
         }
         return String.format(Locale.US,
-                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f,%s,%s",
+                "%.0f,%.1f,%.1f,%.1f,%.1f,%.1f,%d,%.0f,%d,%.1f,%s,%.1f,%d,%.0f,%s,%s,%s",
                 burn.minutes, burn.peak, burn.rise, burn.outdoor, burn.wind,
                 burn.drift, burn.draws, burn.predicted, burn.at, burn.fill, curve,
                 burn.start, burn.flat ? 1 : 0, burn.ro,
                 burn.teeth == null ? "" : burn.teeth,
-                burn.toppe == null ? "" : burn.toppe);
+                burn.toppe == null ? "" : burn.toppe,
+                burn.fyld == null ? "" : burn.fyld);
     }
 
     /**
@@ -643,6 +654,24 @@ final class WoodModel {
     /** Hvor mange optændinger modellen reelt har at regne på. */
     static int completeCount(List<Burn> burns) {
         return complete(burns).size();
+    }
+
+    /**
+     * 6.14: en halv fyldning giver kortere fyring end en fuld. Forholdet er
+     * maalt paa de markede fyringer i loggens historik: halv 431 og 491 min
+     * (median 461), fuld 754, 782, 853 og 906 min (median 818).
+     * 461 / 818 = 0,563, rundet til 0,56. Tallet staar ét sted; ret det, naar
+     * der er mindst tre maalte fyringer i hver klasse.
+     */
+    private static final double HALV_FAKTOR = 0.56;
+
+    /**
+     * 6.14: hvor meget fyldmaengden skal gange laengden med. Kun "halv" har
+     * en maalt faktor. "fuld", et tomt maerke og gamle maerker (lille, normal,
+     * fyldt) er grunden 1,0, saa tallet er uaendret for dem.
+     */
+    static double fillFactor(String fyld) {
+        return "halv".equals(fyld) ? HALV_FAKTOR : 1.0;
     }
 
     /** Hvor hurtigt temperaturen typisk stiger ved en påfyldning, °C pr. minut. */
