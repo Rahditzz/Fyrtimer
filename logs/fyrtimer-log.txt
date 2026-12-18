@@ -1,9 +1,3 @@
-2026-12-17 06:13:58;besked;fyrtimer-stille;Stille-tid: lav temperatur
-2026-12-17 06:16:55;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=burning
-2026-12-17 06:16:55;status;temp=45.5;oensket=50.0;kw=9.6;pct=59.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-120.0;hopper24=1.4;diff=5;over=10;maalinger=809;aaldste=1436min;braende={"threshold":60,"now":45.5,"trend":-6.1,"margin":-14.5,"samples":62,"kw":9.6,"state":"state_5","pct":59,"hopper":-120,"hopper24":1.4,"ok":false,"reason":"pellet","burn_start":1797430954,"total":911,"fill_at":1797083385,"updated":1797484615}
-2026-12-17 06:16:57;tryk Fyldt
-2026-12-17 06:16:57;braende;fyldning=fuld;burn_start=-;kl=1797484617;levende=0
-2026-12-17 06:16:58;status;temp=45.5;oensket=50.0;kw=9.6;pct=59.0;vand=0.0;tilstand=state_5;tekst=Drift;hopper=-120.0;hopper24=1.4;diff=5;over=10;maalinger=809;aaldste=1436min;braende={"threshold":60,"now":45.5,"trend":-6.1,"margin":-14.5,"samples":62,"kw":9.6,"state":"state_5","pct":59,"hopper":-120,"hopper24":1.4,"ok":false,"reason":"pellet","burn_start":1797430954,"total":911,"fill_at":1797083385,"updated":1797484615}
 2026-12-17 06:26:57;baggrund;temp=48;kw=8;hopper=-121.0;ude=5.5;vind=1.3;station=06065;vejr=0min;prog=56t;braende={"threshold":60,"now":47.7,"trend":-4.5,"margin":-12.3,"samples":53,"kw":8.3,"state":"state_5","pct":51,"hopper":-121,"hopper24":1.9,"ok":false,"reason":"pellet","burn_start":1797430954,"total":911,"fill_at":1797083385,"updated":1797485216}
 2026-12-17 06:26:57;indstilling;temp_quiet_at=1797480753584→1797484438339
 2026-12-17 06:26:57;indstilling;temp_quiet_temp=45→46
@@ -5337,4 +5331,12 @@
 2026-12-18 06:12:50;braende;dom;antal=5;median=28;vaerst=50;graense=15;fejl=1797542899:-50;1797483711:2;1797430353:-28;1797312703:-19;1797261890:-46
 2026-12-18 06:12:50;status;temp=54.7;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-122.0;hopper24=0.0;diff=5;over=10;maalinger=1280;aaldste=1435min;braende={"threshold":60,"now":54.7,"trend":-7.7,"margin":-5.3,"samples":159,"kw":0,"state":"state_9","pct":0,"hopper":-122,"hopper24":0,"out":1.2,"wind":2.7,"ok":false,"reason":"below","burn_start":1797544042,"total":835,"fill_at":1797083385,"updated":1797570770}
 2026-12-18 06:12:54;tryk Send log til GitHub
-2026-12-18 06:12:54;log;vist=24t;linjer=5339;udeladt=4908
+2026-12-18 06:12:58;log;github;sendt;linjer=5340;kB=1030;sti=logs/fyrtimer-log.txt
+2026-12-18 06:14:10;besked;fyrtimer-stille;Stille-tid: lav temperatur
+2026-12-18 06:17:51;baggrund;temp=54;kw=0;hopper=-122.0;ude=1.2;vind=2.7;station=06065;vejr=28min;prog=0t;braende={"threshold":60,"now":53.8,"trend":-7.9,"margin":-6.2,"samples":155,"kw":0,"state":"state_9","pct":0,"hopper":-122,"hopper24":0,"out":1.2,"wind":2.7,"ok":false,"reason":"below","burn_start":1797544042,"total":835,"fill_at":1797083385,"updated":1797571070}
+2026-12-18 06:17:51;indstilling;known_diff_over_at=1797561068→1797570771
+2026-12-18 06:17:51;indstilling;temp_quiet_at=1797570324718→1797570850682
+2026-12-18 06:17:51;indstilling;temp_quiet_temp=56→54
+2026-12-18 06:17:51;indstilling;wood_burns=(for lang;4287 tegn)→(for lang;4698 tegn)
+2026-12-18 06:17:51;paamindelse;laest;id=udfald-1797568759;naar=udfald;efter=1796455366;minutter=15;derefter=0
+2026-12-18 06:17:51;log;vist=24t;linjer=5341;udeladt=4914
