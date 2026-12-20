@@ -1,7 +1,3 @@
-2026-12-19 19:02:32;braende;tal;fra=369;onsket=373;til=368;inde=446min
-2026-12-19 19:02:32;baggrund;temp=73;kw=0;hopper=-123.0;ude=4.5;vind=5.7;station=06065;vejr=8min;prog=59t;braende={"threshold":60,"now":72.6,"trend":-0.3,"margin":12.6,"samples":178,"kw":0,"state":"state_9","pct":0,"hopper":-123,"hopper24":1.8,"out":4.5,"wind":5.7,"burn_start":1797676607,"burns":30,"complete":30,"ok":true,"min":368,"over":0,"clock":1797725432,"total":819,"burn":446,"measured":true,"learned":true,"updated":1797703352,"conf":"historik","low":237,"high":423,"fill_at":1797083385}
-2026-12-19 19:02:32;indstilling;wood_min_at=1797703291→1797703352
-2026-12-19 19:02:32;indstilling;wood_min_value=369→368
 2026-12-19 19:03:33;braende;tal;fra=368;onsket=372;til=367;inde=447min
 2026-12-19 19:03:33;pille;min=-;taerskel=-;setpunkt=-;diff=-;fald=-;grund=wood
 2026-12-19 19:03:33;baggrund;temp=72;kw=0;hopper=-123.0;ude=4.5;vind=5.7;station=06065;vejr=9min;prog=59t;braende={"threshold":60,"now":72.4,"trend":-0.4,"margin":12.4,"samples":178,"kw":0,"state":"state_9","pct":0,"hopper":-123,"hopper24":1.8,"out":4.5,"wind":5.7,"burn_start":1797676607,"burns":30,"complete":30,"ok":true,"min":367,"over":0,"clock":1797725433,"total":819,"burn":447,"measured":true,"learned":true,"updated":1797703413,"conf":"historik","low":235,"high":422,"fill_at":1797083385}
@@ -3914,4 +3910,10 @@
 2026-12-20 19:01:56;indstilling;temp_snooze_until=1797789576893→(fjernet)
 2026-12-20 19:02:25;status;temp=44.9;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-137.0;hopper24=14.0;diff=15;over=10;maalinger=931;aaldste=1439min;braende={"threshold":60,"now":44.9,"trend":-6.2,"margin":-15.1,"samples":142,"kw":0,"state":"state_9","pct":0,"hopper":-137,"hopper24":14,"out":5.4,"wind":1.1,"ok":false,"reason":"below","burn_start":1797756016,"total":487,"fill_at":1797083385,"updated":1797789745}
 2026-12-20 19:02:27;tryk Send log til GitHub
-2026-12-20 19:02:27;log;vist=24t;linjer=3916;udeladt=2433
+2026-12-20 19:02:30;log;github;sendt;linjer=3917;kB=801;sti=logs/fyrtimer-log.txt
+2026-12-20 19:03:09;status;temp=44.8;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-137.0;hopper24=14.0;diff=15;over=10;maalinger=931;aaldste=1439min;braende={"threshold":60,"now":44.8,"trend":-6.7,"margin":-15.2,"samples":142,"kw":0,"state":"state_9","pct":0,"hopper":-137,"hopper24":14,"out":5.4,"wind":1.1,"ok":false,"reason":"below","burn_start":1797756016,"total":487,"fill_at":1797083385,"updated":1797789789}
+2026-12-20 19:03:10;tryk Halv
+2026-12-20 19:03:10;braende;fyldning=halv;burn_start=-;kl=1797789790;levende=0
+2026-12-20 19:03:11;status;temp=44.8;oensket=50.0;kw=0.0;pct=0.0;vand=0.0;tilstand=state_9;tekst=Stoppet – temperaturen er opnået;hopper=-137.0;hopper24=14.0;diff=15;over=10;maalinger=931;aaldste=1439min;braende={"threshold":60,"now":44.8,"trend":-6.7,"margin":-15.2,"samples":142,"kw":0,"state":"state_9","pct":0,"hopper":-137,"hopper24":14,"out":5.4,"wind":1.1,"ok":false,"reason":"below","burn_start":1797756016,"total":487,"fill_at":1797083385,"updated":1797789789}
+2026-12-20 19:03:13;tryk Send log til GitHub
+2026-12-20 19:03:13;log;vist=24t;linjer=3918;udeladt=2437
