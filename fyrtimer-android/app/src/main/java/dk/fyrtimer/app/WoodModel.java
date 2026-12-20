@@ -657,13 +657,14 @@ final class WoodModel {
     }
 
     /**
-     * 6.14: en halv fyldning giver kortere fyring end en fuld. Forholdet er
-     * maalt paa de markede fyringer i loggens historik: halv 431 og 491 min
-     * (median 461), fuld 754, 782, 853 og 906 min (median 818).
-     * 461 / 818 = 0,563, rundet til 0,56. Tallet staar ét sted; ret det, naar
-     * der er mindst tre maalte fyringer i hver klasse.
+     * 6.15: en halv fyldning giver kortere fyring end en fuld. Forholdet er
+     * maalt paa de markede fyringer i loggens historik: halv 431, 491 og 507
+     * min (median 491), fuld 649, 754, 782, 853, 866 og 906 min (median
+     * 817,5). 491 / 817,5 = 0,600, rundet til 0,60. (6.14 havde 0,56, maalt
+     * paa to halve og fire fulde.) Tallet staar ét sted; ret det, naar der er
+     * mindst tre maalte fyringer i hver klasse.
      */
-    private static final double HALV_FAKTOR = 0.56;
+    private static final double HALV_FAKTOR = 0.60;
 
     /**
      * 6.14: hvor meget fyldmaengden skal gange laengden med. Kun "halv" har

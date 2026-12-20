@@ -355,6 +355,21 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.15 (bygget 20/12)
+
+**Halv-faktoren er rettet til 0,60.** Nu er der tre mærkede halve og seks
+mærkede fulde fyringer, så reglen fra 6.14 siger, at `HALV_FAKTOR` skal måles
+igen.
+
+- Halve: 431, 491 og 507 min (median 491).
+- Fulde: 649, 754, 782, 853, 866 og 906 min (median 817,5). 491 / 817,5 =
+  0,600, rundet til 0,60.
+- Den nye halvfyring 20/12 var ikke med, da 0,56 blev sat: bud 467 mod målt
+  507 (+9 %). Med 0,60 ville buddet være 500 (+1 %). Thomas fyldte lidt over
+  halv, så den halve fyring kan være en anelse længere end en ren halv.
+- Kun `HALV_FAKTOR` og dens kommentar er ændret. Fuld og tom er stadig 1,0.
+  Rører ikke pillefyr, anker, klamp, hale-loft, vejr eller upload.
+
 ## 6.14 (bygget 18/12)
 
 **Fyldmængden bruges i buddet, og mærket gemmes på fyringen.** 18/12 viste
