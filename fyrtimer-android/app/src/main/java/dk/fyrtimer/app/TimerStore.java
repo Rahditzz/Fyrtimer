@@ -2104,6 +2104,10 @@ final class TimerStore {
                 .remove("wood_notified_at")
                 .remove("wood_near_since")
                 .remove("wood_pellet_since")
+                // 6.17: et gammelt anker maa ikke overleve historikken og
+                // blive brugt som anker for fyldmaerker i op til atten timer.
+                .remove("wood_anchor_burn")
+                .remove("wood_rise_anchor")
                 .apply();
     }
 

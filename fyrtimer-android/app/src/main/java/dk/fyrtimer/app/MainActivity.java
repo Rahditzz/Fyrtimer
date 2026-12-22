@@ -412,22 +412,20 @@ public class MainActivity extends Activity {
                 JSONObject out = new JSONObject();
                 try {
                     JSONObject est = TimerStore.woodEstimateJson(MainActivity.this);
-                    long start = est.optLong("burn_start", 0L);
                     String clean = size == null ? "" : size.trim();
                     if (clean.isEmpty()) {
                         out.put("ok", false);
                         out.put("error", "Ingen fyldmængde valgt.");
                         return out;
                     }
-                    // Kun en levende fyring maa vaere anker. Staar estimatet paa
-                    // "below", er burn_start fra den forrige fyring: 3/12 kl.
-                    // 08.59 blev maerket sat paa fyringen fra i gaar kl. 20.33,
-                    // fordi temperaturen endnu ikke var over 60. Er fyringen
-                    // ikke fundet endnu, gemmes maerket paa nu - woodFillNear
-                    // finder den inden for halvanden time.
+                    // 6.17: kun en fyring, der faktisk braender, maa vaere
+                    // anker (woodAnchorBurn). Staar estimatet paa "below", er
+                    // burn_start fra den forrige fyring og maa ikke bruges.
+                    // Er fyringen ikke fundet endnu, gemmes maerket paa nu -
+                    // woodFillNear finder den inden for halvanden time.
                     long nowSeconds = System.currentTimeMillis() / 1000L;
-                    boolean live = est.optBoolean("ok", false) && start > 0
-                            && nowSeconds - start <= 3 * 3600L;
+                    long start = liveFillStart(MainActivity.this, est, nowSeconds);
+                    boolean live = start > 0;
                     long anchor = live ? start : nowSeconds;
                     // Et tryk paa den knap, der allerede staar, fjerner maerket.
                     // Saa kan et forkert tryk fortrydes uden at aendre andet.
@@ -498,27 +496,27 @@ public class MainActivity extends Activity {
          * 6.06: hvor meget der blev fyldt i den fyring, der braender. Et
          * maerke paa fyringen - ikke en taelling og ikke en indstilling.
          * Maerket gaar med i loggen paa fyringen (braende;traen;fyld=), saa
-         * fyldning og braendetid kan maales op mod hinanden. Estimatet er
-         * uaendret: der regnes praecis som foer.
+         * fyldning og braendetid kan maales op mod hinanden. Siden 6.14 bruges
+         * maerket i buddet (HALV_FAKTOR), og siden 6.17 virker knappen hele
+         * fyringen igennem.
          */
         @JavascriptInterface
-        public void setWoodFillLevel(int id, String level) {
+        public void setWoodFillLevel(int id, String level, String active) {
             background(id, () -> {
                 JSONObject out = new JSONObject();
                 try {
                     JSONObject est = TimerStore.woodEstimateJson(MainActivity.this);
-                    long start = est.optLong("burn_start", 0L);
                     String clean = level == null ? "" : level.trim();
                     if (clean.isEmpty()) {
                         out.put("ok", false);
                         out.put("error", "Ingen fyldning valgt.");
                         return out;
                     }
-                    // Samme anker som setWoodFill: den levende fyring, eller
-                    // nu naar fyringen endnu ikke er fundet.
+                    // Samme anker som setWoodFill: den fyring, der braender
+                    // lige nu, eller nu naar fyringen endnu ikke er fundet.
                     long nowSeconds = System.currentTimeMillis() / 1000L;
-                    boolean live = est.optBoolean("ok", false) && start > 0
-                            && nowSeconds - start <= 3 * 3600L;
+                    long start = liveFillStart(MainActivity.this, est, nowSeconds);
+                    boolean live = start > 0;
                     long anchor = live ? start : nowSeconds;
                     String existing = TimerStore.woodFillAt(MainActivity.this, anchor);
                     long existingTap = TimerStore.woodFillTapAt(MainActivity.this, anchor);
@@ -532,8 +530,11 @@ public class MainActivity extends Activity {
                         }
                     }
                     // Samme maerke igen inden for to minutter fjerner det, saa
-                    // et forkert tryk kan fortrydes. Et andet maerke retter det.
-                    if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)
+                    // et forkert tryk kan fortrydes - men kun naar knappen
+                    // allerede blev vist aktiv (6.17). Uden det slettede to
+                    // hurtige tryk et maerke, man ikke naaede at se.
+                    if ("1".equals(active) && !existing.isEmpty()
+                            && existing.equalsIgnoreCase(clean)
                             && Math.abs(nowSeconds - existingTap) <= 120) {
                         TimerStore.clearWoodFill(MainActivity.this, anchor);
                         adjustFillUnits(anchor, existing, "");
@@ -945,11 +946,14 @@ public class MainActivity extends Activity {
             // Hvilket fyldmaerke der staar paa fyringen lige nu, saa knappen kan
             // vise det efter en genindlaesning. Uden det skal man huske sit
             // tryk - og saa trykker man igen og fjerner maerket ved en fejl.
+            // 6.17: maerket hoerer til den fyring, der braender lige nu, hele
+            // fyringen igennem - samme anker som knapperne bruger.
             JSONObject woodEst = TimerStore.woodEstimateJson(this);
-            long fillAnchor = woodEst.optBoolean("ok", false)
-                    ? woodEst.optLong("burn_start", 0L) : System.currentTimeMillis() / 1000L;
+            long nowFill = System.currentTimeMillis() / 1000L;
+            long fillAnchor = liveFillStart(this, woodEst, nowFill);
+            config.put("wood_fill_live", fillAnchor > 0);
             config.put("wood_fill", TimerStore.woodFillNear(this,
-                    fillAnchor > 0 ? fillAnchor : System.currentTimeMillis() / 1000L));
+                    fillAnchor > 0 ? fillAnchor : nowFill));
             // Braendkammeret og forbruget pr. aar. Maalene er tomme, til de er
             // tastet ind - kortet viser saa en streg i stedet for et gaet.
             config.put("wood_chamber_h", TimerStore.woodChamber(this, "h"));
@@ -2138,6 +2142,31 @@ public class MainActivity extends Activity {
                 + ";rm_fyld=" + String.format(java.util.Locale.US, "%.3f",
                 WoodVolume.perFill(this)));
         return status();
+    }
+
+    /**
+     * 6.17: starten paa den fyring, der braender lige nu - eller 0, naar
+     * ingen fyring er i gang. Foer skulle ankeret vaere under tre timer
+     * gammelt; en fyring braender i 7-15 timer, saa et tryk senere blev gemt
+     * til den naeste fyring og naaede aldrig den, der brandte. Ankeret holdes
+     * af kurven (woodAnchorBurn) og slippes, naar fyringen er slut. Staar
+     * pillefyret for varmen, er der ingen braendefyring at maerke.
+     */
+    private static long liveFillStart(Context context, JSONObject est, long nowSeconds) {
+        if (est != null && !"pellet".equals(est.optString("reason", ""))) {
+            long burning = TimerStore.woodAnchorBurn(context);
+            if (burning > 0 && burning <= nowSeconds
+                    && nowSeconds - burning <= 18 * 3600L) {
+                return burning;
+            }
+            if (est.optBoolean("ok", false)) {
+                long start = est.optLong("burn_start", 0L);
+                if (start > 0 && start <= nowSeconds && nowSeconds - start <= 18 * 3600L) {
+                    return start;
+                }
+            }
+        }
+        return 0L;
     }
 
     private static double number(String text) {

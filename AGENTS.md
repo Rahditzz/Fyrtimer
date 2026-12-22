@@ -355,6 +355,40 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.17 (bygget 22/12)
+
+**Fyldknapperne virker hele fyringen.** Thomas kunne ikke mærke en fyring med
+«Halv», når den havde brændt i mere end tre timer. 22/12 kl. 06.37 trykkede han
+«Halv» 6 timer inde i fyringen fra kl. 00.30: loggen viste
+`braende;fyldning=halv;burn_start=-;kl=…;levende=0`, og mærket blev lagt på
+tryktidspunktet i stedet for på fyringen. Efter næste opdatering af kortet stod
+der intet mærke, så det så ud som om knappen ikke virkede — og et nyt tryk
+fjernede mærket igen.
+
+- Årsagen: `setWoodFillLevel` og `setWoodFill` brugte kun `burn_start` som
+  anker, når `now − start ≤ 3 timer`. En fyring brænder i 7–15 timer.
+- Nu bruges `TimerStore.woodAnchorBurn` — det anker, kurven holder for den
+  fyring, der brænder — hele fyringen igennem. Det slippes, når fyringen er
+  slut. Er der ingen fyring, lægges mærket fortsat på nu, så `woodFillNear` kan
+  finde det ved næste optænding inden for halvanden time.
+- `config.wood_fill` (det aktive mærke på knappen) bruger samme anker, så
+  mærket bliver stående på kortet efter en opdatering.
+- Et mærke sat midt i en fyring virker nu også på buddet, fordi `estimate`
+  læser mærket på ankeret. Klampen sørger for, at tallet kun falder.
+- Knappen viser mærket med det samme efter et tryk. Samme knap fjerner kun
+  mærket, hvis knappen allerede blev vist aktiv — to hurtige tryk sletter ikke
+  et mærke, man ikke nåede at se (loggen 06.37.16–20 viste sæt/fjern/sæt/fjern
+  på fire sekunder).
+- `config.wood_fill_live` siger, om mærket hører til en fyring, der brænder,
+  så kortets tekst og knapperne er enige med Java.
+- `TimerStore.clearWood` rydder nu også `wood_anchor_burn` og
+  `wood_rise_anchor`, så et gammelt anker ikke overlever historikken.
+- Kortets tekster siger nu «på den næste fyring», når ingen fyring brænder, og
+  at «Halv» giver kortere tid (det har været sandt siden 6.14).
+- Rører ikke pillefyr, klamp, hale-loft, vejr eller upload. Ankeret bruges
+  uændret; kun `clearWood` rydder nu et gammelt anker.
+- Ikke set i drift endnu.
+
 ## 6.16 (bygget 22/12)
 
 **Brændeforbruget skelner nu halv fra fuld.** Før talte hver fyring, kurven

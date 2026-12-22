@@ -1249,7 +1249,8 @@ function renderWood(config) {
     $("woodStartAt").value = woodStartValue(est.burn_start);
   }
   /* 6.06: hvor meget der blev fyldt i. Maerket hoerer til den fyring, der
-     braender, og skrives i loggen med fyringen. Estimatet er uaendret. */
+     braender, og skrives i loggen med fyringen. Siden 6.14 bruges maerket i
+     buddet. */
   const fill = String(config.wood_fill || "");
   $("woodFillRow").classList.toggle("hidden", !config.wood_on);
   $("woodFillState").classList.toggle("hidden", !config.wood_on);
@@ -1262,10 +1263,13 @@ function renderWood(config) {
      "halv" og "fuld" i loggen, saa de kan laeses sammen med 6.06 og 6.07;
      et gammelt maerke ("lille", "normal") skrives som det staar. */
   const fillLet = fill === "fuld" ? "Fyldt" : fill === "halv" ? "Halv" : fill;
+  /* 6.17: Java afgoer, om maerket hoerer til en fyring, der braender. */
+  const fillBurning = config.wood_fill_live === undefined
+    ? burning : !!config.wood_fill_live;
   $("woodFillState").textContent = fill
-    ? "Fyldning: " + fillLet + (burning ? " på fyringen, der brænder." : " på den seneste fyring.")
+    ? "Fyldning: " + fillLet + (fillBurning ? " på fyringen, der brænder." : " på den næste fyring.")
       + " Tryk samme knap igen inden to minutter for at fjerne mærket."
-    : "Hvor meget er der fyldt i? Et tryk mærker fyringen — det ændrer ikke tiden.";
+    : "Hvor meget er der fyldt i? Et tryk mærker fyringen — «Halv» giver kortere tid.";
   const line = $("woodLine");
   if (config.wood_on && est && est.ok) {
     /* 5.70: tidligt i en fyring kan intet tal vaere praecist - de maalte
@@ -3061,15 +3065,23 @@ $("woodOn").addEventListener("change", saveWoodSettings);
 
 /* 6.06: et tryk maerker fyringen med, hvor meget der blev fyldt i. Maerket
    skrives i loggen og skal bruges til at maale fyldning mod braendetid.
-   Det taelles ikke som en fyldning, og det aendrer ikke estimatet. */
+   6.17: knappen viser maerket med det samme, og et tryk paa samme knap
+   fjerner kun maerket, hvis knappen allerede var vist aktiv. */
 document.querySelectorAll("#woodFillRow [data-fill]").forEach((button) => {
   button.addEventListener("click", async () => {
-    const result = await call("setWoodFillLevel", button.dataset.fill);
+    const wasActive = button.classList.contains("primary");
+    const result = await call("setWoodFillLevel", button.dataset.fill, wasActive ? "1" : "0");
     if (!result || result.error) {
       setError((result && result.error) || "Kunne ikke gemme fyldningen.");
       return;
     }
     setError(null);
+    const nowFill = result.cleared ? "" : String(result.fyld || "");
+    document.querySelectorAll("#woodFillRow [data-fill]").forEach((other) => {
+      const active = other.dataset.fill === nowFill;
+      other.classList.toggle("primary", active);
+      other.classList.toggle("ghost", !active);
+    });
     if (result.message) $("woodFillState").textContent = result.message;
     await refresh();
   });
