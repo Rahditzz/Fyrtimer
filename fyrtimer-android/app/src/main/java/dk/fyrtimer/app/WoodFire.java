@@ -1307,8 +1307,8 @@ final class WoodFire {
      * siden af den, trykket giver, saa de kan holdes op mod hinanden. Den rører
      * hverken anker, estimat, nedtaelling eller dom.
      */
-    private static void rebuildFillAuto(Context context, int threshold) {
-        if (TimerStore.woodAutoRebuild(context) >= 583) {
+    private static synchronized void rebuildFillAuto(Context context, int threshold) {
+        if (TimerStore.woodAutoRebuild(context) >= 616) {
             return;
         }
         List<WoodModel.Burn> burns = WoodModel.load(context);
@@ -1321,29 +1321,59 @@ final class WoodFire {
         });
         TimerStore.clearWoodFillAuto(context);
         int antal = 0;
+        int halv = 0;
         for (WoodModel.Burn burn : burns) {
             if (!Double.isNaN(burn.start) && burn.start >= threshold + 2) {
                 continue;
             }
-            TimerStore.addWoodFillAuto(context, burn.at);
+            // 6.16: fyldmaengden vejer forbruget. Gamle poster, der blev laert
+            // foer 6.14, har intet maerke paa posten; findes maerket i wood_fill
+            // endnu, saa brug det, saa en halv fyring ikke bliver til et helt
+            // kammer i aarstallet.
+            String fyld = burn.fyld == null ? "" : burn.fyld;
+            if (fyld.isEmpty()) {
+                fyld = TimerStore.woodFillNear(context, burn.at);
+            }
+            TimerStore.addWoodFillAuto(context, burn.at, fyld);
             antal++;
+            if ("halv".equalsIgnoreCase(fyld.trim())) {
+                halv++;
+            }
         }
-        TimerStore.setWoodAutoRebuild(context, 583);
-        Diag.log(context, "fyld;ombygget;antal=" + antal + ";taerskel=" + threshold);
+        TimerStore.setWoodAutoRebuild(context, 616);
+        Diag.log(context, "fyld;ombygget;antal=" + antal + ";halv=" + halv
+                + ";taerskel=" + threshold);
     }
 
-    private static void countFillAuto(Context context, long at, String grund) {
+    /**
+     * 6.16: sikrer, at forbrugets taellere er bygget om til halv-enheder, foer
+     * de laeses. Kaldes fra status og dagsresumeet, saa ombygningen ikke
+     * afhaenger af, at laeringen lige har koert (den springes over, mens
+     * pillefyret varmer). Laasen i rebuildFillAuto goer, at to samtidige kald
+     * ikke taeller dobbelt.
+     */
+    static void ensureFillAuto(Context context) {
+        try {
+            rebuildFillAuto(context, TimerStore.woodEmptyTemp(context));
+        } catch (Exception ignored) {
+            // En ombygning maa ikke kunne stoppe et statuskald.
+        }
+    }
+
+    private static void countFillAuto(Context context, long at, String fyld,
+            String grund) {
         try {
             if (at <= 0 || System.currentTimeMillis() / 1000L - at > 24 * 3600L) {
                 return;
             }
-            if (!TimerStore.countWoodFillAuto(context, at)) {
+            if (!TimerStore.countWoodFillAuto(context, at, fyld)) {
                 return;
             }
             Diag.log(context, "fyld;auto=1;grund=" + grund + ";kl=" + at
                     + ";dag=" + TimerStore.woodAutoFillsDay(context,
                             TimerStore.dayText(at))
-                    + ";aar=" + TimerStore.woodAutoFillsYear(context));
+                    + ";aar=" + TimerStore.woodAutoFillsYear(context)
+                    + ";fyld=" + (fyld == null ? "" : fyld));
         } catch (Exception ignored) {
             // En taelling maa ikke kunne stoppe et tjek.
         }
@@ -1526,6 +1556,17 @@ final class WoodFire {
             // +25 %, saa min=1071 og total=903 stod i samme loglinje, og det
             // viste tal passede ikke med den laengde, der blev laert.
             WoodModel.add(context, burn);
+            // 6.16: samme fyring kan blive maalt igen med et andet fyldmaerke.
+            // Saa skal vaegten i forbruget foelge posten, ikke det gamle maerke.
+            if (retook && near != null && near.at == burn.at
+                    && (Double.isNaN(burn.start) || burn.start < threshold + 2)
+                    && (Double.isNaN(near.start) || near.start < threshold + 2)) {
+                int foer = WoodVolume.units(near.fyld);
+                int efter = WoodVolume.units(burn.fyld);
+                if (foer != efter) {
+                    TimerStore.adjustWoodFillAutoUnits(context, burn.at, efter - foer);
+                }
+            }
             double opstart = startSwing(times, values, burn.at);
             double sving = ownSwing(times, values, burn.at, threshold);
             // 5.79: én linje pr. fyring med alle de tal, en model kan laere
@@ -1576,7 +1617,7 @@ final class WoodFire {
             // fyring, og saa talte fyldningerne to for én fyring. En rigtig
             // optaending begynder under graensen; en paafyldning varm.
             if (Double.isNaN(burn.start) || burn.start < threshold + 2) {
-                countFillAuto(context, burn.at, "optaending");
+                countFillAuto(context, burn.at, burn.fyld, "optaending");
             }
             known.add(burn);
             if (retook) {

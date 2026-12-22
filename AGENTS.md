@@ -355,6 +355,35 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.16 (bygget 22/12)
+
+**Brændeforbruget skelner nu halv fra fuld.** Før talte hver fyring, kurven
+fandt, som et helt kammer — også de halve. Så voksede årstallet med ca. 0,091 rm
+pr. fyring, uanset om der var fyldt halv eller helt.
+
+- `TimerStore` har fået to nye tællere i halv-enheder:
+  `wood_auto_units_year` og `wood_auto_units_day` (1 = halv fyring, 2 = fuld
+  eller uden mærke). 2 enheder er ét fuldt kammer. Antallet af fyldninger
+  tælles uændret i `wood_auto_year`/`wood_auto_day`.
+- `WoodVolume.units(fyld)` giver 1 for "halv" og 2 ellers; `rmOfUnits` regner
+  rummeter = enheder / 2 × `perFill`.
+- `fyld;auto=1` har fået `;fyld=`, så loggen viser vægten for hver fyring.
+- `rebuildFillAuto` bygger tællerne om én gang (version 616). Poster, der blev
+  lært før 6.14 uden mærke, slås op i `wood_fill`, hvis mærket findes der
+  endnu; ellers tæller de som fuld. `WoodFire.ensureFillAuto` kaldes fra
+  status og dagsresumeet, så ombygningen også sker, mens pillefyret kører.
+- Sættes, rettes eller fjernes et mærke på en fyring, der allerede er talt —
+  eller måles fyringen igen med et andet mærke — rettes halv-enhederne med det
+  samme (`adjustWoodFillAutoUnits`).
+- `dag;resume`: `rm_auto_dag` og `rm_auto_aar` er nu vejede; nye felter
+  `auto_halv_dag` og `auto_halv_aar`.
+- Kortet «Brændeforbrug» viser samme antal fyldninger, men rummeterne regnes af
+  halv-enhederne. Teksten siger, at en halv fyring tæller som et halvt kammer,
+  og at en fyring uden mærke tæller som et helt.
+- Rører ikke estimat, bud, ur, anker, klamp, pillefyr, vejr eller upload.
+  Opdateringen er harmløs at installere, også midt i en fyring.
+- Ikke set i drift endnu.
+
 ## 6.15 (bygget 20/12)
 
 **Halv-faktoren er rettet til 0,60.** Nu er der tre mærkede halve og seks

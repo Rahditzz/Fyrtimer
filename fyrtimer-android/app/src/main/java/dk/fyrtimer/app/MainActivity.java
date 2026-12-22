@@ -536,6 +536,7 @@ public class MainActivity extends Activity {
                     if (!existing.isEmpty() && existing.equalsIgnoreCase(clean)
                             && Math.abs(nowSeconds - existingTap) <= 120) {
                         TimerStore.clearWoodFill(MainActivity.this, anchor);
+                        adjustFillUnits(anchor, existing, "");
                         Diag.log(MainActivity.this, "braende;fyldning=fjernet"
                                 + ";burn_start=" + (live ? String.valueOf(start) : "-")
                                 + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
@@ -545,8 +546,10 @@ public class MainActivity extends Activity {
                         return out;
                     }
                     TimerStore.setWoodFill(MainActivity.this, anchor, clean, nowSeconds);
-                    // Ingen taelling: forbruget taelles af kurven selv (5.83),
-                    // saa et maerke her maa ikke laegge en fyldning til aaret.
+                    adjustFillUnits(anchor, existing, clean);
+                    // Ingen taelling af fyldningen: forbruget taelles af kurven
+                    // selv (5.83), og maerket vejer rummeterne (6.16), saa et
+                    // tryk her maa ikke laegge en fyldning til aaret.
                     Diag.log(MainActivity.this, "braende;fyldning=" + clean
                             + ";burn_start=" + (live ? String.valueOf(start) : "-")
                             + ";kl=" + anchor + ";levende=" + (live ? 1 : 0));
@@ -563,6 +566,25 @@ public class MainActivity extends Activity {
                 }
                 return out;
             });
+        }
+
+        /**
+         * 6.16: er fyringen allerede talt med i forbruget, skal et nyt, rettet
+         * eller fjernet maerke rette vaegten med det samme. En fyring, der
+         * braender, er normalt ikke talt endnu - den faar vaegten, naar den
+         * laeres.
+         */
+        private void adjustFillUnits(long anchor, String before, String after) {
+            long newest = TimerStore.woodAutoAt(MainActivity.this);
+            long nowSeconds = System.currentTimeMillis() / 1000L;
+            if (anchor <= 0 || newest <= 0 || anchor > newest
+                    || nowSeconds - anchor > 24 * 3600L) {
+                return;
+            }
+            int delta = WoodVolume.units(after) - WoodVolume.units(before);
+            if (delta != 0) {
+                TimerStore.adjustWoodFillAutoUnits(MainActivity.this, anchor, delta);
+            }
         }
 
         @JavascriptInterface
@@ -959,6 +981,20 @@ public class MainActivity extends Activity {
             }
             config.put("wood_auto_fills_week", autoWeekFills);
             config.put("wood_auto_fills_year", TimerStore.woodAutoFillsYear(this));
+            // 6.16: byg forbrugets taellere om, foer de laeses, saa rummeterne
+            // er vejede ogsaa foer naeste laering (fx mens pillefyret koerer).
+            WoodFire.ensureFillAuto(this);
+            // 6.16: samme taelling i halv-enheder, saa rummeterne kan skelne
+            // halv fra fuld. 2 enheder = ét fuldt kammer, 1 = en halv fyring.
+            config.put("wood_auto_units_today",
+                    TimerStore.woodAutoUnitsDay(this, TimerStore.dayText(nowSec)));
+            int autoWeekUnits = 0;
+            for (int back = 0; back < 7; back++) {
+                autoWeekUnits += TimerStore.woodAutoUnitsDay(this,
+                        TimerStore.dayText(nowSec - back * 86400L));
+            }
+            config.put("wood_auto_units_week", autoWeekUnits);
+            config.put("wood_auto_units_year", TimerStore.woodAutoUnitsYear(this));
             config.put("pellet_estimate", TimerStore.pelletEstimateJson(this));
             // Om loggen kan sendes til GitHub, og hvornaar den sidst blev det.
             config.put("log_token_set", !TimerStore.githubToken(this).isEmpty());

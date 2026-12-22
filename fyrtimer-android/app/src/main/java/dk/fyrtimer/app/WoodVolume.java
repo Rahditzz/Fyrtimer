@@ -46,6 +46,20 @@ final class WoodVolume {
         return liters <= 0 ? 0 : liters / 1000.0 * FILL_SHARE;
     }
 
+    /**
+     * 6.16: forbruget skal skelne halv fra fuld. En fyring maerket "halv"
+     * taeller som et halvt kammer og alle andre - fuld eller uden maerke - som
+     * et helt. Taellerne gemmes i halv-enheder: 1 = halv, 2 = fuld.
+     */
+    static int units(String fyld) {
+        return "halv".equalsIgnoreCase(fyld == null ? "" : fyld.trim()) ? 1 : 2;
+    }
+
+    /** Rummeter for et antal halv-enheder; 2 enheder er ét fuldt kammer. */
+    static double rmOfUnits(int units, double perFill) {
+        return units / 2.0 * perFill;
+    }
+
     static String rm(double value) {
         return String.format(Locale.US, "%.2f", value);
     }

@@ -346,7 +346,7 @@ hver optænding med bud kontra udfald, sendte beskeder og fejl. Adgangskoden st�
   <details class="card" data-card="forbrug">
     <summary>Brændeforbrug</summary>
     <div class="hint">Forbruget regnes i rummeter ud fra brændkammerets tre indvendige mål i cm,
-ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. Der er ingen knap at dreje på.</div>
+ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. En halv fyring tæller som et halvt kammer, og en fyring uden mærke tæller som et helt. Der er ingen knap at dreje på.</div>
     <div class="grid2" style="margin-top:10px">
       <input type="number" id="chamberH" step="0.5" inputmode="decimal" placeholder="Højde (cm)" />
       <input type="number" id="chamberB" step="0.5" inputmode="decimal" placeholder="Bredde (cm)" />
@@ -1335,10 +1335,13 @@ function renderWood(config) {
    saa en rettelse af fyldningsgraden rammer alle aar paa én gang. */
 let volumePrefilled = false;
 
-/* "3 fyldninger · 0,273 rm" - samme skrivemaade for dag, uge og aar. */
-function fillText(count, perFill) {
+/* "3 fyldninger · 0,273 rm" - samme skrivemaade for dag, uge og aar.
+   6.16: rm regnes af halv-enheder, saa en halv fyring tæller som et halvt
+   kammer. 2 enheder er ét fuldt kammer, og en fyring uden mærke er 2. */
+function fillText(count, units, perFill) {
   const word = count === 1 ? " fyldning" : " fyldninger";
-  return count + word + " · " + (perFill > 0 ? rmText(count * perFill) + " rm" : "–");
+  const rm = units / 2 * perFill;
+  return count + word + " · " + (perFill > 0 ? rmText(rm) + " rm" : "–");
 }
 
 /* Rummeter med tre cifre under 1, saa én fyldning ikke bliver rundet til 0,09. */
@@ -1354,7 +1357,7 @@ function renderVolume(config) {
   const liters = Number(config.wood_chamber_liters) || 0;
   if (liters > 0) {
     line.textContent = "Brændkammer: " + Math.round(liters) + " liter · "
-      + (perFill > 0 ? rmText(perFill) + " rm pr. fyldning" : "–");
+      + (perFill > 0 ? rmText(perFill) + " rm pr. fuld fyldning" : "–");
   } else {
     line.textContent = "Brændkammeret er ikke målt endnu — tast højde, bredde og længde indvendigt.";
   }
@@ -1370,12 +1373,30 @@ function renderVolume(config) {
   /* 5.83: fyldknapperne er fjernet. Forbruget har derfor kun én taelling:
      kurvens egne fyldninger, saa de to tal ikke skal holdes op mod hinanden. */
   const rows = [];
-  rows.push("I dag: " + fillText(Number(config.wood_auto_fills_today) || 0, perFill));
-  rows.push("Sidste 7 dage: " + fillText(Number(config.wood_auto_fills_week) || 0, perFill));
+  /* 6.16: halv-enhederne findes kun, naar appen har bygget taellerne om.
+     Indtil da regnes som foer: ét helt kammer pr. fyring. */
+  const weighed = String(config.wood_auto_units_year || "").length > 0;
+  const unitMap = {};
+  if (weighed) {
+    String(config.wood_auto_units_year || "").split(";").filter(Boolean).forEach((item) => {
+      const pair = item.split(":");
+      unitMap[pair[0]] = Number(pair[1]) || 0;
+    });
+  }
+  const unitsToday = weighed ? Number(config.wood_auto_units_today) || 0 : 0;
+  const unitsWeek = weighed ? Number(config.wood_auto_units_week) || 0 : 0;
+  const countToday = Number(config.wood_auto_fills_today) || 0;
+  const countWeek = Number(config.wood_auto_fills_week) || 0;
+  rows.push("I dag: " + fillText(countToday,
+    weighed ? unitsToday : countToday * 2, perFill));
+  rows.push("Sidste 7 dage: " + fillText(countWeek,
+    weighed ? unitsWeek : countWeek * 2, perFill));
   const autoCounts = String(config.wood_auto_fills_year || "").split(";").filter(Boolean);
   for (const item of autoCounts) {
     const parts = item.split(":");
-    rows.push(parts[0] + ": " + fillText(Number(parts[1]) || 0, perFill));
+    const count = Number(parts[1]) || 0;
+    const units = weighed ? Number(unitMap[parts[0]]) || 0 : count * 2;
+    rows.push(parts[0] + ": " + fillText(count, units, perFill));
   }
   years.textContent = rows.join("\n");
   years.style.whiteSpace = "pre-line";

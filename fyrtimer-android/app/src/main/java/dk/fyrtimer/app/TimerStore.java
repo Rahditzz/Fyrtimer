@@ -1374,6 +1374,14 @@ final class TimerStore {
 
     /** Oeger den ene taeller i en liste som "2026:4;2025:22". */
     private static String bump(String raw, String key) {
+        return bumpBy(raw, key, 1);
+    }
+
+    /**
+     * 6.16: aendrer én taeller i en liste med delta. En ny noegle kommer kun
+     * ind, naar delta er positiv; en halv fyring laegger 1 til og en fuld 2.
+     */
+    private static String bumpBy(String raw, String key, int delta) {
         StringBuilder text = new StringBuilder();
         boolean found = false;
         if (raw != null && !raw.isEmpty()) {
@@ -1390,7 +1398,7 @@ final class TimerStore {
                     continue;
                 }
                 if (name.equals(key)) {
-                    count++;
+                    count = Math.max(0, count + delta);
                     found = true;
                 }
                 if (text.length() > 0) {
@@ -1399,11 +1407,11 @@ final class TimerStore {
                 text.append(name).append(':').append(count);
             }
         }
-        if (!found) {
+        if (!found && delta > 0) {
             if (text.length() > 0) {
                 text.append(';');
             }
-            text.append(key).append(":1");
+            text.append(key).append(':').append(delta);
         }
         return text.toString();
     }
@@ -1475,8 +1483,10 @@ final class TimerStore {
      * kan holdes op mod hinanden, indtil den automatiske kan staa alene.
      * Der taeles kun fremad: en fyring, der bliver laert igen med samme eller
      * en tidligere start, maa ikke taeles som en ny fyldning.
+     * 6.16: fyldmaengden foelger med, saa forbruget kan veje halv og fuld
+     * hver for sig.
      */
-    static boolean countWoodFillAuto(Context context, long at) {
+    static boolean countWoodFillAuto(Context context, long at, String fyld) {
         if (at <= 0) {
             return false;
         }
@@ -1484,13 +1494,7 @@ final class TimerStore {
         if (at <= newest) {
             return false;
         }
-        String years = trimYears(bump(prefs(context).getString("wood_auto_year", ""),
-                yearText(at)));
-        String days = bump(prefs(context).getString("wood_auto_day", ""), dayText(at));
-        saveNow(prefs(context).edit()
-                .putLong("wood_auto_at", at)
-                .putString("wood_auto_year", years)
-                .putString("wood_auto_day", days));
+        addWoodFillAuto(context, at, fyld);
         return true;
     }
 
@@ -1507,29 +1511,98 @@ final class TimerStore {
         saveNow(prefs(context).edit()
                 .remove("wood_auto_year")
                 .remove("wood_auto_day")
+                .remove("wood_auto_units_year")
+                .remove("wood_auto_units_day")
                 .remove("wood_auto_at"));
     }
 
-    /** Taeller en fyldning, der allerede er godkendt af reglen. */
-    static void addWoodFillAuto(Context context, long at) {
+    /** 6.16: nyeste tidspunkt, kurven har talt med i forbruget - eller 0. */
+    static long woodAutoAt(Context context) {
+        return prefs(context).getLong("wood_auto_at", 0L);
+    }
+
+    /**
+     * 6.16: retter vaegten for en fyring, der allerede er talt, naar maerket
+     * saettes, aendres eller fjernes, eller fyringen maales igen med et andet
+     * maerke. delta er i halv-enheder og kan vaere negativ; taelleren kommer
+     * ikke under nul.
+     */
+    static void adjustWoodFillAutoUnits(Context context, long at, int delta) {
+        String raw = prefs(context).getString("wood_auto_units_year", "");
+        if (at <= 0 || delta == 0 || raw == null || raw.isEmpty()
+                || woodAutoRebuild(context) < 616) {
+            // Taellerne er ikke bygget om endnu; ombygningen giver vaegten.
+            return;
+        }
+        String unitYears = bumpBy(raw, yearText(at), delta);
+        String unitDays = bumpBy(prefs(context).getString("wood_auto_units_day", ""),
+                dayText(at), delta);
+        saveNow(prefs(context).edit()
+                .putString("wood_auto_units_year", unitYears)
+                .putString("wood_auto_units_day", unitDays));
+    }
+
+    /**
+     * Taeller en fyldning, der allerede er godkendt af reglen.
+     * 6.16: fyldningen taelles baade som antal og i halv-enheder, saa
+     * rummeterne kan skelne halv fra fuld.
+     */
+    static void addWoodFillAuto(Context context, long at, String fyld) {
         if (at <= 0) {
             return;
         }
-        String years = trimYears(bump(prefs(context).getString("wood_auto_year", ""),
-                yearText(at)));
-        String days = bump(prefs(context).getString("wood_auto_day", ""), dayText(at));
+        int units = WoodVolume.units(fyld);
+        String years = trimYears(bumpBy(prefs(context).getString("wood_auto_year", ""),
+                yearText(at), 1));
+        String days = bumpBy(prefs(context).getString("wood_auto_day", ""),
+                dayText(at), 1);
+        String unitYears = trimYears(bumpBy(
+                prefs(context).getString("wood_auto_units_year", ""),
+                yearText(at), units));
+        String unitDays = bumpBy(prefs(context).getString("wood_auto_units_day", ""),
+                dayText(at), units);
         saveNow(prefs(context).edit()
                 .putLong("wood_auto_at", at)
                 .putString("wood_auto_year", years)
-                .putString("wood_auto_day", days));
+                .putString("wood_auto_day", days)
+                .putString("wood_auto_units_year", unitYears)
+                .putString("wood_auto_units_day", unitDays));
     }
 
     static int woodAutoFillsDay(Context context, String day) {
-        String raw = prefs(context).getString("wood_auto_day", "");
-        if (raw != null) {
+        return listValue(prefs(context).getString("wood_auto_day", ""), day);
+    }
+
+    static String woodAutoFillsYear(Context context) {
+        String raw = prefs(context).getString("wood_auto_year", "");
+        return raw == null ? "" : raw;
+    }
+
+    /**
+     * 6.16: forbruget vejet efter fyldmaengden. Taellerne staar i halv-enheder:
+     * 1 for en halv fyring og 2 for en fuld (eller en fyring uden maerke), saa
+     * 2 enheder er ét fuldt kammer. En halv fyring traekker altsaa forbruget
+     * ned med et halvt kammer.
+     */
+    static int woodAutoUnitsDay(Context context, String day) {
+        return listValue(prefs(context).getString("wood_auto_units_day", ""), day);
+    }
+
+    static String woodAutoUnitsYear(Context context) {
+        String raw = prefs(context).getString("wood_auto_units_year", "");
+        return raw == null ? "" : raw;
+    }
+
+    static int woodAutoUnitsInYear(Context context, String year) {
+        return listValue(woodAutoUnitsYear(context), year);
+    }
+
+    /** Finder tallet for én noegle i en liste som "2026:4;2025:22". */
+    private static int listValue(String raw, String key) {
+        if (raw != null && key != null) {
             for (String part : raw.split(";")) {
                 int colon = part.indexOf(':');
-                if (colon > 0 && part.substring(0, colon).trim().equals(day)) {
+                if (colon > 0 && part.substring(0, colon).trim().equals(key)) {
                     try {
                         return Integer.parseInt(part.substring(colon + 1).trim());
                     } catch (NumberFormatException ignored) {
@@ -1539,11 +1612,6 @@ final class TimerStore {
             }
         }
         return 0;
-    }
-
-    static String woodAutoFillsYear(Context context) {
-        String raw = prefs(context).getString("wood_auto_year", "");
-        return raw == null ? "" : raw;
     }
 
     /** Aaret for et tidspunkt som tekst, saa taellerne kan noegles. */

@@ -65,6 +65,15 @@ final class DayLog {
                     }
                 }
             }
+            // 6.16: forbruget vejes efter fyldmaengden. Halv-enhederne bruges,
+            // naar de findes; ellers regnes som foer med et helt kammer pr.
+            // fyring.
+            WoodFire.ensureFillAuto(context);
+            boolean vejet = !TimerStore.woodAutoUnitsYear(context).isEmpty();
+            int autoUnitsDay = vejet
+                    ? TimerStore.woodAutoUnitsDay(context, yesterday) : autoDay * 2;
+            int autoUnitsYear = vejet
+                    ? TimerStore.woodAutoUnitsInYear(context, year) : autoYear * 2;
             // Hvor mange af de seneste ti fyringer der faktisk har et
             // fyldmaerke. Det er tallet, der afgoer, om fyldknapperne kan
             // undvaeres - og om et tryk bliver tabt.
@@ -88,16 +97,22 @@ final class DayLog {
                     + ";auto_i_aar=" + autoYear
                     + ";rm_i_aar=" + (perFill > 0
                     ? WoodVolume.rm(fillsYear * perFill) : "-")
-                    // 5.53: forbruget regnes to gange - af trykkene (rm_*) og
-                    // af kurven (rm_auto_*) - saa de kan holdes op mod hinanden.
+                    // 5.53: forbruget staar to gange - af trykkene (rm_i_aar,
+                    // rm_dag) og af kurven (rm_auto_*). Knaptaellingen er frossen
+                    // siden 5.83 og vejes ikke. 6.16: kurvens rummeter vejes
+                    // efter fyldmaengden, og antallet af halve fyringer skrives
+                    // med, saa det kan ses, hvorfor tallet er lavere end
+                    // antal x et helt kammer.
                     + ";rm_dag=" + (perFill > 0
                     ? WoodVolume.rm(fillsDay * perFill) : "-")
                     + ";rm_auto_dag=" + (perFill > 0
-                    ? WoodVolume.rm(autoDay * perFill) : "-")
+                    ? WoodVolume.rm(WoodVolume.rmOfUnits(autoUnitsDay, perFill)) : "-")
                     + ";rm_auto_aar=" + (perFill > 0
-                    ? WoodVolume.rm(autoYear * perFill) : "-")
+                    ? WoodVolume.rm(WoodVolume.rmOfUnits(autoUnitsYear, perFill)) : "-")
                     + ";kammer=" + (perFill > 0 ? "ja" : "nej")
-                    + ";fyld_daekning=" + marked + "/" + counted);
+                    + ";fyld_daekning=" + marked + "/" + counted
+                    + ";auto_halv_dag=" + Math.max(0, 2 * autoDay - autoUnitsDay)
+                    + ";auto_halv_aar=" + Math.max(0, 2 * autoYear - autoUnitsYear));
         } catch (Exception ignored) {
             // Et resume maa ikke kunne stoppe et tjek.
         }
