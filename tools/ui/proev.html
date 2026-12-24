@@ -69,7 +69,7 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
 
 <script type="text/plain" id="bro">
 (function () {
-  var tilstand = { sound: "lyd", ringing: false, snooze: 0 };
+  var tilstand = { sound: "lyd", ringing: false, snooze: 0, augerUntil: 0 };
   var NU = Math.floor(Date.now() / 1000);
 
   /* Afspilningen ligger i siderammen: hver linje er ét minut af en kurve,
@@ -147,6 +147,10 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
         hopper_consumption_24h: 0
       },
       timer: { active: false, mode: "timer", manual: false, stop_at: 0, last_error: null, events: [] },
+      auger: tilstand.augerUntil > Date.now() / 1000 ? {
+        active: true,
+        until: tilstand.augerUntil
+      } : { active: false, until: null },
       config: config(),
       exact_alarm: true,
       battery_ok: true,
@@ -177,6 +181,14 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
     }
     if (navn === "dismissTempAlarm") {
       tilstand.ringing = false;
+      return status();
+    }
+    if (navn === "startAugerForce") {
+      tilstand.augerUntil = Math.floor(Date.now() / 1000) + (Number(args[0]) || 15) * 60;
+      return status();
+    }
+    if (navn === "stopAugerForce") {
+      tilstand.augerUntil = 0;
       return status();
     }
     if (navn === "pickAlarmTone") {

@@ -382,6 +382,10 @@ ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. En 
       <button class="btn danger" id="manualOff">Sluk fyret</button>
     </div>
     <div class="hint" id="manualHint">Tænder og slukker uden tidsbegrænsning, så fyret kører, til du slukker det.</div>
+    <label for="augerMinutes" style="margin-top:16px">Tvangskør ekstern snegl i antal minutter</label>
+    <input type="number" id="augerMinutes" value="15" min="1" max="15" step="1" inputmode="numeric" />
+    <button class="btn primary" id="augerForce" style="margin-top:10px">Tvangskør ekstern snegl i 15 min</button>
+    <div class="hint" id="augerHint">Den eksterne snegl tvangskøres i det valgte antal minutter og standser af sig selv bagefter. Brug den, når fyret er løbet tør for piller, så sneglen bliver fyldt helt op. Højst 15 minutter pr. gang.</div>
   </details>
 
   <!-- Tænd -->
@@ -653,6 +657,7 @@ const $ = (id) => document.getElementById(id);
 let tickHandle = null;
 let lastTimer = null;
 let lastController = null;
+let lastAuger = null;
 let userPrefilled = false;
 let tempPrefilled = false;
 let woodPrefilled = false;
@@ -931,6 +936,9 @@ function render(status) {
     manualHint = "Status på fyret kunne ikke læses lige nu.";
   }
   $("manualHint").textContent = manualHint;
+  lastAuger = status.auger || null;
+  renderAuger(configured);
+  if (lastAuger && lastAuger.active) startAugerTick(); else stopAugerTick();
   let hint = "Tænder kun, når fyret er stoppet.";
   if (!configured) hint = "Sæt dit StokerCloud-login op først.";
   else if (busy) hint = "Der kører allerede en timer.";
@@ -1753,6 +1761,9 @@ async function calRunAuger(seconds) {
     return false;
   }
   calAugerForced = seconds > 0;
+  // Manuel-knappen skal foelge med straks, ikke foerst ved naeste statuskald.
+  renderAuger(configuredNow);
+  if (!calTest.on) refresh();
   return true;
 }
 
@@ -1788,6 +1799,8 @@ async function calAbort() {
   }
   calAugerForced = false;
   calActive = false;
+  renderAuger(configuredNow);
+  if (!calTest.on) refresh();
   $("calRun").classList.add("hidden");
   $("calIntro").classList.remove("hidden");
   calIntroSay(calTest.on
@@ -1937,6 +1950,10 @@ function calStepFill() {
     calSay("Sneglen kører i " + minutes + " minutter. Kør gerne et par minutter ekstra, så sneglen er helt fyldt.");
     calStartCountdown(minutes * 60, () => {
       $("calFillStart").disabled = false;
+      // Feltet standser selv efter det antal sekunder, der blev sendt.
+      calAugerForced = false;
+      renderAuger(configuredNow);
+      if (!calTest.on) refresh();
       calSay("Sneglen er stoppet igen. Tøm spanden før afvejningen.");
     });
   });
@@ -1950,7 +1967,19 @@ function calStepFill() {
     calSay("Sneglen er stoppet.");
   });
 
-  $("calFillNext").addEventListener("click", () => calGoto(2));
+  $("calFillNext").addEventListener("click", async () => {
+    // Stoppes sneglen ikke, foer guiden gaar videre, blev den ved med at
+    // koere under afvejningen - og Manuel-knappen ville staa laast.
+    if (calAugerForced) {
+      calStopRunTimer();
+      calRunLeft = 0;
+      calClockPaint();
+      $("calFillStart").disabled = false;
+      if (!(await calRunAuger(0))) return;
+      calSay("Sneglen er stoppet.");
+    }
+    calGoto(2);
+  });
 }
 
 /* Trin 3: selve afvejningen - 360 sekunder, startet af appen. */
@@ -1974,7 +2003,7 @@ function calStepWeigh() {
     calSay("Sneglen kører nu. Lad spanden stå, til tiden er gået.");
     calStartCountdown(360, async () => {
       $("calWeighStart").disabled = false;
-      await calCall("augerRun", 0);
+      await calRunAuger(0);
       calSay("Tiden er gået, og sneglen er stoppet. Vej pillerne…");
       setTimeout(() => { if (calActive) calGoto(3); }, 900);
     });
@@ -2740,6 +2769,108 @@ $("manualOff").addEventListener("click", async () => {
   const result = await call("stop");
   if (result.error) setError(result.error); else setError(null);
   await refresh();
+});
+
+/* 6.18: tvangskørsel af den eksterne snegl. Knappen skifter til Stop,
+   mens sneglen kører, og tilbage igen når tiden er gået. */
+let augerBusy = false;
+let augerTick = null;
+/* Standardteksten staar i markup; den bruges igen, naar sneglen stopper. */
+const AUGER_HINT = $("augerHint") ? $("augerHint").textContent : "";
+
+function augerSecondsLeft() {
+  if (!lastAuger || !lastAuger.active) return 0;
+  const until = Number(lastAuger.until);
+  if (!(until > 0)) return 0;
+  return Math.max(0, Math.ceil(until - Date.now() / 1000));
+}
+
+function renderAuger(configured) {
+  const button = $("augerForce");
+  if (!button) return;
+  const active = !!(lastAuger && lastAuger.active);
+  const minutes = Number($("augerMinutes").value);
+  const shown = isFinite(minutes) && minutes >= 1 && minutes <= 15
+    ? Math.round(minutes) : "?";
+  // Under kalibreringens afvejning maa knappen ikke stoppe sneglen og
+  // ødelægge vægten - guiden har sine egne stopknapper. Laasen bruger
+  // guidens eget flag, saa den gaelder fra foerste sekund, foer status er
+  // hentet igen.
+  const fromCal = calActive && calAugerForced && !calTest.on;
+  const running = active || fromCal;
+  button.textContent = running
+    ? "Stop tvangskøring"
+    : "Tvangskør ekstern snegl i " + shown + " min";
+  button.classList.toggle("danger", running);
+  button.classList.toggle("primary", !running);
+  button.disabled = !configured || augerBusy || fromCal;
+  $("augerMinutes").disabled = !configured || running;
+  let hint = AUGER_HINT;
+  if (!configured) hint = "Sæt dit StokerCloud-login op først.";
+  else if (fromCal) {
+    hint = "Sneglen kører fra kalibreringen – stop den i guiden, eller afbryd kalibreringen.";
+  } else if (active) {
+    hint = "Den eksterne snegl tvangskører – standser af sig selv om "
+      + fmtTime(Math.max(1, augerSecondsLeft()))
+      + ". Tryk Stop tvangskøring for at stoppe nu.";
+  }
+  $("augerHint").textContent = hint;
+}
+
+function stopAugerTick() {
+  if (augerTick) {
+    clearInterval(augerTick);
+    augerTick = null;
+  }
+}
+
+function startAugerTick() {
+  if (augerTick) return;
+  augerTick = setInterval(() => {
+    if (!lastAuger || !lastAuger.active) {
+      stopAugerTick();
+      return;
+    }
+    if (augerSecondsLeft() <= 0) {
+      stopAugerTick();
+      // Java rydder tilstanden og skriver slutningen ved næste statuskald.
+      refresh();
+      return;
+    }
+    if (!document.hidden) renderAuger(configuredNow);
+  }, 1000);
+}
+
+$("augerMinutes").addEventListener("input", () => {
+  if (lastAuger && lastAuger.active) return;
+  renderAuger(configuredNow);
+});
+
+$("augerForce").addEventListener("click", async () => {
+  if (augerBusy) return;
+  if (calActive && calAugerForced && !calTest.on) return;
+  const active = !!(lastAuger && lastAuger.active);
+  let minutes = 0;
+  if (!active) {
+    minutes = Number($("augerMinutes").value);
+    if (!isFinite(minutes) || minutes < 1 || minutes > 15
+        || Math.round(minutes) !== minutes) {
+      setError("Vælg et helt antal minutter mellem 1 og 15.");
+      return;
+    }
+    if (!confirm("Tvangskør ekstern snegl i " + minutes + " min?")) return;
+  }
+  augerBusy = true;
+  renderAuger(configuredNow);
+  const result = active
+    ? await call("stopAugerForce")
+    : await call("startAugerForce", minutes);
+  augerBusy = false;
+  if (result && result.auger) render(result);
+  else await refresh();
+  // En afvisning fra StokerCloud skal blive staaende i fejlboxen, ogsaa
+  // naar refresh() lige har hentet en frisk status uden fejl.
+  if (result && result.error) setError(result.error);
 });
 
 $("startBtn").addEventListener("click", async () => {

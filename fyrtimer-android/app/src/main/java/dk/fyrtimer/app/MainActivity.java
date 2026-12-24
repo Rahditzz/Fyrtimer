@@ -335,6 +335,18 @@ public class MainActivity extends Activity {
             background(id, () -> runAuger(seconds));
         }
 
+        /** 6.18: Manuel styring - tvangskør den eksterne snegl i x minutter. */
+        @JavascriptInterface
+        public void startAugerForce(int id, int minutes) {
+            background(id, () -> MainActivity.this.startAugerForce(minutes));
+        }
+
+        /** 6.18: Manuel styring - stop tvangskørslen af den eksterne snegl. */
+        @JavascriptInterface
+        public void stopAugerForce(int id) {
+            background(id, MainActivity.this::stopAugerForce);
+        }
+
         @JavascriptInterface
         public void augerValue(int id) {
             backgroundOn(settingsWorker, id, MainActivity.this::augerValue);
@@ -909,11 +921,31 @@ public class MainActivity extends Activity {
             }
         }
         logStatus(controller, error);
+        // 6.18: den eksterne snegl standser af sig selv, naar tiden er gaaet.
+        // Ryd tilstanden én gang, saa knappen i Manuel styring gaar tilbage,
+        // og skriv slutningen i loggen. Tjekket ligger efter opslaget, saa
+        // tiden ogsaa er rigtig, hvis den udloed undervejs.
+        long augerAt = System.currentTimeMillis();
+        long augerUntil = TimerStore.augerForceUntil(this);
+        if (augerUntil > 0 && augerAt >= augerUntil) {
+            int wasSeconds = TimerStore.augerForceSeconds(this);
+            TimerStore.clearAugerForce(this);
+            logAugerExpired(augerUntil, wasSeconds);
+            augerUntil = 0;
+        }
         try {
             out.put("ok", error == null);
             out.put("error", error == null ? JSONObject.NULL : error);
             out.put("controller", controller == null ? JSONObject.NULL : controller);
             out.put("timer", TimerStore.timerJson(this));
+            // 6.18: om den eksterne snegl tvangskoerer lige nu, og hvornaar
+            // den standser af sig selv. Knappen i Manuel styring viser Stop,
+            // saa laenge den er aktiv - ogsaa efter en genstart af appen.
+            JSONObject auger = new JSONObject();
+            boolean augerActive = augerUntil > augerAt;
+            auger.put("active", augerActive);
+            auger.put("until", augerActive ? augerUntil / 1000L : JSONObject.NULL);
+            out.put("auger", auger);
             JSONObject config = new JSONObject();
             config.put("configured", configured);
             config.put("user", user);
@@ -1314,7 +1346,12 @@ public class MainActivity extends Activity {
         if (TimerStore.stopAt(this) > 0L || TimerStore.forceMode(this) || TimerStore.manual(this)) {
             return failure("Stop timeren eller tving-tilstanden, før du logger ud");
         }
+        if (TimerStore.augerForceUntil(this) > System.currentTimeMillis()) {
+            return failure("Stop tvangskøringen af sneglen, før du logger ud");
+        }
         TimerStore.clearCredentials(this);
+        // 6.18: en udloebet tvangskoersel maa ikke blive liggende til naeste login.
+        TimerStore.clearAugerForce(this);
         Stoker.forgetToken();
         TempNotice.clear(this);
         TempAlarm.clearAll(this);
@@ -1737,6 +1774,9 @@ public class MainActivity extends Activity {
         if (count < 0) {
             return failure("Kunne ikke skrive indstillingerne på telefonen");
         }
+        // 6.18: en gammel tvangskoersel i backuppen maa ikke faa knappen til
+        // at vise Stop, eller skrive et falsk slut-tidspunkt i loggen.
+        TimerStore.clearAugerForce(this);
         TimerStore.setWoodSamples(this, pendingAllBackup.optString("samples", ""));
         String log = pendingAllBackup.optString("log", "");
         if (!log.isEmpty()) {
@@ -1900,19 +1940,91 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    // -- snegl: kalibrering -------------------------------------------------- //
+    // -- snegl: tvangskoersel og kalibrering --------------------------------- //
 
-    private JSONObject runAuger(int seconds) throws Exception {
+    /** HoEjeste antal sekunder pr. tvangskoersel (15 min, som NBE anbefaler). */
+    private static final int MAX_AUGER_SECONDS = 900;
+
+    /** 6.18: slutningen, naar den eksterne snegl har koert sin tid ud. */
+    private void logAugerExpired(long until, int seconds) {
+        Diag.log(this, "snegl;tvang;slut;grund=tid;sek=" + seconds
+                + ";til=" + (until / 1000L));
+        TimerStore.addEvent(this, "Tvangskøringen af sneglen sluttede efter "
+                + Math.max(1, seconds / 60) + " min");
+    }
+
+    /**
+     * 6.18: tvangskoerer den eksterne snegl i et antal sekunder (0 = stop).
+     * Felterne er NBE's "Tvangskør Ekstern Snegl" (auger.forced_run), som
+     * fylder sneglen efter tom koersel. Tilstanden gemmes, saa knappen i
+     * Manuel styring bliver staaende som "Stop tvangskøring", ogsaa hvis
+     * appen genstartes, mens sneglen koerer. Feltet standser selv, naar tiden
+     * er gaaet; status() rydder tilstanden og skriver slutningen i loggen.
+     * Kilde er "manuel" (knappen) eller "kalibrering" (guiden).
+     */
+    private JSONObject driveAuger(int seconds, String source) throws Exception {
         if (!TimerStore.configured(this)) {
             return failure("Sæt StokerCloud-brugernavn op først");
         }
-        int run = Math.max(0, Math.min(900, seconds));
-        Stoker.forceAuger(TimerStore.user(this), TimerStore.password(this), run);
-        TimerStore.addEvent(this, run == 0 ? "Sneglen stoppet" : "Snegl kører " + run + " sekunder");
+        int run = Math.max(0, Math.min(MAX_AUGER_SECONDS, seconds));
+        long now = System.currentTimeMillis();
+        try {
+            Stoker.forceAuger(TimerStore.user(this), TimerStore.password(this), run);
+        } catch (Exception exc) {
+            String fail = message(exc).replace(';', ' ').replace('\n', ' ').replace('\r', ' ');
+            Diag.log(this, "snegl;" + (run == 0 ? "stop" : "tvang") + ";nej;kilde=" + source
+                    + ";sek=" + run + ";fejl=" + fail);
+            throw exc;
+        }
+        if (run == 0) {
+            long until = TimerStore.augerForceUntil(this);
+            boolean wasActive = until > now;
+            if (until > 0 && !wasActive) {
+                // Tiden var gaaet, men status havde ikke ryddet tilstanden
+                // endnu: skriv slutningen, saa den ikke mangler i loggen.
+                logAugerExpired(until, TimerStore.augerForceSeconds(this));
+            }
+            TimerStore.clearAugerForce(this);
+            Diag.log(this, "snegl;stop;kilde=" + source
+                    + (wasActive ? ";var_til=" + ((until - now) / 1000L) + "s" : ""));
+            if (wasActive) {
+                TimerStore.addEvent(this, "Tvangskøringen af sneglen er stoppet");
+            }
+        } else {
+            long until = now + run * 1000L;
+            TimerStore.saveAugerForce(this, until, run);
+            Diag.log(this, "snegl;tvang;kilde=" + source + ";sek=" + run
+                    + ";til=" + (until / 1000L));
+            TimerStore.addEvent(this, "Ekstern snegl tvangskører i " + (run / 60) + " min");
+        }
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("seconds", run);
         return out;
+    }
+
+    /** Kalibreringsguidens kald: samme felt, men et lille svar til guiden. */
+    private JSONObject runAuger(int seconds) throws Exception {
+        return driveAuger(seconds, "kalibrering");
+    }
+
+    /** Knappen i Manuel styring: starter den eksterne snegl i x minutter. */
+    private JSONObject startAugerForce(int minutes) throws Exception {
+        int selected = Math.max(1, Math.min(MAX_AUGER_SECONDS / 60, minutes));
+        JSONObject result = driveAuger(selected * 60, "manuel");
+        if (!result.optBoolean("ok", false)) {
+            return result;
+        }
+        return status();
+    }
+
+    /** Knappen Stop tvangskøring i Manuel styring. */
+    private JSONObject stopAugerForce() throws Exception {
+        JSONObject result = driveAuger(0, "manuel");
+        if (!result.optBoolean("ok", false)) {
+            return result;
+        }
+        return status();
     }
 
     /** Fyrets nuværende "snegl ydelse pr. 6 minutter", hvis feltet findes. */

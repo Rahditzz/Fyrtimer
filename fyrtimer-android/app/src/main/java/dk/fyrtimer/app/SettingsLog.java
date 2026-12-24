@@ -44,6 +44,7 @@ final class SettingsLog {
             "wood_chamber_", "wood_weather_hist", "settings", "temp_ringing",
             "temp_below_at",
             "snooze_until", "ignored_burn", "temp_notice", "watch_",
+            "auger_force_",
     };
 
     private SettingsLog() {

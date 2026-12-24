@@ -28,7 +28,10 @@ afvist præcise alarmer, vises en bjælke øverst med en knap, der åbner den ri
 indstilling. Under Status står desuden den sidste fejl, hvis appen er gået ned.
 
 **Manuel styring** — *Tænd fyret* og *Sluk fyret* uden nogen timer. Fyret kører, til du
-slukker det, og knapperne retter sig efter fyrets faktiske tilstand.
+slukker det, og knapperne retter sig efter fyrets faktiske tilstand. Her ligger også
+**Tvangskør ekstern snegl**: skriv antal minutter (1–15) og tryk knappen, når fyret har været
+løbet tør for piller, så den eksterne snegl bliver fyldt helt op. Mens sneglen kører,
+står der *Stop tvangskøring* på knappen; den standser ellers selv, når tiden er gået.
 
 **Timer** — tænd i et valgt antal minutter (1–1440). Appen slukker selv, når tiden er
 gået, også hvis appen er lukket. *Stop nu* slukker med det samme; *Lad den køre*

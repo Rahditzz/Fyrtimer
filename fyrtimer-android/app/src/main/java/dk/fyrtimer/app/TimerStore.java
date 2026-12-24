@@ -150,6 +150,34 @@ final class TimerStore {
         prefs(context).edit().putBoolean("manual", manual).apply();
     }
 
+    /**
+     * 6.18: tidspunktet, hvor tvangskoerslen af den eksterne snegl standser af
+     * sig selv (millisekunder). 0 = ingen tvangskoersel. Felterne er undtaget i
+     * SettingsLog med forstavelsen "auger_force_".
+     */
+    static long augerForceUntil(Context context) {
+        return prefs(context).getLong("auger_force_until", 0L);
+    }
+
+    /** Antal sekunder, den koerende tvangskoersel blev sat til. */
+    static int augerForceSeconds(Context context) {
+        return prefs(context).getInt("auger_force_seconds", 0);
+    }
+
+    static void saveAugerForce(Context context, long until, int seconds) {
+        prefs(context).edit()
+                .putLong("auger_force_until", until)
+                .putInt("auger_force_seconds", seconds)
+                .apply();
+    }
+
+    static void clearAugerForce(Context context) {
+        prefs(context).edit()
+                .remove("auger_force_until")
+                .remove("auger_force_seconds")
+                .apply();
+    }
+
     /** Tving-tilstand: differens under er sat op og skal sættes tilbage bagefter. */
     static void saveForce(Context context, long startedAt, long stopAt, int minutes,
                           String original, String forced) {

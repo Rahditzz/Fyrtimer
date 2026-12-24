@@ -355,6 +355,58 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.18 (bygget 24/12)
+
+**Knap til at tvangskøre den eksterne snegl.** Under «Manuel styring» er der
+kommet et felt til antal minutter og en knap, der tvangskører den eksterne
+snegl, når fyret har været løbet tør for piller og sneglen skal fyldes helt op.
+Mens sneglen kører, skifter knappen til «Stop tvangskøring».
+
+- Feltet er NBE's «Tvangskør Ekstern Snegl» (`auger.forced_run`, menuen
+  `hopper`), det samme kald kalibreringen bruger (`Stoker.forceAuger`).
+  Det er den eksterne snegl, ikke den interne doseringssnegl.
+- 1–15 minutter pr. gang. 15 minutter er NBE's anbefaling og samme loft
+  (900 sekunder) som kalibreringen allerede klipper ved.
+- Tryk på knappen spørger først «Tvangskør ekstern snegl i X min?». Stop
+  spørger ikke. Imens den kører, er minutfeltet låst.
+- Tilstanden ligger i `TimerStore` (`auger_force_until`,
+  `auger_force_seconds`), så knappen også viser «Stop tvangskøring», hvis
+  appen genstartes eller åbnes igen, mens sneglen kører. Feltet
+  `auger.forced_run` standser selv efter det antal sekunder, der er sendt.
+  En fuld backup rydder tilstanden ved gendannelse, så en gammel kørsel ikke
+  dukker op igen.
+- `status()` har fået `auger` med `{active, until}`. Er tiden gået, ryddes
+  tilstanden i `status()` efter opslaget, og slutningen skrives i loggen.
+  Knappen går tilbage til «Tvangskør ekstern snegl i X min».
+- Kalibreringens `augerRun` bruger samme hjælper (`driveAuger`), så en
+  snegl, der kører fra kalibreringen, også vises som «Stop tvangskøring».
+  Kører kalibreringen sneglen, er Manuel-knappen låst med en henvisning til
+  guiden, så et tryk ikke ødelægger en afvejning. Låsen følger guidens egne
+  flag (`calActive` og `calAugerForced`) fra første sekund, og `calRunAuger`
+  og `calAbort` henter straks frisk status, så knappen ikke venter op til
+  25 sekunder. «Videre til afvejning» stopper sneglen, hvis den stadig
+  kører. `calAugerForced` ryddes nu både i trin 2 (feltet standser selv) og
+  i trin 3 (via `calRunAuger(0)`), så en senere «Afbryd kalibrering» ikke
+  stopper en manuel kørsel.
+- Trykkes Stop efter udløb, men før næste statuskald, skriver `driveAuger`
+  alligevel `snegl;tvang;slut;grund=tid;…`, så slutningen ikke mangler i
+  loggen. `logout` rydder en udløbet tilstand.
+- En afvist skrivning fra StokerCloud bliver stående i fejlboxen efter
+  `refresh()`, så knappen ikke bare ser død ud.
+- Loggen: `snegl;tvang;kilde=manuel|kalibrering;sek=…;til=…`,
+  `snegl;stop;kilde=…`, `snegl;tvang;slut;grund=tid;sek=…;til=…` og
+  `snegl;tvang;nej;…;fejl=…` (eller `snegl;stop;nej;…`). Tryk logges som
+  `tryk;…` som de andre knapper.
+- Hændelseslisten får en linje ved start, stop (kun hvis noget kørte) og
+  udløb.
+- `logout` nægter at logge ud, mens sneglen tvangskører.
+- `auger_force_` er undtaget i `SettingsLog`, så tilstanden ikke støjer i
+  indstillingsloggen.
+- Prøvesiden (`tools/ui/proev.html`) har fået en falsk `auger`-tilstand, så
+  knappen kan ses skifte uden telefon.
+- Rører ikke brændefyr, pilleestimat, ur, anker eller fyringslogik.
+- Ikke set i drift endnu.
+
 ## 6.17 (bygget 22/12)
 
 **Fyldknapperne virker hele fyringen.** Thomas kunne ikke mærke en fyring med

@@ -135,8 +135,11 @@ final class Stoker {
     }
 
     /**
-     * Kører sneglen i et antal sekunder, eller stopper den med 0. Det er det
-     * samme kald, som StokerClouds egen "kør snegl"-knap bruger.
+     * Tvangskører den eksterne snegl i et antal sekunder, eller stopper den med
+     * 0. Det er NBE's "Tvangskør Ekstern Snegl" (auger.forced_run under menuen
+     * hopper), som fylder sneglen efter tom kørsel - det samme kald, som
+     * StokerClouds egen "kør snegl"-knap bruger. Den interne doseringssnegl er
+     * et andet felt. Kalderne klipper ved 900 sekunder (15 minutter).
      */
     static void forceAuger(String user, String password, int seconds) throws StokerException {
         setMenuValue("hopper", "auger.forced_run", String.valueOf(seconds), user, password);
