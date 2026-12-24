@@ -355,6 +355,29 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.19 (bygget 24/12)
+
+**Minutfeltet husker det sidste valg.** Under «Manuel styring» står antallet af
+minutter tilbage som det, du sidst satte tvangskørslen af den eksterne snegl
+til — også efter at appen har været lukket eller telefonen har været genstartet.
+
+- Valget gemmes i `TimerStore` som `auger_force_minutes` (1–15, standard 15).
+  Det gemmes, når knappen starter en manuel tvangskørsel (`startAugerForce`),
+  også hvis StokerCloud afviser kaldet bagefter. Stop ændrer det ikke, og
+  kalibreringens eget minutfelt (`calFillMin`) rører det ikke.
+- `status()` har fået `config.auger_minutes`, og siden sætter feltet ud fra det
+  én gang (`augerMinutesLoaded`), så de faste statusopdateringer hver 25. sekund
+  ikke skriver over det, brugeren er ved at taste. Mangler feltet, eller er
+  værdien uden for 1–15, bliver feltet stående på 15.
+- Når værdien ændres, skrives `snegl;minutter;fra=…;til=…` i loggen.
+  `auger_force_` er fortsat undtaget i `SettingsLog`, så valget ikke støjer i
+  indstillingsloggen.
+- Valget følger med i en fuld backup som de andre ikke-hemmelige indstillinger.
+  En gammel backup uden nøglen giver 15. Logout rydder det ikke.
+- Prøvesiden (`tools/ui/proev.html`) efterligner også den huskede værdi.
+- Rører ikke brændefyr, pilleestimat, ur, anker eller fyringslogik.
+- Ikke set i drift endnu.
+
 ## 6.18 (bygget 24/12)
 
 **Knap til at tvangskøre den eksterne snegl.** Under «Manuel styring» er der

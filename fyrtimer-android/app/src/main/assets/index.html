@@ -658,6 +658,7 @@ let tickHandle = null;
 let lastTimer = null;
 let lastController = null;
 let lastAuger = null;
+let augerMinutesLoaded = false;
 let userPrefilled = false;
 let tempPrefilled = false;
 let woodPrefilled = false;
@@ -868,6 +869,7 @@ function render(status) {
 
   const configured = !!(status.config && status.config.configured);
   configuredNow = configured;
+  applyAugerMinutes(status.config);
   const running = controller ? controller.running : null;
 
   const head = $("statusHead");
@@ -2777,6 +2779,22 @@ let augerBusy = false;
 let augerTick = null;
 /* Standardteksten staar i markup; den bruges igen, naar sneglen stopper. */
 const AUGER_HINT = $("augerHint") ? $("augerHint").textContent : "";
+
+/* 6.19: feltet husker det antal minutter, tvangskørslen sidst blev sat til,
+   også efter at appen har været lukket. Værdien sættes kun én gang, så de
+   faste statusopdateringer hver 25. sekund ikke skriver over det, brugeren
+   er ved at taste. Mangler feltet eller er værdien ugyldig, bliver feltet
+   stående på standarden 15. */
+function applyAugerMinutes(config) {
+  if (augerMinutesLoaded || !config) return;
+  const field = $("augerMinutes");
+  if (!field) return;
+  const stored = Number(config.auger_minutes);
+  if (!isFinite(stored) || stored < 1 || stored > 15
+      || Math.round(stored) !== stored) return;
+  field.value = String(stored);
+  augerMinutesLoaded = true;
+}
 
 function augerSecondsLeft() {
   if (!lastAuger || !lastAuger.active) return 0;

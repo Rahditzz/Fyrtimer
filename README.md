@@ -32,6 +32,8 @@ slukker det, og knapperne retter sig efter fyrets faktiske tilstand. Her ligger 
 **Tvangskør ekstern snegl**: skriv antal minutter (1–15) og tryk knappen, når fyret har været
 løbet tør for piller, så den eksterne snegl bliver fyldt helt op. Mens sneglen kører,
 står der *Stop tvangskøring* på knappen; den standser ellers selv, når tiden er gået.
+Feltet husker det antal minutter, du sidst satte tvangskørslen til — også efter at appen
+har været lukket.
 
 **Timer** — tænd i et valgt antal minutter (1–1440). Appen slukker selv, når tiden er
 gået, også hvis appen er lukket. *Stop nu* slukker med det samme; *Lad den køre*

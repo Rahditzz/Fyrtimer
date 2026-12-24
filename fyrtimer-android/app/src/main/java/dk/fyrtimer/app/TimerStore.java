@@ -178,6 +178,23 @@ final class TimerStore {
                 .apply();
     }
 
+    /**
+     * 6.19: antal minutter, som knappen i Manuel styring sidst satte
+     * tvangskoerslen af den eksterne snegl til. 1-15, standard 15 (samme
+     * graense som NBE anbefaler). Noeglen er undtaget i SettingsLog med
+     * forstavelsen "auger_force_"; aendringen skrives i stedet i loggen som
+     * "snegl;minutter", naar den gemmes.
+     */
+    static int augerMinutes(Context context) {
+        int minutes = prefs(context).getInt("auger_force_minutes", 15);
+        return minutes >= 1 && minutes <= 15 ? minutes : 15;
+    }
+
+    static void saveAugerMinutes(Context context, int minutes) {
+        int value = Math.max(1, Math.min(15, minutes));
+        prefs(context).edit().putInt("auger_force_minutes", value).apply();
+    }
+
     /** Tving-tilstand: differens under er sat op og skal sættes tilbage bagefter. */
     static void saveForce(Context context, long startedAt, long stopAt, int minutes,
                           String original, String forced) {

@@ -949,6 +949,9 @@ public class MainActivity extends Activity {
             JSONObject config = new JSONObject();
             config.put("configured", configured);
             config.put("user", user);
+            // 6.19: antal minutter, knappen sidst tvangskoerte den eksterne
+            // snegl i, saa feltet staar med samme tal efter en genstart.
+            config.put("auger_minutes", TimerStore.augerMinutes(this));
             config.put("temp_alarm", TimerStore.tempAlarm(this));
             config.put("temp_threshold", TimerStore.tempThreshold(this));
             config.put("temp_check_minutes", TimerStore.tempCheckMinutes(this));
@@ -2011,6 +2014,14 @@ public class MainActivity extends Activity {
     /** Knappen i Manuel styring: starter den eksterne snegl i x minutter. */
     private JSONObject startAugerForce(int minutes) throws Exception {
         int selected = Math.max(1, Math.min(MAX_AUGER_SECONDS / 60, minutes));
+        // 6.19: husk valget til naeste gang, ogsaa naar appen har vaeret
+        // lukket. Det gemmes, foer StokerCloud kaldes, saa valget ikke gaar
+        // tabt, hvis kaldet bliver afvist.
+        int wasMinutes = TimerStore.augerMinutes(this);
+        TimerStore.saveAugerMinutes(this, selected);
+        if (wasMinutes != selected) {
+            Diag.log(this, "snegl;minutter;fra=" + wasMinutes + ";til=" + selected);
+        }
         JSONObject result = driveAuger(selected * 60, "manuel");
         if (!result.optBoolean("ok", false)) {
             return result;

@@ -69,7 +69,7 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
 
 <script type="text/plain" id="bro">
 (function () {
-  var tilstand = { sound: "lyd", ringing: false, snooze: 0, augerUntil: 0 };
+  var tilstand = { sound: "lyd", ringing: false, snooze: 0, augerUntil: 0, augerMinutes: 15 };
   var NU = Math.floor(Date.now() / 1000);
 
   /* Afspilningen ligger i siderammen: hver linje er ét minut af en kurve,
@@ -91,6 +91,7 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
     return {
       configured: true,
       user: "thomas",
+      auger_minutes: tilstand.augerMinutes,
       temp_alarm: true,
       temp_threshold: 60,
       temp_check_minutes: 5,
@@ -184,7 +185,9 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
       return status();
     }
     if (navn === "startAugerForce") {
-      tilstand.augerUntil = Math.floor(Date.now() / 1000) + (Number(args[0]) || 15) * 60;
+      var minutter = Math.max(1, Math.min(15, Math.round(Number(args[0]) || 15)));
+      tilstand.augerMinutes = minutter;
+      tilstand.augerUntil = Math.floor(Date.now() / 1000) + minutter * 60;
       return status();
     }
     if (navn === "stopAugerForce") {
