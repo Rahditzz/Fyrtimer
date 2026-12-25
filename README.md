@@ -282,6 +282,9 @@ der aldrig slettes noget — og den bliver aldrig sendt nogen steder hen af sig 
 en besked. Filen overskrives ved hvert tryk, så der altid ligger én frisk log, og git gemmer hver
 afsendelse i historikken. Der sendes kun, når du selv trykker; intet går af sig selv.
 
+Telefonens mærke og model står i commit-beskeden og på `log;github;sendt`-linjen, så afsendelser fra
+to telefoner kan skelnes.
+
 Knappen kræver et **fine-grained token** fra GitHub med adgang til kun dette repo og tilladelsen
 **Contents: read and write**. Tokenet limes ind under *Log* og gemmes krypteret på telefonen med
 samme nøgle som StokerCloud-adgangskoden — det står hverken i appen eller i repoet. Under knappen

@@ -1,6 +1,7 @@
 package dk.fyrtimer.app;
 
 import android.content.Context;
+import android.os.Build;
 import android.util.Base64;
 
 import org.json.JSONObject;
@@ -76,10 +77,14 @@ final class GitHubLog {
         // Filen findes måske ikke endnu - så oprettes den uden sha.
         String sha = existingSha(address, token);
 
+        // 6.20: telefonens maerke og model foelger med i commit-beskeden og
+        // i loglinjen, saa en afsendelse kan ses at komme fra en bestemt
+        // telefon, naar to telefoner skriver til samme fil.
+        String device = device();
         JSONObject body = new JSONObject();
         body.put("message", "Log fra telefonen"
                 + (version == null || version.isEmpty() ? "" : " (" + version + ")")
-                + " - " + lines + " linjer");
+                + " - " + lines + " linjer - " + device);
         body.put("content", base64);
         body.put("branch", BRANCH);
         if (sha != null) {
@@ -101,7 +106,8 @@ final class GitHubLog {
         }
 
         Diag.log(context, "log;github;sendt;linjer=" + lines + ";kB="
-                + Math.max(1, Math.round(data.length / 1024f)) + ";sti=" + PATH);
+                + Math.max(1, Math.round(data.length / 1024f)) + ";sti=" + PATH
+                + ";enhed=" + device);
 
         JSONObject out = new JSONObject();
         out.put("ok", true);
@@ -127,6 +133,22 @@ final class GitHubLog {
         } catch (Exception exc) {
             return null;
         }
+    }
+
+    /**
+     * 6.20: telefonens maerke og model, fx "samsung SM-S942B", saa en
+     * afsendelse kan ses at komme fra en bestemt telefon, naar to telefoner
+     * skriver til samme fil. Semikolon og linjeskift erstattes, saa vaerdien
+     * ikke kan dele loglinjens felter.
+     */
+    private static String device() {
+        String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+        String model = Build.MODEL == null ? "" : Build.MODEL.trim();
+        String name = (maker + " " + model).trim();
+        if (name.isEmpty()) {
+            return "ukendt";
+        }
+        return name.replace(';', ',').replace('\n', ' ').replace('\r', ' ');
     }
 
     /**

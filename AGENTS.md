@@ -355,6 +355,23 @@ noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
 
+## 6.20 (bygget 25/12)
+
+**Logafsendelser viser, hvilken telefon de kommer fra.** To telefoner skriver
+fortsat til samme fil og overskriver den. Nu står telefonens mærke og model
+(fx `samsung SM-S942B` eller `Google Pixel 10`) i commit-beskeden og på
+`log;github;sendt`-linjen.
+
+- `GitHubLog.device()` tager `Build.MANUFACTURER` og `Build.MODEL`, trimmet.
+  Semikolon og linjeskift erstattes, så værdien ikke kan dele loglinjens felter.
+  Er begge tomme, står der `ukendt`.
+- Commit-beskeden er nu `Log fra telefonen (6.20) - N linjer - samsung SM-S942B`.
+- `log;github;sendt` har fået `enhed=…` efter `sti=…`. Linjen skrives efter
+  upload, så `enhed=` på den linje står i den næste log fra samme telefon; den
+  aktuelle afsendelse ses straks i commit-beskeden.
+- Rører ikke fyrlogik, pilleestimat, ur, anker eller andre loglinjer.
+- Ikke set i drift endnu.
+
 ## 6.19 (bygget 24/12)
 
 **Minutfeltet husker det sidste valg.** Under «Manuel styring» står antallet af
