@@ -381,7 +381,7 @@ ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. En 
       <button class="btn primary" id="manualOn">Tænd fyret</button>
       <button class="btn danger" id="manualOff">Sluk fyret</button>
     </div>
-    <div class="hint" id="manualHint">Tænder og slukker uden tidsbegrænsning, så fyret kører, til du slukker det.</div>
+    <div class="hint" id="manualHint">Tænd aktiverer pillefyret, og Sluk sætter det i off. Pillefyret har altid strøm, så knapperne bestemmer, om det skal være aktivt.</div>
     <label for="augerMinutes" style="margin-top:16px">Tvangskør ekstern snegl i antal minutter</label>
     <input type="number" id="augerMinutes" value="15" min="1" max="15" step="1" inputmode="numeric" />
     <button class="btn primary" id="augerForce" style="margin-top:10px">Tvangskør ekstern snegl i 15 min</button>
@@ -654,6 +654,7 @@ ganget med 0,8 — kammeret regnes for fyldt, men med luft mellem stykkerne. En 
 
 <script>
 const $ = (id) => document.getElementById(id);
+const MANUAL_HINT = $("manualHint") ? $("manualHint").textContent.trim() : "";
 let tickHandle = null;
 let lastTimer = null;
 let lastController = null;
@@ -923,17 +924,30 @@ function render(status) {
   // Skal slaas til igen, naar en tving-tilstand er afsluttet.
   $("forceBtn").disabled = !configured || busy;
 
-  $("manualOn").disabled = !configured || running === true || busy;
-  $("manualOff").disabled = !configured || running === false;
-  let manualHint = "Tænder og slukker uden tidsbegrænsning, så fyret kører, til du slukker det.";
+  // Pillefyret har altid strøm. Det er aktivt, naar det ikke staar i off
+  // (state_14). state_9 er taendt, men varmer ikke lige nu, fordi temperaturen
+  // er opnaaet - og der skal stadig kunne slukkes helt.
+  const active = controller && controller.connected !== false
+    ? (controller.active !== undefined ? controller.active === true : running === true)
+    : null;
+  const stateCode = controller
+    ? String(controller.state_code || "").replace("lng_state_", "state_")
+    : "";
+  $("manualOn").disabled = !configured || active === true || busy;
+  $("manualOff").disabled = !configured || active !== true;
+  let manualHint = MANUAL_HINT;
   if (!configured) manualHint = "Sæt dit StokerCloud-login op først.";
   else if (busy) manualHint = "Der kører allerede en timer eller tving-tilstand - brug knapperne ovenfor.";
-  else if (running === true) {
-    manualHint = timer.manual
-      ? "Fyret kører manuelt – det slukker ikke af sig selv."
-      : "Fyret kører – tryk Sluk fyret, når du vil stoppe det.";
-  } else if (running === false) {
-    manualHint = "Fyret er stoppet – tryk Tænd fyret, når du vil starte det.";
+  else if (active === true) {
+    if (stateCode === "state_9") {
+      manualHint = "Pillefyret er tændt, men varmer ikke lige nu – temperaturen er opnået. Tryk Sluk fyret for at sætte det i off.";
+    } else {
+      manualHint = timer.manual
+        ? "Pillefyret er tændt manuelt – det slukker ikke af sig selv."
+        : "Pillefyret er tændt – tryk Sluk fyret for at sætte det i off.";
+    }
+  } else if (active === false) {
+    manualHint = "Pillefyret er slukket (off) – tryk Tænd fyret, når det skal være aktivt.";
   } else {
     manualHint = "Status på fyret kunne ikke læses lige nu.";
   }

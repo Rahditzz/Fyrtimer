@@ -25,6 +25,13 @@ import java.util.Map;
  */
 final class Controller {
 
+    /**
+     * StokerClouds tilstand for pillefyret, naar det er slukket (off). Alle
+     * andre tilstande betyder, at fyret er taendt og aktivt - ogsaa state_9,
+     * hvor det er taendt, men venter, fordi temperaturen er opnaaet.
+     */
+    private static final String STATE_OFF = "state_14";
+
     private Controller() {
     }
 
@@ -50,10 +57,16 @@ final class Controller {
         boolean isRunning = Boolean.TRUE.equals(running);
         boolean isAlarm = Boolean.TRUE.equals(alarm);
         String code = stateCode(misc);
+        // Pillefyret staar altid med stroem. On/off er derfor, om det er
+        // aktiveret eller slukket (off). "running" er false i state_9, selv om
+        // fyret er taendt, saa knapperne maa ikke bruge det flag alene.
+        boolean off = STATE_OFF.equals(code.replace("lng_state_", "state_"));
+        boolean active = code.isEmpty() ? isRunning : !off;
 
         try {
             out.put("connected", connected);
             out.put("running", running);
+            out.put("active", active);
             out.put("alarm", alarm);
             out.put("state_code", code);
             out.put("state", stateLabel(code, isAlarm, isRunning));

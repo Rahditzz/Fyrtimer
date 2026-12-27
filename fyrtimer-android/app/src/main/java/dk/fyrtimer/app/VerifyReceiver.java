@@ -65,23 +65,23 @@ public class VerifyReceiver extends BroadcastReceiver {
                     Stoker.controllerData(TimerStore.user(context), TimerStore.password(context)));
             String label = controller.optString("state", "");
             String shown = label.isEmpty() ? "ukendt status" : label;
-            // Staar fyret i en stoppet-tilstand, taeler det som slukket, ogsaa
-            // hvis "running" lige er et oejeblik om at falde til ro.
             String code = controller.optString("state_code", "").replace("lng_state_", "state_");
-            // state_9 betyder "taendt, men ikke aktiv - temperaturen er opnaaet".
-            // Fyret er altsaa taendt og venter paa at skulle varme igen, og det
-            // er ikke en fejl.
+            // 6.21: on/off foelger fyrets tilstand, ikke "running". Fyret er
+            // taendt i state_9 (temperaturen er opnaaet), og kun state_14 er
+            // slukket (off). Mangler tilstanden, bruges running som foer.
             boolean idleState = "state_9".equals(code) || "state_23".equals(code)
                     || "state_24".equals(code);
-            boolean stoppedState = idleState || "state_14".equals(code);
-            boolean running = controller.optBoolean("running", false) && !stoppedState;
+            boolean active = controller.has("active")
+                    ? controller.optBoolean("active", false)
+                    : controller.optBoolean("running", false) && !idleState
+                            && !"state_14".equals(code);
 
             cancel(context);
 
             if ("start".equals(kind)) {
                 // Ogsaa naar fyret staar taendt men ikke aktivt (temperaturen er
                 // opnaaet), virkede starten - der skal ikke lyde en alarm.
-                if (running || idleState) {
+                if (active) {
                     TimerStore.addEvent(context, "Start bekr\u00e6ftet: " + shown);
                 } else {
                     TimerStore.addEvent(context, "Start kunne ikke bekr\u00e6ftes: " + shown);
@@ -90,7 +90,7 @@ public class VerifyReceiver extends BroadcastReceiver {
                                     + "). Tjek fyret i appen.");
                 }
             } else {
-                if (running) {
+                if (active) {
                     TimerStore.addEvent(context, "Stop kunne ikke bekr\u00e6ftes: " + shown);
                     Notify.showAlarm(context, "Fyret stoppede ikke",
                             "Fyret k\u00f8rer stadig (" + shown + "). Pr\u00f8v at slukke igen i appen.");

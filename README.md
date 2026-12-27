@@ -27,8 +27,11 @@ hvert 25. sekund og straks, når appen kommer frem igen.
 afvist præcise alarmer, vises en bjælke øverst med en knap, der åbner den rigtige
 indstilling. Under Status står desuden den sidste fejl, hvis appen er gået ned.
 
-**Manuel styring** — *Tænd fyret* og *Sluk fyret* uden nogen timer. Fyret kører, til du
-slukker det, og knapperne retter sig efter fyrets faktiske tilstand. Her ligger også
+**Manuel styring** — *Tænd fyret* og *Sluk fyret* uden nogen timer. Pillefyret har altid
+strøm, så knapperne bestemmer, om det skal være aktivt: *Tænd fyret* aktiverer det, og
+*Sluk fyret* sætter det i off. Det gælder også, når fyret er tændt, men venter, fordi
+kedeltemperaturen er opnået. Fyret kører, til du slukker det, og knapperne retter sig efter
+fyrets faktiske tilstand. Her ligger også
 **Tvangskør ekstern snegl**: skriv antal minutter (1–15) og tryk knappen, når fyret har været
 løbet tør for piller, så den eksterne snegl bliver fyldt helt op. Mens sneglen kører,
 står der *Stop tvangskøring* på knappen; den standser ellers selv, når tiden er gået.

@@ -69,7 +69,7 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
 
 <script type="text/plain" id="bro">
 (function () {
-  var tilstand = { sound: "lyd", ringing: false, snooze: 0, augerUntil: 0, augerMinutes: 15 };
+  var tilstand = { sound: "lyd", ringing: false, snooze: 0, augerUntil: 0, augerMinutes: 15, off: false };
   var NU = Math.floor(Date.now() / 1000);
 
   /* Afspilningen ligger i siderammen: hver linje er ét minut af en kurve,
@@ -140,11 +140,13 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
       ok: true,
       error: null,
       controller: {
-        connected: true, running: oppe,
-        state: oppe ? "Drift" : "Stoppet – temperaturen er opnået",
-        state_code: oppe ? "state_5" : "state_9",
+        connected: true, running: oppe && !tilstand.off, active: !tilstand.off,
+        state: tilstand.off ? "Slukket"
+          : (oppe ? "Drift" : "Stoppet – temperaturen er opnået"),
+        state_code: tilstand.off ? "state_14" : (oppe ? "state_5" : "state_9"),
         boiler_temp: temp, boiler_temp_wanted: 50,
-        output_kw: oppe ? 13.5 : 0, output_pct: oppe ? 84 : 0,
+        output_kw: oppe && !tilstand.off ? 13.5 : 0,
+        output_pct: oppe && !tilstand.off ? 84 : 0,
         hopper_consumption_24h: 0
       },
       timer: { active: false, mode: "timer", manual: false, stop_at: 0, last_error: null, events: [] },
@@ -192,6 +194,14 @@ temperaturen og tallet kommer fra en rigtig fyring — ikke fra StokerCloud.</p>
     }
     if (navn === "stopAugerForce") {
       tilstand.augerUntil = 0;
+      return status();
+    }
+    if (navn === "startManual") {
+      tilstand.off = false;
+      return status();
+    }
+    if (navn === "stop") {
+      tilstand.off = true;
       return status();
     }
     if (navn === "pickAlarmTone") {

@@ -40,7 +40,11 @@ public class WatchReceiver extends BroadcastReceiver {
         // Pillefyret taelles som startet, naar effekten ikke laengere er 0.
         PelletWatch.check(context, controller);
         PelletEstimate.sample(context, controller);
-        boolean running = controller.optBoolean("running", false);
+        // 6.21: "active" er sand, lige saa lenge fyret ikke staar i off
+        // (state_14) - ogsaa i state_9, hvor "running" er false.
+        boolean active = controller.has("active")
+                ? controller.optBoolean("active", false)
+                : controller.optBoolean("running", false);
         boolean alarm = controller.optBoolean("alarm", false);
         String code = controller.optString("state_code", "").replace("lng_state_", "state_");
         String label = controller.optString("state", "");
@@ -68,14 +72,14 @@ public class WatchReceiver extends BroadcastReceiver {
             }
         } else {
             TimerStore.setAlertedState(context, "");
-            if (known && wasRunning && !running && !idleOrService && TimerStore.manual(context)) {
+            if (known && wasRunning && !active && !idleOrService && TimerStore.manual(context)) {
                 Notify.showAlarm(context, "Fyret er g\u00e5et ud",
                         "Det stoppede af sig selv (" + label + "), selv om det k\u00f8rte manuelt.");
                 TimerStore.addEvent(context, "Fyret stoppede af sig selv: " + label);
             }
         }
 
-        TimerStore.setLastState(context, code, running);
+        TimerStore.setLastState(context, code, active);
     }
 
     /** S\u00e6tter det n\u00e6ste tjek, eller rydder det hvis overvaagningen er slaaet fra. */

@@ -75,6 +75,12 @@ To udgaver af samme app:
   ændringen rører ved det** - fyrlogik, estimat, ur eller en loglinje vi
   venter på. Rører den ved noget, der måles, skal den vente eller deles op.
   Svaret skal komme før byggeriet, ikke bagefter.
+- **Commit og push altid efter en ny build.** Når en ny version er bygget og
+  APK'en er kopieret til `releases/Fyrtimer.apk`, skal ændringerne committes og
+  pushes til `origin/main` med det samme. Appen henter selv næste APK fra
+  GitHub, så en version, der kun ligger lokalt, kan telefonen ikke få. Tag kun
+  filerne for den nye version med — ikke untracked skrammel. Thomas bad om
+  dette 27/12 (efter 6.21).
 - **Sig altid, om der skal opdateres nu eller senere.** Hver gang der er bygget
   en ny version, skal svaret indeholde et klart «opdater nu» eller «vent til …»
   med grunden. «Nu» når ændringen retter noget, der er i drift (fx et skævt bud
@@ -354,6 +360,32 @@ efterligning i JavaScript. Den kan IKKE vise
 noget, der kræver Android: vibration, lyd, notifikationer, baggrundstjek og
 StokerCloud. Til det skal en emulator til, og den er ikke installerede i
 `.toolchain/sdk` (der er hverken `emulator/` eller `system-images/`).
+
+## 6.21 (bygget 27/12)
+
+**Manuel tænd/sluk virker nu også, når pillefyret er tændt uden at varme.** 24/12 gik
+pillefyret fra `state_14` (off) til `state_9` efter et tryk på «Tænd fyret», og bagefter
+kunne det ikke slukkes igen fra Manuel styring: «Sluk fyret» blev låst, og der kom ingen
+`stop;grund=tryk` i loggen. Årsagen er, at StokerCloud melder `running=false` i `state_9`
+(«Stoppet – temperaturen er opnået»), selv om fyret stadig er tændt/aktiveret. Appen brugte
+`running` til at styre knapperne.
+
+- Pillefyret har altid strøm. On/off betyder aktivt eller slukket, og off er `state_14`.
+  `Controller.parse` sætter nu `active` = ikke off, også i `state_9`. Mangler
+  tilstandskoden, bruges `running` som før. `state_14` hedder fortsat «Slukket» i loggen.
+- Under «Manuel styring» er «Tænd fyret» kun aktiv, når fyret er i off, og «Sluk fyret» er
+  aktiv i alle andre tilstande — også `state_9`. «Sluk fyret» virker også under en kørende
+  timer eller tving-tilstand, som før. Mister appen forbindelsen, er begge knapper låst.
+- Hintet viser, når fyret er tændt men venter på temperaturen, og at «Sluk fyret» sætter det
+  i off.
+- `VerifyReceiver` bekræfter nu kun stop, når fyret er i off. Bliver det stående i `state_9`
+  efter et stop, kommer alarmen «Fyret stoppede ikke». `WatchReceiver` regner `state_9` som
+  tændt, så et fald til `state_14` under manuel drift giver «Fyret er gået ud».
+- Prøvesiden (`tools/ui/proev.html`) har fået en falsk off-tilstand og svarer på manuel
+  start/stop.
+- Loggen: `stop;grund=tryk;timer=…;manuel=…` og `pille;tilstand=…→state_14` som før.
+- Rører ikke brændefyr, pilleestimat, ur, anker eller fyringslogik.
+- Ikke set i drift endnu.
 
 ## 6.20 (bygget 25/12)
 
